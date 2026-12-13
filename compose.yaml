@@ -1,0 +1,94 @@
+name: chess-foundation
+
+x-service: &service
+  environment:
+    DB_PASSWORD_FILE: /run/secrets/db_password
+    PGHOST: postgres
+    PGUSER: chess
+    PGDATABASE: chess_instructor
+  secrets: [db_password]
+  networks: [app]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  cpus: 2
+  mem_limit: 512m
+
+x-go: &go
+  context: .
+  dockerfile: deploy/go.Dockerfile
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_DB: chess_instructor
+      POSTGRES_USER: chess
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    networks: [app]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    cpus: 2
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "chess", "-d", "chess_instructor"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    <<: *service
+    build:
+      <<: *go
+      args: {COMMAND: migrate}
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  worker:
+    <<: *service
+    build:
+      <<: *go
+      args: {COMMAND: worker}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  api:
+    <<: *service
+    build:
+      <<: *go
+      args: {COMMAND: api}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/service", "check"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [app, ingress]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 1
+    mem_limit: 128m
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+
+networks:
+  app: {internal: true}
+  ingress: {}
+volumes:
+  postgres_data:
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt

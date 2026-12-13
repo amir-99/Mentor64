@@ -1,0 +1,12 @@
+**
+!go.mod
+!go.sum
+!cmd/**
+!internal/**
+!db/**
+!web/index.html
+!web/package*.json
+!web/tsconfig.json
+!web/vite.config.ts
+!web/src/**
+!deploy/nginx.conf
