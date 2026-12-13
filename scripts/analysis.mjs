@@ -223,11 +223,13 @@ if (process.argv.includes("--load")) {
   for (const s of sessions) await waitForReport(s.actor, s.results.at(-1).game);
   console.log("500 games seeded. Warming for 60 seconds.");
   async function read(s, i) {
-    const path = "games/" + s.results[i % 50].game;
-    const now = performance.now();
-    const board = await request(s.actor, path);
-    assert.ok(board.result !== "*");
-    return performance.now() - now;
+    const start = performance.now();
+    const b = await request(s.actor, "games/" + s.results[i % 50].game);
+    assert.notEqual(b.result, "*");
+    const a = performance.now();
+    const profile = await request(s.actor, "profile/skills");
+    assert.equal(profile.policy, "skills-v1");
+    return [a - start, performance.now() - a];
   }
   const until = performance.now() + 60000;
   await Promise.all(
@@ -239,13 +241,167 @@ if (process.argv.includes("--load")) {
       }
     }),
   );
-  const times = [];
-  await Promise.all(
-    sessions.map(async (s) => {
-      for (let i = 0; i < 100; i++) times.push(await read(s, i));
-    }),
-  );
-  const p95 = times.sort((a, b) => a - b)[949];
-  console.log("game detail 1000 reads, p95", p95.toFixed(2), "ms");
-  assert.ok(p95 < 300);
+  function report(route, times, limit) {
+    const ordered = times.sort((a, b) => a - b);
+    const p95 = ordered[Math.ceil(ordered.length * 0.95) - 1];
+    console.log(route, ordered.length, "p95", p95.toFixed(2), "ms");
+    assert.ok(p95 < limit, route);
+  }
+  async function measure(label) {
+    const times = [],
+      skills = [];
+    await Promise.all(
+      sessions.map(async (s) => {
+        for (let i = 0; i < 100; i++) {
+          const [g, k] = await read(s, i);
+          times.push(g);
+          skills.push(k);
+        }
+      }),
+    );
+    report(label + " games", times, 300);
+    report(label + " skills", skills, 300);
+  }
+  await measure("reference");
+  if (process.argv.includes("--mixed")) {
+    const { chromium } =
+      await import("../web/node_modules/playwright/index.mjs");
+    const browser = await chromium.launch();
+    try {
+      const s = sessions[0];
+      const context = await browser.newContext();
+      await context.addCookies([
+        {
+          url: origin,
+          name: "chess_session",
+          value: s.actor.cookie.split("=")[1],
+          httpOnly: true,
+        },
+      ]);
+      const page = await context.newPage();
+      await page.goto(origin);
+      const branch = await request(s.actor, "simulations", {
+        commandId: randomUUID(),
+        revision: 4,
+        game: s.results[0].game,
+        ply: 2,
+      });
+      const extra = await account();
+      const batch = await request(extra, "imports", cmd(games.join("\n")));
+      assert.equal(batch.filter((r) => r.status === "accepted").length, 50);
+      let stopped = false;
+      const replenish = async () => {
+        let user = extra,
+          last = batch.at(-1).game;
+        while (!stopped) {
+          await delay(500);
+          const state = await request(user, "games/" + last + "/analysis");
+          if (state.state === "complete" && !stopped) {
+            user = await account();
+            last = (await request(user, "imports", cmd(games.join("\n")))).at(
+              -1,
+            ).game;
+          }
+        }
+      };
+      const running = replenish();
+      const searches = async () => {
+        const times = [];
+        for (let i = 0; i < 100; i++) {
+          const before = performance.now();
+          const line = await request(
+            s.actor,
+            "simulations/" + branch.board.id + "/analysis",
+          );
+          assert.ok(branch.board.legal.includes(line[0]));
+          times.push(performance.now() - before);
+        }
+        report("interactive", times, 2000);
+      };
+      const play = async () => {
+        const times = await page.evaluate(async (csrf) => {
+          const times = [];
+          while (times.length < 100) {
+            const res = await fetch("/api/v1/matches", {
+              method: "POST",
+              headers: {
+                "X-CSRF-Token": csrf,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                commandId: crypto.randomUUID(),
+                revision: 0,
+                confirm: true,
+                color: "w",
+                mode: "guided",
+                difficulty: "medium",
+                seconds: 300,
+              }),
+            });
+            if (!res.ok) throw Error("start " + res.status);
+            const state = await res.json();
+            await new Promise((resolve, reject) => {
+              const socket = new WebSocket(
+                "ws://" +
+                  location.host +
+                  "/api/v1/matches/" +
+                  state.board.id +
+                  "/ws",
+                ["mentor.v1", "csrf." + csrf],
+              );
+              let sent = 0,
+                local = 0,
+                terminal = false;
+              const timeout = setTimeout(
+                () => reject(Error("socket deadline")),
+                60000,
+              );
+              socket.onclose = () => {
+                clearTimeout(timeout);
+                if (!terminal) reject(Error("socket closed"));
+              };
+              socket.onmessage = (event) => {
+                const frame = JSON.parse(event.data),
+                  b = frame.state.board;
+                if (frame.rejected) return reject(Error("move rejected"));
+                if (sent) {
+                  times.push(performance.now() - sent);
+                  sent = 0;
+                }
+                if (b.result !== "*") {
+                  terminal = true;
+                  resolve();
+                  return;
+                }
+                if (b.turn !== "w") return;
+                const command = {
+                  revision: b.revision,
+                  commandId: crypto.randomUUID(),
+                  action: "resign",
+                };
+                if (local < 10 && times.length < 100) {
+                  command.action = "move";
+                  command.uci =
+                    b.legal[(times.length * 7 + local) % b.legal.length];
+                  local++;
+                  sent = performance.now();
+                }
+                socket.send(JSON.stringify(command));
+              };
+            });
+          }
+          return times;
+        }, s.actor.csrf);
+        report("match", times, 250);
+      };
+      try {
+        await Promise.all([play(), searches(), measure("mixed")]);
+      } finally {
+        stopped = true;
+        await running;
+      }
+    } finally {
+      await browser.close();
+    }
+  }
 }

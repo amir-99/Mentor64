@@ -30,7 +30,7 @@ func imports(t *testing.T, p *pgxpool.Pool, call func(string, string, string, in
 	counts := func(want int) {
 		t.Helper()
 		var games, jobs int
-		check(t, p.QueryRow(ctx, "SELECT (SELECT count(*) FROM imported_games), (SELECT count(*) FROM river_job WHERE kind='analyze' AND queue='analysis')").Scan(&games, &jobs))
+		check(t, p.QueryRow(ctx, "SELECT (SELECT count(*) FROM imported_games), (SELECT count(*) FROM river_job WHERE kind='analyze' AND queue='analysis' AND priority=3)").Scan(&games, &jobs))
 		if games != want || jobs != want {
 			t.Fatalf("games %d jobs %d", games, jobs)
 		}

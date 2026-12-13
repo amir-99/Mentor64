@@ -29,3 +29,5 @@ See [5.2 match and opponent tests](../quality/arena.md#52-match-setup-and-oppone
 See [5.3 committed play and socket checks](../quality/arena.md#53-committed-play).
 
 See [5.4 independent access checks](../quality/arena.md#54-independent-play).
+
+See [5.5 grading, replay and load checks](../quality/arena.md#55-post-game-evidence).

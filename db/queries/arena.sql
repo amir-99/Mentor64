@@ -31,3 +31,25 @@ UPDATE matches SET finished=true WHERE owner=$1 AND id=$2;
 
 -- name: SetIndependent :exec
 UPDATE users SET independent=$2 WHERE id=$1;
+
+-- name: SaveReport :execrows
+INSERT INTO match_reports(owner,match_id,summary) VALUES($1,$2,$3) ON CONFLICT DO NOTHING;
+
+-- name: ReadReport :one
+SELECT summary FROM match_reports WHERE owner=$1 AND match_id=$2;
+
+-- name: HoldPosition :execrows
+INSERT INTO assessment_positions(owner,identity,match_id,ply)
+SELECT sqlc.arg(learner)::bigint,sqlc.arg(identity)::text,sqlc.arg(game)::text,sqlc.arg(ply)::integer
+WHERE NOT EXISTS (
+ SELECT 1 FROM positions p JOIN games g ON g.id=p.game_id
+ WHERE g.owner=sqlc.arg(learner) AND starts_with(p.fen,sqlc.arg(prefix)::text)
+ UNION ALL SELECT 1 FROM match_events e WHERE e.owner=sqlc.arg(learner)
+ AND (e.match_id<>sqlc.arg(game) OR e.revision<sqlc.arg(ply)-1)
+ AND starts_with(e.snapshot->'board'->>'fen',sqlc.arg(prefix))
+ UNION ALL SELECT 1 FROM exercise_events x WHERE x.owner=sqlc.arg(learner) AND starts_with(x.display->'board'->>'fen',sqlc.arg(prefix))
+ UNION ALL SELECT 1 FROM lesson_events l WHERE l.owner=sqlc.arg(learner) AND starts_with(l.cursor_state->'board'->>'fen',sqlc.arg(prefix))
+ UNION ALL SELECT 1 FROM variations v WHERE v.owner=sqlc.arg(learner) AND
+ (v.position->>'fen' IS NULL OR starts_with(v.position->>'fen',sqlc.arg(prefix)))
+)
+ON CONFLICT DO NOTHING;

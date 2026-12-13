@@ -13,6 +13,7 @@ import (
 	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
 )
 
 type Command struct {
@@ -40,6 +41,10 @@ func Import(ctx context.Context, pool *pgxpool.Pool, owner int64, c Command) ([]
 	if err != nil {
 		return nil, err
 	}
+	priority := 1
+	if len(records) > 1 {
+		priority = 3
+	}
 	producer, err := jobs.Producer(pool)
 	if err != nil {
 		return nil, err
@@ -65,7 +70,7 @@ func Import(ctx context.Context, pool *pgxpool.Pool, owner int64, c Command) ([]
 					if n != 1 {
 						return "", 0, ErrQuota
 					}
-					if _, err = producer.InsertTx(ctx, tx, jobs.Analyze{Game: id, Owner: owner, Version: 1}, nil); err != nil {
+					if _, err = producer.InsertTx(ctx, tx, jobs.Analyze{Game: id, Owner: owner, Version: 1}, &river.InsertOpts{Priority: priority}); err != nil {
 						return "", 0, err
 					}
 				default:

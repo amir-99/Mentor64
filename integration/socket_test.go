@@ -105,6 +105,11 @@ func sockets(t *testing.T, p *pgxpool.Pool) {
 	if final.Board.Result != "0-1" || len(final.Board.History) != 2 || final.White > 180000 {
 		t.Fatal(final)
 	}
+	var queued int
+	check(t, p.QueryRow(ctx, "SELECT count(*) FROM river_job WHERE kind='match_review' AND priority=1 AND args->>'match'=$1", id).Scan(&queued))
+	if queued != 1 {
+		t.Fatal(queued)
+	}
 	check(t, a.Logout(ctx, cookie))
 	dial(h.URL, csrf, id, 401)
 }

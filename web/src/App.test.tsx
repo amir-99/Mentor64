@@ -614,6 +614,21 @@ it("starts a timed match and renders authoritative socket revisions", async () =
     if (path.endsWith("session")) return Response.json(user);
     if (path.endsWith("games")) return Response.json([]);
     if (path.endsWith("current")) return Response.json({}, { status: 404 });
+    if (path.endsWith("/report"))
+      return Response.json({
+        policy: "match-v1",
+        result: "0-1",
+        proposed: "king-safety",
+        findings: [
+          {
+            ply: 1,
+            played: "g2g4",
+            candidate: "e2e4",
+            evidence: "move",
+            grade: { concept: "king-safety", success: false, mode: "assisted" },
+          },
+        ],
+      });
     return Response.json(state);
   });
   let sent = 0;
@@ -663,5 +678,6 @@ it("starts a timed match and renders authoritative socket revisions", async () =
   await click("Resign match");
   await click("Confirm resignation");
   await screen.findByText("Result · 0-1");
+  await screen.findByText("Post-game review");
   expect(sent).toBe(2);
 });

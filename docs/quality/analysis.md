@@ -50,3 +50,5 @@ Measured locally on 2026-12-13 with the services at `b06f8d9`, Linux AMD64, 16 l
 The full Go gate passed with 1,118/1,317 statements (84.89%). Each of the three chess fuzz targets passed 60 seconds. Migration, replay, process replacement and restart checks passed. sqlc and OpenAPI regeneration were clean. Redocly minimal lint found zero problems and Ajv compiled the event schema and validated a running event. Clean offline npm install, lint, type checking and production build passed. Five component tests covered 278/306 statements and 214/255 branches. All eight Chromium and Firefox practice and analysis journeys passed with keyboard and touch at 1440 × 900 and 360 × 800. No serious or critical axe findings appeared on tested screens.
 
 This is local implementation evidence. Hosted CI, independent domain review, production scans and release qualification are separate. No connector or hosted instructor was active. The match command load, production restore and operational sign-offs are future gates.
+
+[Step 5.5](arena.md#55-post-game-evidence) records the mixed workload and scheduling change for single-game imports discovered during concurrent browser tests.

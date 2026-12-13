@@ -43,6 +43,7 @@ func Client(pool *pgxpool.Pool, search analysis.Searcher) (*river.Client[pgx.Tx]
 	river.AddWorker(workers, &probeWorker{queries: store.New(pool)})
 	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}}
 	if search != nil {
+		river.AddWorker(workers, &arena.Analyst{Service: arena.Service{Pool: pool, Search: search}})
 		river.AddWorker(workers, &arena.Worker{Service: arena.Service{Pool: pool, Search: search}})
 		queues["opponent"] = river.QueueConfig{MaxWorkers: 2}
 		river.AddWorker(workers, &instructor.Worker{Service: instructor.Service{Pool: pool, Provider: llm.New(pool, "worker")}})

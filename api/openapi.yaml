@@ -7,6 +7,19 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/matches/{id}/report:
+    get:
+      operationId: matchReport
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      summary: Read personal post-game findings
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MatchReport'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/matches:
     post:
       operationId: startMatch
@@ -875,6 +888,30 @@ components:
             blackMs: {type: integer}
             stamp: {type: integer}
             suspended: {type: boolean}
+    MatchReport:
+      type: object
+      required: [policy, result, findings, proposed]
+      properties:
+        policy: {type: string}
+        result: {type: string}
+        proposed: {type: string}
+        findings:
+          type: array
+          items:
+            type: object
+            required: [ply, played, candidate, evidence, grade]
+            properties:
+              ply: {type: integer}
+              played: {type: string}
+              candidate: {type: string}
+              evidence: {type: string}
+              grade:
+                type: object
+                required: [concept, success, mode]
+                properties:
+                  concept: {type: string}
+                  success: {type: boolean}
+                  mode: {type: string, enum: [practice, assisted, independent]}
     Command:
       type: object
       required: [commandId, revision]

@@ -43,4 +43,9 @@ func arena(r chi.Router, pool *pgxpool.Pool, catalog knowledge.Catalog) {
 		v, err := m.Get(r.Context(), actor(r).ID, chi.URLParam(r, "id"), -1)
 		respond(w, v, err)
 	})
+
+	r.Get("/api/v1/matches/{id}/report", func(w http.ResponseWriter, r *http.Request) {
+		report, err := m.Report(r.Context(), actor(r).ID, chi.URLParam(r, "id"))
+		respond(w, report, err)
+	})
 }

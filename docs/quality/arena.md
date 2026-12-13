@@ -35,3 +35,17 @@ Starting an independent match from the standard setup sets the server-side restr
 [Denial checks](../../integration/exam_test.go) cover 17 reads and nine writes in each of two sessions, private match payloads and access restoration after resignation. The existing provider and tool tests also exercised independent mode. Go passed at 83.11% coverage. TypeScript, OpenAPI lint, production build, ESLint and eight component tests passed. Web statement and branch coverage measured 86.00% and 75.63%.
 
 All 12 Playwright journeys passed through Nginx. Each of four browser projects observed the academy disappear in the second tab, a direct request fail with 403, an exam reconnect and a restored 200 after resignation.
+
+## 5.5 Post-game evidence
+
+[Migration 16](../../db/migrations/00016_reassessment.sql) stores private reports and unique reserved-position identities. The terminal transaction inserts a River review. The [analyst](../../internal/arena/review.go) replays the original history, skips any pre-match plies and checks a full-strength candidate for each learner move. [Grading](../../internal/assessment/grade.go) only records proved mate opportunities and missed immediate defenses. A miss can suggest a concept. Changing the course still requires confirmation. No scoring is inferred from resignation or timeout alone. Drain review work and keep both tables for rollback.
+
+Independent credit requires a reserved, unseen position. Guided play remains assisted. The exposure query conservatively excludes positions with matching placement and turn even if rights differ. [Synthetic fixtures](../../integration/reassessment_test.go) cover one held-out mate, the same position again, a guided miss, duplicate delivery, one result per source and a linked course suggestion. No production held-out set is approved. Exam results outside a reserved cohort remain practice evidence.
+
+The Go gate passed with 82.87% overall coverage, 97.62% in match and 95.65% in assessment. OpenAPI, TypeScript, web lint, production build and eight component checks passed. Web statement and branch coverage measured 86.27% and 75.94%.
+
+The first mixed run passed the numerical budgets, but two concurrent Chromium journeys timed out waiting 30 seconds for an individual import behind the 500-game seed batch. River now gives individual imports and finished-match reviews priority 1 and bulk imports priority 3. Tests assert the persisted priority. The complete Go rerun passed with 2,438/2,940 statements (82.93%). All 12 browser journeys passed concurrently with the rerun in 1.3 minutes at the unchanged timeout.
+
+Run `node scripts/analysis.mjs --load --mixed` against the isolated development project on loopback. On the [Phase 2 host](analysis.md) with a 24 MiB database, ten learners with 50 synthetic games each warmed the read paths for 60 seconds. Each route received 1,000 reads in each phase. Game and skill p95 measured 10.66 and 12.73 ms respectively, then 10.34 and 19.15 ms during bulk import. The 100 interactive searches reached 58.79 ms p95.
+
+The 100 legal match commands reached 16.20 ms p95 from send to committed event. Zero unexpected errors occurred during the rerun. The synthetic held-out set and draft courses still require chess review for release.

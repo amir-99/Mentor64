@@ -24,6 +24,13 @@ type AnalysisRun struct {
 	State    string
 }
 
+type AssessmentPosition struct {
+	Owner    int64
+	Identity string
+	MatchID  string
+	Ply      int32
+}
+
 type AuditEvent struct {
 	ID        int64
 	Owner     pgtype.Int8
@@ -154,6 +161,12 @@ type MatchEvent struct {
 	Revision  int32
 	Snapshot  []byte
 	CreatedAt pgtype.Timestamptz
+}
+
+type MatchReport struct {
+	Owner   int64
+	MatchID string
+	Summary []byte
 }
 
 type Position struct {

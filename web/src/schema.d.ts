@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/matches/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read personal post-game findings */
+        get: operations["matchReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/matches": {
         parameters: {
             query?: never;
@@ -788,6 +805,23 @@ export interface components {
             stamp: number;
             suspended: boolean;
         };
+        MatchReport: {
+            policy: string;
+            result: string;
+            proposed: string;
+            findings: {
+                ply: number;
+                played: string;
+                candidate: string;
+                evidence: string;
+                grade: {
+                    concept: string;
+                    success: boolean;
+                    /** @enum {string} */
+                    mode: "practice" | "assisted" | "independent";
+                };
+            }[];
+        };
         Command: {
             commandId: string;
             revision: number;
@@ -849,6 +883,29 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    matchReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     startMatch: {
         parameters: {
             query?: never;

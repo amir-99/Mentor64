@@ -291,6 +291,7 @@ function Live({ id, user }: { id: string; user: Session }) {
         {done ? (
           <>
             <p>Result · {b.result}</p>
+            <Findings user={user} id={id} />
             <a href="/arena">Return to arena</a>
           </>
         ) : (
@@ -318,5 +319,61 @@ function Live({ id, user }: { id: string; user: Session }) {
         )}
       </section>
     </main>
+  );
+}
+
+const report = z.object({
+  policy: z.string(),
+  result: z.string(),
+  proposed: z.string(),
+  findings: z.array(
+    z.object({
+      ply: z.number(),
+      played: z.string(),
+      candidate: z.string(),
+      evidence: z.string(),
+      grade: z.object({
+        concept: z.string(),
+        success: z.boolean(),
+        mode: z.enum(["independent", "practice", "assisted"]),
+      }),
+    }),
+  ),
+}) satisfies z.ZodType<components["schemas"]["MatchReport"]>;
+function Findings({ user, id }: { user: Session; id: string }) {
+  const query = useQuery({
+    queryKey: ["match-report", user.csrf, id],
+    queryFn: async ({ signal }) => {
+      const result = await api.GET("/api/v1/matches/{id}/report", {
+        params: { path: { id } },
+        signal,
+      });
+      return result.response.status === 404 ? null : read(result, report);
+    },
+    refetchInterval: (q) =>
+      q.state.data === null && q.state.dataUpdateCount < 60 ? 2000 : false,
+  });
+  if (query.error) return <p role="alert">{message(query.error)}</p>;
+  if (!query.data)
+    return (
+      <p>
+        Preparing post-game review…{" "}
+        <button onClick={() => query.refetch()}>Check again</button>
+      </p>
+    );
+  return (
+    <>
+      <h2>Post-game review</h2>
+      {!query.data.findings.length && <p>No learner moves to analyze.</p>}
+      {query.data.findings.map((f) => (
+        <p key={f.evidence}>
+          Ply {f.ply} · {f.played} · Candidate {f.candidate}
+          {f.grade.concept && " · " + f.grade.concept + " · " + f.grade.mode}
+        </p>
+      ))}
+      {query.data.proposed && (
+        <a href="/academy">Review {query.data.proposed} in the academy</a>
+      )}
+    </>
   );
 }

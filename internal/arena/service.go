@@ -92,7 +92,15 @@ func (s Service) save(ctx context.Context, tx pgx.Tx, q *store.Queries, owner in
 				return err
 			}
 		}
-		return q.EndMatch(ctx, store.EndMatchParams{Owner: owner, ID: id})
+		if err = q.EndMatch(ctx, store.EndMatchParams{Owner: owner, ID: id}); err != nil || v.Suspended {
+			return err
+		}
+		client, err := river.NewClient(riverpgxv5.New(s.Pool), &river.Config{})
+		if err != nil {
+			return err
+		}
+		_, err = client.InsertTx(ctx, tx, Review{Owner: owner, Match: id, Version: 1}, &river.InsertOpts{Queue: "analysis", Priority: 1, MaxAttempts: 5})
+		return err
 	}
 	client, err := river.NewClient(riverpgxv5.New(s.Pool), &river.Config{})
 	if err != nil {

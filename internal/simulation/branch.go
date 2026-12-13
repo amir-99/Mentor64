@@ -30,6 +30,7 @@ type Command struct {
 	Lesson string     `json:"lesson,omitempty"`
 }
 type Position struct {
+	FEN      string       `json:"fen"`
 	Root     string       `json:"root"`
 	Parent   string       `json:"parent"`
 	Game     string       `json:"game"`
@@ -137,7 +138,10 @@ func (s Service) branch(ctx context.Context, q *store.Queries, owner int64, c Co
 	default:
 		return v, store.ErrInvalid
 	}
-	_, err := v.Replay()
+	g, err := v.Replay()
+	if err == nil {
+		v.FEN = g.Snapshot().FEN
+	}
 	return v, err
 }
 func (s Service) Create(ctx context.Context, owner int64, c Command) (Display, error) {

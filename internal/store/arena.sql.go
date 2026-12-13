@@ -97,6 +97,45 @@ func (q *Queries) EndMatch(ctx context.Context, arg EndMatchParams) error {
 	return err
 }
 
+const holdPosition = `-- name: HoldPosition :execrows
+INSERT INTO assessment_positions(owner,identity,match_id,ply)
+SELECT $1::bigint,$2::text,$3::text,$4::integer
+WHERE NOT EXISTS (
+ SELECT 1 FROM positions p JOIN games g ON g.id=p.game_id
+ WHERE g.owner=$1 AND starts_with(p.fen,$5::text)
+ UNION ALL SELECT 1 FROM match_events e WHERE e.owner=$1
+ AND (e.match_id<>$3 OR e.revision<$4-1)
+ AND starts_with(e.snapshot->'board'->>'fen',$5)
+ UNION ALL SELECT 1 FROM exercise_events x WHERE x.owner=$1 AND starts_with(x.display->'board'->>'fen',$5)
+ UNION ALL SELECT 1 FROM lesson_events l WHERE l.owner=$1 AND starts_with(l.cursor_state->'board'->>'fen',$5)
+ UNION ALL SELECT 1 FROM variations v WHERE v.owner=$1 AND
+ (v.position->>'fen' IS NULL OR starts_with(v.position->>'fen',$5))
+)
+ON CONFLICT DO NOTHING
+`
+
+type HoldPositionParams struct {
+	Learner  int64
+	Identity string
+	Game     string
+	Ply      int32
+	Prefix   string
+}
+
+func (q *Queries) HoldPosition(ctx context.Context, arg HoldPositionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, holdPosition,
+		arg.Learner,
+		arg.Identity,
+		arg.Game,
+		arg.Ply,
+		arg.Prefix,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const matchEvent = `-- name: MatchEvent :one
 SELECT e.snapshot,m.start_fen FROM match_events e
 JOIN matches m ON e.owner=m.owner AND e.match_id=m.id
@@ -122,6 +161,22 @@ func (q *Queries) MatchEvent(ctx context.Context, arg MatchEventParams) (MatchEv
 	return i, err
 }
 
+const readReport = `-- name: ReadReport :one
+SELECT summary FROM match_reports WHERE owner=$1 AND match_id=$2
+`
+
+type ReadReportParams struct {
+	Owner   int64
+	MatchID string
+}
+
+func (q *Queries) ReadReport(ctx context.Context, arg ReadReportParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, readReport, arg.Owner, arg.MatchID)
+	var summary []byte
+	err := row.Scan(&summary)
+	return summary, err
+}
+
 const recordMatch = `-- name: RecordMatch :exec
 INSERT INTO match_events(owner,match_id,revision,snapshot) VALUES ($1,$2,$3,$4)
 `
@@ -141,6 +196,24 @@ func (q *Queries) RecordMatch(ctx context.Context, arg RecordMatchParams) error 
 		arg.Snapshot,
 	)
 	return err
+}
+
+const saveReport = `-- name: SaveReport :execrows
+INSERT INTO match_reports(owner,match_id,summary) VALUES($1,$2,$3) ON CONFLICT DO NOTHING
+`
+
+type SaveReportParams struct {
+	Owner   int64
+	MatchID string
+	Summary []byte
+}
+
+func (q *Queries) SaveReport(ctx context.Context, arg SaveReportParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveReport, arg.Owner, arg.MatchID, arg.Summary)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setIndependent = `-- name: SetIndependent :exec
