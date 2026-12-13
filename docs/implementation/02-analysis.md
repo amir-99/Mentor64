@@ -33,3 +33,7 @@ See [engine checks](../quality/engine.md#local-evidence-for-21). The API and wor
 ### 2.3
 
 The [analysis worker](../../internal/analysis/analysis.go) resumes from the latest committed decision. See [checkpoint and scoring checks](../quality/analysis.md#23-evidence).
+
+### 2.4
+
+[Feature evidence](../quality/analysis.md#24-features) records the cases and limitations of each enabled detector.

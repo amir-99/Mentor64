@@ -9,6 +9,7 @@ import (
 
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/engine"
+	"chess-instructor/internal/features"
 	"chess-instructor/internal/practice"
 	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -29,14 +30,16 @@ type Comparison struct {
 }
 
 type Decision struct {
-	ID       string      `json:"id"`
-	Ply      int         `json:"ply"`
-	FEN      string      `json:"fen"`
-	Move     chess.Ply   `json:"move"`
-	Screen   Comparison  `json:"screen"`
-	Deep     *Comparison `json:"deep,omitempty"`
-	Critical bool        `json:"critical"`
-	Loss     *int        `json:"loss,omitempty"`
+	Features    []features.Observation `json:"features"`
+	Alternative *engine.Line           `json:"alternative,omitempty"`
+	ID          string                 `json:"id"`
+	Ply         int                    `json:"ply"`
+	FEN         string                 `json:"fen"`
+	Move        chess.Ply              `json:"move"`
+	Screen      Comparison             `json:"screen"`
+	Deep        *Comparison            `json:"deep,omitempty"`
+	Critical    bool                   `json:"critical"`
+	Loss        *int                   `json:"loss,omitempty"`
 }
 
 func (s Service) search(ctx context.Context, r engine.Request) (engine.Result, error) {
@@ -84,6 +87,7 @@ func (c Comparison) loss() *int {
 func (s Service) decide(ctx context.Context, id string, history []chess.Move, fen string, move chess.Ply) (Decision, error) {
 	ply := len(history) + 1
 	d := Decision{ID: fmt.Sprintf("%s/%s/%d", id, engine.Version, ply), Ply: ply, FEN: fen, Move: move}
+	d.Features = features.Detect(d.FEN, d.ID)
 	screen, err := s.compare(ctx, history, move.UCI, "screen")
 	if err != nil {
 		return d, err
@@ -102,6 +106,9 @@ func (s Service) decide(ctx context.Context, id string, history []chess.Move, fe
 	best := deep.Candidates.Lines[0]
 	// A distinct mating outcome merits review even when no CP loss is defined.
 	d.Critical = best.PV[0] != move.UCI && (d.Loss != nil && *d.Loss >= 70 || best.Mate != nil || deep.Played.Mate != nil)
+	if d.Critical && best.Bound == "exact" && best.Stable && deep.Candidates.Complete {
+		d.Alternative = &best
+	}
 	return d, nil
 }
 

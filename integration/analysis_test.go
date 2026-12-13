@@ -80,6 +80,10 @@ func analysisRecovery(t *testing.T, p *pgxpool.Pool) {
 		if d.Deep == nil || !d.Critical || d.Loss != nil || d.Deep.Played.Mate == nil || d.Deep.Restricted == nil || len(d.Deep.Candidates.Request.History) != ply-1 {
 			t.Fatalf("ply %d: %s", ply, data)
 		}
+		t.Logf("ply=%d best=%s complete=%t stable=%t bound=%s mate=%d", ply, d.Deep.Candidates.Best, d.Deep.Candidates.Complete, d.Deep.Candidates.Lines[0].Stable, d.Deep.Candidates.Lines[0].Bound, *d.Deep.Played.Mate)
+		if d.Alternative != nil && d.Alternative.PV[0] != d.Deep.Candidates.Best {
+			t.Fatal("unlinked alternative")
+		}
 		if (ply == 3) != (*d.Deep.Played.Mate < 0) {
 			t.Fatal("mate sign")
 		}
