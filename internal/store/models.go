@@ -113,6 +113,17 @@ type ProviderUsage struct {
 	FinishedAt   pgtype.Timestamptz
 }
 
+type ReviewMemory struct {
+	Owner     int64
+	GameID    string
+	Ply       int32
+	Kind      string
+	Topic     string
+	Note      string
+	Revision  int32
+	UpdatedAt pgtype.Timestamptz
+}
+
 type Session struct {
 	Digest    []byte
 	Owner     int64

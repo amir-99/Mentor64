@@ -204,6 +204,90 @@ func (q *Queries) LockLedger(ctx context.Context) error {
 	return err
 }
 
+const memories = `-- name: Memories :many
+SELECT m.kind,m.topic,m.note,m.revision,m.ply FROM review_memory m
+JOIN imported_games i USING(owner,game_id) JOIN users u ON u.id=m.owner
+WHERE m.owner=$1 AND m.game_id=$2 AND i.rights AND NOT u.independent
+ORDER BY m.ply,m.kind
+`
+
+type MemoriesParams struct {
+	Owner  int64
+	GameID string
+}
+
+type MemoriesRow struct {
+	Kind     string
+	Topic    string
+	Note     string
+	Revision int32
+	Ply      int32
+}
+
+func (q *Queries) Memories(ctx context.Context, arg MemoriesParams) ([]MemoriesRow, error) {
+	rows, err := q.db.Query(ctx, memories, arg.Owner, arg.GameID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MemoriesRow{}
+	for rows.Next() {
+		var i MemoriesRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Topic,
+			&i.Note,
+			&i.Revision,
+			&i.Ply,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const memoryContext = `-- name: MemoryContext :many
+SELECT m.kind,m.topic FROM review_memory m JOIN consent c USING(owner)
+JOIN imported_games i USING(owner,game_id) JOIN users u ON u.id=m.owner
+WHERE m.owner=$1 AND m.game_id=$2 AND m.ply=$3 AND m.topic<>'' AND c.ai_sharing AND i.rights AND NOT u.independent
+ORDER BY m.kind
+`
+
+type MemoryContextParams struct {
+	Owner  int64
+	GameID string
+	Ply    int32
+}
+
+type MemoryContextRow struct {
+	Kind  string
+	Topic string
+}
+
+func (q *Queries) MemoryContext(ctx context.Context, arg MemoryContextParams) ([]MemoryContextRow, error) {
+	rows, err := q.db.Query(ctx, memoryContext, arg.Owner, arg.GameID, arg.Ply)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MemoryContextRow{}
+	for rows.Next() {
+		var i MemoryContextRow
+		if err := rows.Scan(&i.Kind, &i.Topic); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const reserveUsage = `-- name: ReserveUsage :execrows
 INSERT INTO provider_usage(request_id,owner,caller,model,prompt,micros)
 SELECT $1::text,$2::bigint,$3::text,$4::text,$5::text,$6::bigint
@@ -233,6 +317,43 @@ func (q *Queries) ReserveUsage(ctx context.Context, arg ReserveUsageParams) (int
 		arg.Micros,
 		arg.LearnerLimit,
 		arg.TotalLimit,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateMemory = `-- name: UpdateMemory :execrows
+INSERT INTO review_memory(owner,game_id,ply,kind,topic,note,revision)
+SELECT i.owner,i.game_id,d.ply,$1,$2,$3,$4::integer
+FROM imported_games i JOIN analysis_decisions d USING(game_id) JOIN users u ON u.id=i.owner
+WHERE i.owner=$5 AND i.game_id=$6 AND d.ply=$7
+AND i.rights AND NOT u.independent
+AND ($4=1 OR EXISTS(SELECT 1 FROM review_memory m WHERE m.owner=i.owner AND m.game_id=i.game_id AND m.ply=d.ply AND m.kind=$1))
+ON CONFLICT (owner,game_id,ply,kind) DO UPDATE SET topic=excluded.topic,note=excluded.note,revision=excluded.revision,updated_at=now()
+WHERE review_memory.revision=excluded.revision-1
+`
+
+type UpdateMemoryParams struct {
+	Kind   string
+	Topic  string
+	Note   string
+	Next   int32
+	Owner  int64
+	GameID string
+	Ply    int32
+}
+
+func (q *Queries) UpdateMemory(ctx context.Context, arg UpdateMemoryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateMemory,
+		arg.Kind,
+		arg.Topic,
+		arg.Note,
+		arg.Next,
+		arg.Owner,
+		arg.GameID,
+		arg.Ply,
 	)
 	if err != nil {
 		return 0, err

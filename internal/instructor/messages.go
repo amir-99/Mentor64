@@ -153,7 +153,7 @@ func (s Service) Process(ctx context.Context, j Teach) error {
 	text, display := saved(m, msg.Objective)
 	state, source := "complete", "saved"
 	if msg.Objective != "question" && s.Provider.Enabled() {
-		answer, err := s.Provider.Generate(ctx, llm.Request{ID: msg.ID, Owner: msg.Owner, Game: msg.GameID, Ply: msg.Ply, Objective: msg.Objective})
+		answer, err := s.Provider.Generate(ctx, llm.Request{ID: msg.ID, Revision: msg.Revision, Owner: msg.Owner, Game: msg.GameID, Ply: msg.Ply, Objective: msg.Objective})
 		switch {
 		case err == nil:
 			source, text = "hosted", answer

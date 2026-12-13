@@ -132,4 +132,8 @@ func provider(t *testing.T, p *pgxpool.Pool) {
 	if !errors.Is(err, llm.ErrProvider) || !errors.Is(err, llm.ErrBudget) || count.Load() != 7 {
 		t.Fatal(err, count.Load())
 	}
+
+	a.Deployment = 100000
+	configure()
+	t.Run("memory", func(t *testing.T) { memoryEdits(t, p, llm.New(p, "worker"), owner, game) })
 }

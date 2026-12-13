@@ -79,6 +79,7 @@ func New(pool *pgxpool.Pool, caller string) *Client {
 func (c *Client) Enabled() bool { return c != nil && c.key != "" }
 
 type Request struct {
+	Revision  int32
 	ID        string
 	Owner     int64
 	Game      string
@@ -104,7 +105,14 @@ func (c *Client) payload(ctx context.Context, r Request) ([]byte, error) {
 	if r.ID == "" || (r.Objective != "compare" && r.Objective != "explain" && r.Objective != "question") {
 		return nil, ErrDenied
 	}
-	row, err := store.New(c.pool).InstructorContext(ctx, store.InstructorContextParams{Owner: r.Owner, GameID: r.Game, Ply: r.Ply})
+	q := store.New(c.pool)
+	if r.Revision != 0 {
+		msg, err := q.LatestMessage(ctx, store.LatestMessageParams{Owner: r.Owner, GameID: r.Game})
+		if err != nil || msg.Revision != r.Revision || msg.ID != r.ID || msg.State != "pending" || msg.Ply != r.Ply || msg.Objective != r.Objective {
+			return nil, ErrDenied
+		}
+	}
+	row, err := q.InstructorContext(ctx, store.InstructorContextParams{Owner: r.Owner, GameID: r.Game, Ply: r.Ply})
 	if err != nil {
 		return nil, ErrDenied
 	}
@@ -120,7 +128,11 @@ func (c *Client) payload(ctx context.Context, r Request) ([]byte, error) {
 		return nil, ErrDenied
 	}
 	// Never include PGN tags, user IDs, comments or unrelated account fields.
-	facts, err := json.Marshal(map[string]any{"objective": r.Objective, "level": row.Experience, "position": d.FEN, "perspective": "white", "played": comparison.Played, "candidate": comparison.Candidates.Lines[0], "avoidsMate": d.AvoidsMate})
+	memory, err := q.MemoryContext(ctx, store.MemoryContextParams{Owner: r.Owner, GameID: r.Game, Ply: r.Ply})
+	if err != nil {
+		return nil, ErrDenied
+	}
+	facts, err := json.Marshal(map[string]any{"learnerTopics": memory, "objective": r.Objective, "level": row.Experience, "position": d.FEN, "perspective": "white", "played": comparison.Played, "candidate": comparison.Candidates.Lines[0], "avoidsMate": d.AvoidsMate})
 	if err != nil {
 		return nil, ErrDenied
 	}

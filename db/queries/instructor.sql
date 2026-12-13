@@ -49,3 +49,25 @@ AND NOT EXISTS (SELECT 1 FROM teaching_messages newer WHERE newer.game_id=t.game
 
 -- name: InterruptMessages :exec
 UPDATE teaching_messages SET state='incomplete' WHERE owner=$1 AND game_id=$2 AND state='pending' AND revision<$3;
+
+-- name: Memories :many
+SELECT m.kind,m.topic,m.note,m.revision,m.ply FROM review_memory m
+JOIN imported_games i USING(owner,game_id) JOIN users u ON u.id=m.owner
+WHERE m.owner=$1 AND m.game_id=$2 AND i.rights AND NOT u.independent
+ORDER BY m.ply,m.kind;
+
+-- name: MemoryContext :many
+SELECT m.kind,m.topic FROM review_memory m JOIN consent c USING(owner)
+JOIN imported_games i USING(owner,game_id) JOIN users u ON u.id=m.owner
+WHERE m.owner=$1 AND m.game_id=$2 AND m.ply=$3 AND m.topic<>'' AND c.ai_sharing AND i.rights AND NOT u.independent
+ORDER BY m.kind;
+
+-- name: UpdateMemory :execrows
+INSERT INTO review_memory(owner,game_id,ply,kind,topic,note,revision)
+SELECT i.owner,i.game_id,d.ply,sqlc.arg(kind),sqlc.arg(topic),sqlc.arg(note),sqlc.arg(next)::integer
+FROM imported_games i JOIN analysis_decisions d USING(game_id) JOIN users u ON u.id=i.owner
+WHERE i.owner=sqlc.arg(owner) AND i.game_id=sqlc.arg(game_id) AND d.ply=sqlc.arg(ply)
+AND i.rights AND NOT u.independent
+AND (sqlc.arg(next)=1 OR EXISTS(SELECT 1 FROM review_memory m WHERE m.owner=i.owner AND m.game_id=i.game_id AND m.ply=d.ply AND m.kind=sqlc.arg(kind)))
+ON CONFLICT (owner,game_id,ply,kind) DO UPDATE SET topic=excluded.topic,note=excluded.note,revision=excluded.revision,updated_at=now()
+WHERE review_memory.revision=excluded.revision-1;

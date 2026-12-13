@@ -9,12 +9,33 @@ import (
 
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/instructor"
+	"chess-instructor/internal/memory"
 	"chess-instructor/internal/store"
 	"github.com/go-chi/chi/v5"
 )
 
 func instruction(r chi.Router, s instructor.Service, accounts account.Service) {
 	const base = "/api/v1/instructor/sessions/{id}"
+	notes := memory.Service{Pool: s.Pool}
+	r.Get(base+"/memory", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.Allowed(r.Context(), actor(r).ID); err != nil {
+			respond(w, nil, err)
+			return
+		}
+		rows, err := notes.List(r.Context(), actor(r).ID, chi.URLParam(r, "id"))
+		respond(w, rows, err)
+	})
+	r.Put(base+"/memory", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.Allowed(r.Context(), actor(r).ID); err != nil {
+			respond(w, nil, err)
+			return
+		}
+		var c memory.Command
+		if !decode(w, r, &c, "revision", "commandId", "ply", "kind", "topic", "note") {
+			return
+		}
+		respond(w, struct{}{}, notes.Save(r.Context(), actor(r).ID, chi.URLParam(r, "id"), c))
+	})
 	r.Post(base+"/messages", func(w http.ResponseWriter, r *http.Request) {
 		var c instructor.Command
 		if !decode(w, r, &c, "revision", "commandId", "ply", "evidence", "objective") {

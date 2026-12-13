@@ -21,3 +21,9 @@ Run the [Go gate](../../scripts/check-go.sh) with the verified engine. [HTTP fix
 [Migration 5](../../db/migrations/00005_instruction.sql) adds a message history per game with a five-second lock timeout. The API commits each pending message, command receipt and River job together. The worker authorizes the latest message and records a validated preview separately from prose. A newer revision interrupts any pending predecessor. Roll back by stopping submissions and retaining the message table.
 
 The [stream](../../internal/transport/instructor.go) serves four [typed events](../../api/events/instruction.v1.json) per current message with IDs `4 × (revision − 1) + 1…4`. Superseded displays are never replayed into the current revision. On a gap the client can reconnect without a cursor to receive the latest message. The [integration test](../../integration/instructor_test.go) checks the suffix after every event, repeated submissions, invalid cursors, stale jobs, changed boards and independent-mode denial. Hosted generation returns a bounded reply before text delivery. No provider text is executed as a command.
+
+## 3.4 Learner memory
+
+[Migration 6](../../db/migrations/00006_memory.sql) adds learner observations and summaries keyed by owner, source game, ply and kind. It creates a new table under a five-second lock timeout. Preserve it when rolling back. Corrections overwrite prior content. Clearing a memory removes the topic and note while retaining a revision to reject stale edits. Memory has no scoring authority.
+
+The [context test](../../integration/memory_test.go) checks the request after creating, correcting and clearing a memory. Only the current controlled topic for that learner and position is eligible for sharing. Free-text notes remain private. Generation reloads the latest message, permission and memory before dispatch and again before returning the result.

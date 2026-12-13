@@ -200,6 +200,41 @@ paths:
             text/event-stream:
               schema: {type: string}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/instructor/sessions/{id}/memory:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+    get:
+      operationId: memories
+      summary: Read learner notes and revisions for this review
+      responses:
+        '200':
+          description: A cleared entry retains only its location and revision
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Memory'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: updateMemory
+      summary: Set or correct an entry, or clear both strings to forget it
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Memory'}
+                - {$ref: '#/components/schemas/Command'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/imports:
     post:
       operationId: importGames
@@ -366,6 +401,15 @@ components:
                   candidate: {$ref: '#/components/schemas/Line'}
                   verified: {type: boolean}
                   avoidsMate: {type: boolean}
+    Memory:
+      type: object
+      required: [revision, ply, kind, topic, note]
+      properties:
+        revision: {type: integer, minimum: 0}
+        ply: {type: integer, minimum: 1}
+        kind: {type: string, enum: [observation, summary]}
+        topic: {type: string, enum: ['', checks, captures, threats, development, king safety]}
+        note: {type: string, maxLength: 280}
     Credentials:
       type: object
       required: [username, password]

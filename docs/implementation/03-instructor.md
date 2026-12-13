@@ -25,3 +25,5 @@ See [3.1 provider checks](../quality/instructor.md#31-hosted-boundary). Live eva
 See [3.2 tool scope and fixtures](../quality/instructor.md#32-tools).
 
 See [3.3 message and stream checks](../quality/instructor.md#33-messages).
+
+See [3.4 learner memory checks](../quality/instructor.md#34-learner-memory).
