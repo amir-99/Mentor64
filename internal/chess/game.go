@@ -62,7 +62,7 @@ func New(start string) (*Game, error) {
 	return g, nil
 }
 
-func (g *Game) evaluate() {
+func (g *Game) Identity() string {
 	// A pinned pawn cannot take en passant, so the target cannot distinguish repetitions.
 	fields := strings.Fields(g.game.FEN())
 	if fields[3] != "-" {
@@ -74,7 +74,10 @@ func (g *Game) evaluate() {
 			}
 		}
 	}
-	key := strings.Join(fields[:4], " ")
+	return strings.Join(fields[:4], " ")
+}
+func (g *Game) evaluate() {
+	key := g.Identity()
 	g.visits[key]++
 	g.count = g.visits[key]
 	g.result = Outcome(g.game.Outcome())

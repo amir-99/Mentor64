@@ -22,6 +22,52 @@ func (q *Queries) CourseRevision(ctx context.Context, owner int64) (int32, error
 	return column_1, err
 }
 
+const exerciseAt = `-- name: ExerciseAt :one
+SELECT display,started_at FROM exercise_events WHERE owner=$1 AND course=$2 AND concept=$3
+AND (revision=$4 OR $4=0) ORDER BY revision DESC LIMIT 1
+`
+
+type ExerciseAtParams struct {
+	Owner    int64
+	Course   int32
+	Concept  string
+	Revision int32
+}
+
+type ExerciseAtRow struct {
+	Display   []byte
+	StartedAt pgtype.Timestamptz
+}
+
+func (q *Queries) ExerciseAt(ctx context.Context, arg ExerciseAtParams) (ExerciseAtRow, error) {
+	row := q.db.QueryRow(ctx, exerciseAt,
+		arg.Owner,
+		arg.Course,
+		arg.Concept,
+		arg.Revision,
+	)
+	var i ExerciseAtRow
+	err := row.Scan(&i.Display, &i.StartedAt)
+	return i, err
+}
+
+const getKey = `-- name: GetKey :one
+SELECT solution FROM exercise_keys WHERE owner=$1 AND course=$2 AND concept=$3
+`
+
+type GetKeyParams struct {
+	Owner   int64
+	Course  int32
+	Concept string
+}
+
+func (q *Queries) GetKey(ctx context.Context, arg GetKeyParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getKey, arg.Owner, arg.Course, arg.Concept)
+	var solution []byte
+	err := row.Scan(&solution)
+	return solution, err
+}
+
 const learningHistory = `-- name: LearningHistory :many
 SELECT source_id,concept,control,mode,success,occurred_at FROM learning_events WHERE learning_events.owner=$1
 UNION ALL
@@ -147,6 +193,55 @@ type SaveCourseParams struct {
 
 func (q *Queries) SaveCourse(ctx context.Context, arg SaveCourseParams) error {
 	_, err := q.db.Exec(ctx, saveCourse, arg.Owner, arg.Revision, arg.Plan)
+	return err
+}
+
+const saveExercise = `-- name: SaveExercise :exec
+INSERT INTO exercise_events(owner,course,concept,revision,display,action,started_at)
+VALUES ($1,$2,$3,$4,$5,$6,$7)
+`
+
+type SaveExerciseParams struct {
+	Owner     int64
+	Course    int32
+	Concept   string
+	Revision  int32
+	Display   []byte
+	Action    string
+	StartedAt pgtype.Timestamptz
+}
+
+func (q *Queries) SaveExercise(ctx context.Context, arg SaveExerciseParams) error {
+	_, err := q.db.Exec(ctx, saveExercise,
+		arg.Owner,
+		arg.Course,
+		arg.Concept,
+		arg.Revision,
+		arg.Display,
+		arg.Action,
+		arg.StartedAt,
+	)
+	return err
+}
+
+const saveKey = `-- name: SaveKey :exec
+INSERT INTO exercise_keys(owner,course,concept,solution) VALUES($1,$2,$3,$4)
+`
+
+type SaveKeyParams struct {
+	Owner    int64
+	Course   int32
+	Concept  string
+	Solution []byte
+}
+
+func (q *Queries) SaveKey(ctx context.Context, arg SaveKeyParams) error {
+	_, err := q.db.Exec(ctx, saveKey,
+		arg.Owner,
+		arg.Course,
+		arg.Concept,
+		arg.Solution,
+	)
 	return err
 }
 

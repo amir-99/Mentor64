@@ -475,6 +475,7 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   ];
   let done = false;
   let saved = false;
+  let drill = 0;
   let hints = 0;
   let revision = 0;
   let i = 0;
@@ -507,6 +508,21 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
     if (path.endsWith("diagnostic")) {
       done = true;
       return Response.json({ success: true });
+    }
+    if (path.includes("/exercises")) {
+      if (r.method === "POST") drill++;
+      return drill
+        ? Response.json({
+            board: position,
+            course: 1,
+            revision: drill,
+            feedback: "Practice step " + drill,
+            elapsedMs: 1000,
+            success: drill === 3,
+            played: drill === 3 ? "e2e4" : undefined,
+            hints: drill > 1 ? 1 : 0,
+          })
+        : Response.json({}, { status: 404 });
     }
     if (path.endsWith("generate")) saved = true;
     if (path.includes("courses/"))
@@ -556,4 +572,11 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   await click("Finish lesson");
   await screen.findByText("Course complete");
   expect(hints).toBe(1);
+  await click("Practice");
+  await click("Start exercise");
+  await click("Practice hint (0/2)");
+  await screen.findByText("Practice step 2");
+  move();
+  await screen.findByText("Try again");
+  await click("Close practice");
 });

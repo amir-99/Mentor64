@@ -24,7 +24,11 @@ var (
 	ErrBusy     = errors.New("engine capacity reached")
 )
 
+// QueenEnding is the only nonstandard start admitted for verification.
+const QueenEnding = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
+
 type Request struct {
+	Start   string       `json:"start,omitempty"`
 	History []chess.Move `json:"history"`
 	Profile string       `json:"profile"`
 	Root    chess.Move   `json:"root,omitempty"`
@@ -63,8 +67,11 @@ type Result struct {
 	Best        chess.Move    `json:"best,omitempty"`
 }
 
-func replay(moves []chess.Move) (*chess.Game, error) {
-	g, err := chess.New(chess.Start)
+func replay(start string, moves []chess.Move) (*chess.Game, error) {
+	if start == "" {
+		start = chess.Start
+	}
+	g, err := chess.New(start)
 	if err != nil {
 		return nil, err
 	}
@@ -92,10 +99,13 @@ func prepare(req Request) (Result, error) {
 	default:
 		return Result{}, ErrInput
 	}
+	if req.Start != "" && (req.Start != QueenEnding || req.Profile != "verify") {
+		return Result{}, ErrInput
+	}
 	if len(req.History) > 512 || req.Elo != 0 && (req.Profile != "opponent" || req.Elo < 1320 || req.Elo > 3190) || req.Profile == "opponent" && req.Root != "" {
 		return Result{}, ErrInput
 	}
-	g, err := replay(req.History)
+	g, err := replay(req.Start, req.History)
 	if err != nil {
 		return Result{}, err
 	}
@@ -197,7 +207,7 @@ type iterations map[int]map[int]Line
 
 func (it iterations) finish(out Result, best chess.Move) (Result, error) {
 	req := out.Request
-	g, err := replay(req.History)
+	g, err := replay(req.Start, req.History)
 	if err != nil || g.Apply("move", best) != nil || req.Root != "" && best != req.Root {
 		return Result{}, ErrProtocol
 	}
@@ -217,7 +227,7 @@ func (it iterations) finish(out Result, best chess.Move) (Result, error) {
 			return Result{}, ErrProtocol
 		}
 		seen[root] = true
-		if _, err := replay(append(slices.Clone(req.History), line.PV...)); err != nil {
+		if _, err := replay(req.Start, append(slices.Clone(req.History), line.PV...)); err != nil {
 			return Result{}, ErrProtocol
 		}
 		if prev, ok := it[depth-1][i]; ok {
@@ -245,6 +255,9 @@ func (p *process) search(ctx context.Context, out Result) (Result, error) {
 		return Result{}, err
 	}
 	pos := "position startpos"
+	if req.Start == QueenEnding {
+		pos = "position fen " + QueenEnding
+	}
 	if len(req.History) > 0 {
 		pos += " moves"
 		for _, m := range req.History {
@@ -293,7 +306,7 @@ func (p *process) search(ctx context.Context, out Result) (Result, error) {
 func Validate(req Request, out Result) error {
 	want, err := prepare(req)
 	if err != nil || want.Terminal != "" || out.Terminal != "" || out.Limits != want.Limits || out.Perspective != want.Perspective || out.Build != want.Build || out.Version != want.Version || out.Network != want.Network ||
-		!slices.Equal(req.History, out.Request.History) || req.Root != out.Request.Root || req.Profile != out.Request.Profile || req.Elo != out.Request.Elo ||
+		req.Start != out.Request.Start || !slices.Equal(req.History, out.Request.History) || req.Root != out.Request.Root || req.Profile != out.Request.Profile || req.Elo != out.Request.Elo ||
 		len(out.Lines) == 0 || len(out.Lines) > want.Limits.MultiPV || out.Complete != (len(out.Lines) == want.Limits.MultiPV) {
 		return ErrProtocol
 	}

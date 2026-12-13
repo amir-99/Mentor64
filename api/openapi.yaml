@@ -7,6 +7,37 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/exercises:
+    post:
+      operationId: submitExercise
+      summary: Start a practice position or record a hint or move
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExerciseCommand'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Exercise'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/exercises/{concept}:
+    get:
+      operationId: readExercise
+      parameters:
+        - {in: path, name: concept, required: true, schema: {type: string}}
+      summary: Resume the latest exercise in this course
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Exercise'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/lessons/current:
     get:
       operationId: currentLesson
@@ -652,6 +683,35 @@ components:
         prediction: {type: string}
         played: {type: string}
         hints: {type: integer}
+        board:
+          allOf:
+            - {$ref: '#/components/schemas/Board'}
+            - type: object
+              required: [objective]
+              properties:
+                objective: {type: string}
+    ExerciseCommand:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - type: object
+          required: [course, concept, action]
+          properties:
+            course: {type: integer}
+            concept: {type: string}
+            action: {type: string, enum: [start, hint, answer]}
+            uci: {type: string}
+    Exercise:
+      type: object
+      required: [board, revision, course, feedback, hints, elapsedMs, success]
+      properties:
+        course: {type: integer}
+        revision: {type: integer}
+        hints: {type: integer}
+        feedback: {type: string}
+        elapsedMs: {type: integer}
+        success: {type: boolean}
+        played: {type: string}
+        line: {type: array, items: {type: string}}
         board:
           allOf:
             - {$ref: '#/components/schemas/Board'}

@@ -21,7 +21,7 @@ var fool = []chess.Move{"f2f3", "e7e5", "g2g4", "d8h4"}
 
 func TestInput(t *testing.T) {
 	for _, r := range []Request{
-		{}, {Profile: "screen", Root: "a2a5"}, {Profile: "verify", History: []chess.Move{"e2e4\nquit"}},
+		{Profile: "verify", Start: QueenEnding + "\nquit"}, {Profile: "screen", Start: QueenEnding}, {}, {Profile: "screen", Root: "a2a5"}, {Profile: "verify", History: []chess.Move{"e2e4\nquit"}},
 		{Profile: "screen", Elo: 1450}, {Profile: "opponent", Elo: 1319}, {Profile: "opponent", Root: "e2e4"},
 		{Profile: "critical", History: append(fool, "e2e4")}, {Profile: "screen", History: make([]chess.Move, 513)},
 	} {

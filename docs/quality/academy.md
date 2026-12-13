@@ -37,3 +37,13 @@ Full Go gate passed with 84.47% coverage. OpenAPI lint, TypeScript generation an
 The complete Go check passed at 84.32%. OpenAPI lint, TypeScript, ESLint, production build and seven component tests passed. Web coverage measured 90.11% of statements and 81.64% of branches.
 
 All eight Playwright journeys passed through the isolated stack in 53.6 seconds across Chromium and Firefox keyboard and touch projects.
+
+## 4.5 Practice
+
+[Verification](../../internal/exercise/verify.go) enumerates legal moves against the precise objective, then runs the pinned 60,000-node verification profile for each accepted root before saving a key. The only custom start admitted by the gateway is the fixed queen ending, restricted to verification. A personal defense uses an owned, completed analysis and the full history before the missed defense. Opening recall compares repetition identities including legal en passant rights. Endgame conversion here covers mate in one.
+
+The first live binary fixture returned an upper bound for a2a4 after 1.f3 e5. The objective is survival of the next move. Go now proves that property exhaustively. An engine bound cannot establish a solution or numeric claim. The legal continuation is retained with the original bound. Missing root lines, wrong engine identities, illegal replies and ambiguous single-answer keys fail validation.
+
+[Migration 11](../../db/migrations/00011_exercises.sql) separates the private answer key from the attempt display. Keep both tables when rolling back and disable exercise writes first. [Native checks](../../internal/exercise/verify_test.go) cover two successful defenses, one refutation, a queen mate, transpositions and inconclusive verification. [Database checks](../../integration/academy_test.go) exercise duplicate commands, elapsed time, two hint levels, one miss and two unassisted retry successes. None count as independent. The component suite, lint, type checking, OpenAPI and production build passed. Web coverage measured 90.35% of statements and 82.02% of branches.
+
+The complete Go gate passed with 1,943/2,317 statements (83.86%), including the pinned binary and PostgreSQL.

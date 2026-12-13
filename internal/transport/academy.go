@@ -5,6 +5,8 @@ import (
 
 	"chess-instructor/content"
 	"chess-instructor/internal/curriculum"
+	"chess-instructor/internal/engine"
+	"chess-instructor/internal/exercise"
 	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/lesson"
 	"chess-instructor/internal/store"
@@ -57,6 +59,20 @@ func academy(r chi.Router, pool *pgxpool.Pool) {
 			return
 		}
 		v, err := player.Submit(r.Context(), actor(r).ID, c)
+		respond(w, v, err)
+	})
+
+	drills := exercise.Service{Pool: pool, Catalog: catalog, Search: engine.Client{URL: "http://engine:8081"}}
+	r.Get("/api/v1/exercises/{concept}", func(w http.ResponseWriter, r *http.Request) {
+		v, err := drills.Read(r.Context(), actor(r).ID, chi.URLParam(r, "concept"), 0, 0)
+		respond(w, v, err)
+	})
+	r.Post("/api/v1/exercises", func(w http.ResponseWriter, r *http.Request) {
+		var c exercise.Command
+		if !decode(w, r, &c, "commandId", "revision", "course", "concept", "action") {
+			return
+		}
+		v, err := drills.Submit(r.Context(), actor(r).ID, c)
 		respond(w, v, err)
 	})
 }

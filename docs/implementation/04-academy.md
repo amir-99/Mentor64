@@ -28,3 +28,5 @@ See [4.2 skill replay and diagnostic checks](../quality/academy.md#42-baseline).
 See [4.3 course versions and budget checks](../quality/academy.md#43-planner).
 
 See [4.4 lesson state and board checks](../quality/academy.md#44-lesson-player).
+
+See [4.5 verified practice and retry checks](../quality/academy.md#45-practice).

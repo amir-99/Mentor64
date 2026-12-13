@@ -23,6 +23,8 @@ type CommandMeta struct {
 	Revision  int32  `json:"revision"`
 }
 
+func (m CommandMeta) Valid() bool { return identifier.MatchString(m.CommandID) && m.Revision >= 0 }
+
 // Execute serializes one learner's writes. The receipt and business state
 // commit together. Historical revisions let a retry return its original result.
 func Execute(ctx context.Context, p *pgxpool.Pool, owner int64, meta CommandMeta, resource string, payload any, apply func(*Queries) (string, int32, error)) (string, int32, error) {
@@ -31,7 +33,7 @@ func Execute(ctx context.Context, p *pgxpool.Pool, owner int64, meta CommandMeta
 
 // ExecuteTx also exposes the transaction to bulk writers and River.
 func ExecuteTx(ctx context.Context, p *pgxpool.Pool, owner int64, meta CommandMeta, resource string, payload any, apply func(pgx.Tx, *Queries) (string, int32, error)) (string, int32, error) {
-	if !identifier.MatchString(meta.CommandID) || meta.Revision < 0 {
+	if !meta.Valid() {
 		return "", 0, ErrInvalid
 	}
 	b, err := json.Marshal([]any{resource, payload})

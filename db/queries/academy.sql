@@ -30,3 +30,17 @@ INSERT INTO lesson_events(owner,course,revision,cursor_state,completed) VALUES (
 -- name: ReadLesson :one
 SELECT cursor_state FROM lesson_events WHERE owner=$1 AND course=$2
 AND (revision=$3 OR $3=0) ORDER BY revision DESC LIMIT 1;
+
+-- name: SaveKey :exec
+INSERT INTO exercise_keys(owner,course,concept,solution) VALUES($1,$2,$3,$4);
+
+-- name: GetKey :one
+SELECT solution FROM exercise_keys WHERE owner=$1 AND course=$2 AND concept=$3;
+
+-- name: SaveExercise :exec
+INSERT INTO exercise_events(owner,course,concept,revision,display,action,started_at)
+VALUES ($1,$2,$3,$4,$5,$6,$7);
+
+-- name: ExerciseAt :one
+SELECT display,started_at FROM exercise_events WHERE owner=$1 AND course=$2 AND concept=$3
+AND (revision=$4 OR $4=0) ORDER BY revision DESC LIMIT 1;

@@ -15,12 +15,15 @@ import (
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/curriculum"
+	"chess-instructor/internal/engine"
+	"chess-instructor/internal/exercise"
 	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/lesson"
 	"chess-instructor/internal/store"
 	"chess-instructor/internal/student"
 	"chess-instructor/internal/transport"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"os"
 	"reflect"
 )
 
@@ -120,6 +123,7 @@ func courseChecks(t *testing.T, p *pgxpool.Pool, owner int64) {
 		t.Fatal(first)
 	}
 	t.Run("lesson", func(t *testing.T) { lessonChecks(t, p, owner, first) })
+	t.Run("practice", func(t *testing.T) { exerciseChecks(t, p, owner, first) })
 	next := cmd
 	next.CommandID = rand.Text()
 	if _, err = s.Generate(ctx, owner, next); !errors.Is(err, store.ErrConflict) {
@@ -253,6 +257,69 @@ func lessonChecks(t *testing.T, p *pgxpool.Pool, owner int64, plan curriculum.Pl
 	var count int
 	check(t, p.QueryRow(ctx, "SELECT count(*) FROM lesson_events WHERE owner=$1 AND completed<>''", owner).Scan(&count))
 	if count != len(plan.Items) {
+		t.Fatal(count)
+	}
+}
+
+func exerciseChecks(t *testing.T, p *pgxpool.Pool, owner int64, plan curriculum.Plan) {
+	ctx := t.Context()
+	pool := engine.NewPool(os.Getenv("STOCKFISH_TEST_BINARY"))
+	defer pool.Close()
+	s := exercise.Service{Pool: p, Catalog: fixtureCatalog(t), Search: pool}
+	c := exercise.Command{Course: plan.Revision, Concept: "king-safety"}
+	submit := func(action string, move chess.Move) exercise.Display {
+		t.Helper()
+		c.Action = action
+		c.Move = move
+		c.CommandID = rand.Text()
+		d, err := s.Submit(ctx, owner, c)
+		check(t, err)
+		retry, err := s.Submit(ctx, owner, c)
+		check(t, err)
+		if !reflect.DeepEqual(d, retry) {
+			t.Fatal("duplicate")
+		}
+		c.Revision = d.Revision
+		return d
+	}
+	first := submit("start", "")
+	data, _ := json.Marshal(first)
+	if len(first.Board.History) != 2 || strings.Contains(string(data), "line") || strings.Contains(string(data), "solution") {
+		t.Fatal("answer leak")
+	}
+	if _, err := s.Read(ctx, owner+1, c.Concept, c.Course, 0); err == nil {
+		t.Fatal("foreign exercise")
+	}
+	key, err := store.New(p).GetKey(ctx, store.GetKeyParams{Owner: owner, Course: c.Course, Concept: c.Concept})
+	check(t, err)
+	if !strings.Contains(string(key), plan.Items[0].Evidence[0]) {
+		t.Fatal("missing source")
+	}
+	submit("hint", "")
+	submit("hint", "")
+	c.CommandID = rand.Text()
+	if _, err := s.Submit(ctx, owner, c); !errors.Is(err, store.ErrConflict) {
+		t.Fatal(err)
+	}
+	c.Move = "a1a1"
+	c.Action = "answer"
+	if _, err := s.Submit(ctx, owner, c); !errors.Is(err, chess.ErrIllegal) {
+		t.Fatal(err)
+	}
+	d := submit("answer", "g2g4")
+	if d.Success || d.Hints != 2 || d.Elapsed <= 0 {
+		t.Fatal(d)
+	}
+	for _, move := range []chess.Move{"e2e4", "g2g3"} {
+		submit("start", "")
+		d = submit("answer", move)
+		if !d.Success || d.Hints != 0 || len(d.Line) < 1 || d.Line[0] != move {
+			t.Fatal(d)
+		}
+	}
+	var count int
+	check(t, p.QueryRow(ctx, "SELECT count(*) FROM learning_events WHERE owner=$1 AND control='exercise'", owner).Scan(&count))
+	if count != 3 {
 		t.Fatal(count)
 	}
 }

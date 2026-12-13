@@ -1,3 +1,4 @@
+import { Drill } from "./Drill";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -171,6 +172,7 @@ function Player({
 }
 
 export function Academy({ user }: { user: Session }) {
+  const [drill, setDrill] = useState("");
   const [show, setShow] = useState(false);
   const profile = useQuery({
     queryKey: ["skills", user.csrf],
@@ -244,6 +246,22 @@ export function Academy({ user }: { user: Session }) {
               {plan.items.map((i) => (
                 <li key={i.concept}>
                   {i.objective} · {i.minutes} min · {i.reason}
+                  <button
+                    onClick={() =>
+                      setDrill(drill === i.concept ? "" : i.concept)
+                    }
+                  >
+                    {drill === i.concept ? "Close practice" : "Practice"}
+                  </button>
+                  {drill === i.concept && (
+                    <Drill
+                      key={plan.revision}
+                      user={user}
+                      course={plan.revision}
+                      concept={i.concept}
+                      refresh={() => void profile.refetch()}
+                    />
+                  )}
                 </li>
               ))}
             </ol>

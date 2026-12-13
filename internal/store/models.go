@@ -53,6 +53,24 @@ type Course struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ExerciseEvent struct {
+	Owner     int64
+	Course    int32
+	Concept   string
+	Revision  int32
+	Display   []byte
+	Action    string
+	StartedAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
+type ExerciseKey struct {
+	Owner    int64
+	Course   int32
+	Concept  string
+	Solution []byte
+}
+
 type Game struct {
 	ID        string
 	Owner     int64
