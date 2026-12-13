@@ -56,9 +56,14 @@ ON CONFLICT DO NOTHING;
 
 -- name: FinishedMatches :many
 SELECT m.id,m.color,m.mode,m.seconds,m.difficulty,
-    (r.summary->>'result')::text AS result, e.created_at
-FROM matches m JOIN match_reports r ON r.owner=m.owner AND r.match_id=m.id
+    (last_event.snapshot->'board'->>'result')::text AS result, e.created_at
+FROM matches m
+JOIN LATERAL (
+    SELECT f.snapshot FROM match_events f
+    WHERE f.owner=m.owner AND f.match_id=m.id ORDER BY f.revision DESC LIMIT 1
+) last_event ON true
 JOIN match_events e ON e.owner=m.owner AND e.match_id=m.id AND e.revision=0
 JOIN users u ON u.id=m.owner
 WHERE m.owner=$1 AND m.finished AND NOT u.independent
+AND last_event.snapshot->'board'->>'result'<>'*'
 ORDER BY e.created_at DESC,m.id LIMIT 50;

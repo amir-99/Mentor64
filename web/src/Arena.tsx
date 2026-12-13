@@ -179,7 +179,8 @@ export function Match({ user, exam }: { user: Session; exam?: string }) {
 }
 function Live({ id, user }: { id: string; user: Session }) {
   const ws = useRef<WebSocket | null>(null);
-  const [snapshot, save] = useState<z.infer<typeof frame>>();
+  const [snapshot, save] =
+    useState<Pick<z.infer<typeof frame>, "state" | "rejected">>();
   const [pending, setPending] = useState(false);
   const [online, connect] = useState(false);
   const [now, tick] = useState(0);
@@ -190,6 +191,7 @@ function Live({ id, user }: { id: string; user: Session }) {
   const disconnect = useRef<() => void>(() => {});
   useEffect(() => {
     let closed = false;
+    let recovery: AbortController | undefined;
     let retry: number | undefined;
     let deadline: number | undefined;
     let last = 0;
@@ -213,7 +215,37 @@ function Live({ id, user }: { id: string; user: Session }) {
         const delay = Math.min(1500 * 2 ** failures, 10000);
         failures++;
         console.info("arena.retry", { attempt: ref, delayMs: delay });
-        retry = window.setTimeout(open, delay);
+        // The socket may disappear between a terminal commit and its
+        // acknowledgement. A read can recover a final board, never enable play.
+        const request = new AbortController();
+        recovery = request;
+        retry = window.setTimeout(() => {
+          request.abort();
+          open();
+        }, delay);
+        void api
+          .GET("/api/v1/matches/{id}", {
+            signal: request.signal,
+            params: { path: { id } },
+          })
+          .then((result) => {
+            if (closed || request.signal.aborted || !result.response.ok) return;
+            const state = read(result, match);
+            if (
+              state.board.id !== id ||
+              state.board.revision + 1 < last ||
+              (!state.suspended && state.board.result === "*")
+            )
+              return;
+            clearTimeout(retry);
+            finished = true;
+            setFault(undefined);
+            save({ state, rejected: false });
+            if (state.mode === "exam") notifyExam();
+          })
+          .catch(() => {
+            // The scheduled socket retry handles offline and incomplete reads.
+          });
       };
       const url = new URL(
         "/api/v1/matches/" + encodeURIComponent(id) + "/ws",
@@ -309,6 +341,7 @@ function Live({ id, user }: { id: string; user: Session }) {
     }, 250);
     return () => {
       closed = true;
+      recovery?.abort();
       ws.current?.close();
       clearTimeout(retry);
       clearTimeout(deadline);

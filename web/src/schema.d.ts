@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the latest 50 completed matches with reports */
+        /** List the latest 50 completed matches including pending reviews */
         get: operations["completedMatches"];
         put?: never;
         /** Confirm and start a timed match */

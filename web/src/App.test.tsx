@@ -1058,3 +1058,47 @@ it("reopens a repeated opening without revealing the played move", async () => {
   expect(line.closest("a")?.getAttribute("href")).toBe("/guided/demo?ply=4");
   await screen.findByText("3 games · Black to move");
 });
+
+it("recovers a terminal result when reconnecting after resignation", async () => {
+  const terminal = {
+    color: "w",
+    mode: "guided",
+    difficulty: "easy",
+    seconds: 300,
+    whiteMs: 300000,
+    blackMs: 300000,
+    stamp: Date.now(),
+    suspended: false,
+    board: { ...start, revision: 1, result: "0-1", reason: "Resignation" },
+  };
+  vi.stubGlobal("fetch", async (r: Request) => {
+    const path = new URL(r.url).pathname;
+    if (path.endsWith("session")) return Response.json(user);
+    if (path.endsWith("/matches/practice")) return Response.json(terminal);
+    if (path.endsWith("/report")) return Response.json({}, { status: 404 });
+    return Response.json([]);
+  });
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      onclose?: (event: { code: number }) => void;
+      constructor() {
+        queueMicrotask(() => this.onclose?.({ code: 1006 }));
+      }
+      close() {}
+    },
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/arena/practice"]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Result · 0-1");
+  expect(screen.queryByText("Reconnect now")).toBeNull();
+  expect(screen.queryByText("Resign match")).toBeNull();
+});

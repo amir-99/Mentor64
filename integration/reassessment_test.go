@@ -57,6 +57,14 @@ func reassess(t *testing.T, p *pgxpool.Pool, owner int64) {
 			t.Fatal("expected mate")
 		}
 		check(t, q.EndMatch(ctx, store.EndMatchParams{Owner: owner, ID: id}))
+		pending, err := s.Completed(ctx, owner)
+		check(t, err)
+		if len(pending) == 0 || pending[0].ID != id || pending[0].Result != "0-1" {
+			t.Fatal(pending)
+		}
+		if _, err = (simulation.Service{Pool: p}).Create(ctx, owner, simulation.Command{CommandMeta: store.CommandMeta{CommandID: rand.Text(), Revision: state.Board.Revision}, Match: id, Ply: 2}); err == nil {
+			t.Fatal("unreported branch")
+		}
 		worker := arena.Analyst{Service: s, HeldOut: held}
 		j := &river.Job[arena.Review]{Args: arena.Review{Owner: owner, Match: id, Version: 1}}
 		check(t, worker.Work(ctx, j))

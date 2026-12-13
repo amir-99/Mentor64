@@ -185,12 +185,19 @@ test("import, inspect a critical position and reopen the saved report", async ({
   });
   await activate("Games");
   await expect(page.getByText("Computer matches")).toBeVisible();
-  await page.getByText(/White vs easy/).click();
+  const finished = page.getByRole("link", { name: /White vs easy/ });
+  if (touch) await finished.tap();
+  else await finished.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Post-game review" }),
+  ).toBeVisible({ timeout: 15000 });
   await activate("Play from here");
   await expect(page.getByText("Hypothetical play")).toBeVisible();
   await expect(page.getByText("Play this position")).toBeVisible();
   await page.goto("/");
-  await activate("Academy");
+  const academy = page.getByRole("link", { name: /^Academy/ });
+  if (touch) await academy.tap();
+  else await academy.press("Enter");
   await expect(page.getByText(/awaiting chess review/)).toBeVisible();
   await activate("Progress");
   await expect(page.getByText(/1 observation/)).toBeVisible();

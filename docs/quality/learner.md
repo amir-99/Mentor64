@@ -24,8 +24,14 @@ With a private catalog the handoff appeared after reveal and comparison. A fresh
 
 ## 2.5 and 6.1 • Decisions and evidence
 
-The final Go check on 13 December 2026 passed at 2,836/3,419 statements (82.95%), including race, integration, vet, staticcheck and native Stockfish. Tests cover repeated openings by side, SAN prefixes without the answer, duplicate evidence, individual outcomes, delayed recall and denial during independent play. SQL and TypeScript bindings were regenerated and Redocly minimal lint returned zero findings. The web build, lint and 14 component tests passed. A 50-game synthetic library checks side, result and note topic filters. Opening suggestions use identical move orders in the first five moves, with no claim of repertoire equivalence across transpositions.
+The Go check on 13 December 2026 passed at 2,836/3,419 statements (82.95%), including race, integration, vet, staticcheck and native Stockfish. Tests cover repeated openings by side, SAN prefixes without the answer, duplicate evidence, individual outcomes, delayed recall and denial during independent play. SQL and TypeScript bindings were regenerated and Redocly minimal lint returned zero findings. The web build, lint and 14 component tests passed. A 50-game synthetic library checks side, result and note topic filters. Opening suggestions use identical move orders in the first five moves, with no claim of repertoire equivalence across transpositions.
 
 ## 3.5 • Guided controls
 
 The first full run put Hint below the desktop viewport in both browsers. Moving controls to the right of the board on desktop and keeping them below the board on mobile made Hint and Show what happened fully visible on first entry. The 360 × 800 and 1440 × 900 Chromium screenshots were inspected. The browser test also saves a private summary and checks that the saved type reopens on reload. The keyboard test now focuses the Academy link instead of its inner text.
+
+## 5.3 and 5.5 • Recovery after a match
+
+A Chromium keyboard trace showed a report returning 404 while the learner was leaving a finished game. The history query joined reports and hid the game until analysis finished. It now reads the terminal event. Integration checks verify that the result appears immediately and that branching requires the report. An interrupted Firefox touch run also showed a socket reconnect delaying the terminal result. The client now accepts an authorized final snapshot during reconnect, ignores outdated or active snapshots on that path and keeps play disabled. The component test simulates the disconnect.
+
+The full Go check passed at 2,837/3,419 statements (82.98%). Redocly minimal lint had zero findings. TypeScript, build, ESLint and 15 component tests passed with 85.61% statement and 79.48% branch coverage.

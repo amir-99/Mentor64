@@ -52,7 +52,7 @@ paths:
   /api/v1/matches:
     get:
       operationId: completedMatches
-      summary: List the latest 50 completed matches with reports
+      summary: List the latest 50 completed matches including pending reviews
       responses:
         '200':
           description: Recent matches for the current learner
