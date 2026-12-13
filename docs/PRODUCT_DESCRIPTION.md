@@ -2,11 +2,11 @@
 
 ## Product Description & Technical Architecture
 
-**Version:** 0.1 — Proposed product specification  
+**Version:** 0.2 — Proposed product specification\
 **Date:** 2026-12-13  
 **Platform:** Browser-based, self-hostable web application  
-**Primary technology:** Go, React with TypeScript, PostgreSQL, Stockfish 19, Docker Compose  
-**Status:** Design proposal; not an implemented or tested system
+**Primary technology:** Go, React with TypeScript, PostgreSQL, Stockfish 19, Nginx, hosted LLM APIs, Docker Compose\
+**Status:** Design proposal. See the [delivery plan](README.md) for implementation steps and quality gates.
 
 ---
 
@@ -53,7 +53,7 @@ The product is designed to accompany a student over months or years. As the stud
 | Position simulations | Explore alternative strategies and practice difficult situations. |
 | Adaptive simulated matches | Apply newly acquired knowledge against controlled opposition. |
 | Progress assessment | Measure retention, recurring errors and independent playing ability. |
-| Self-hostable deployment | Run the application on personal infrastructure or a private server. |
+| Self-hostable deployment | Run the application and chess engine on personal infrastructure. AI instruction requires an external API. |
 
 ### 1.2 Target users
 
@@ -89,7 +89,7 @@ The distinguishing feature is the closed learning loop: analysis is not the fina
 4. **Education takes priority over engine perfection.** A sound, understandable move may be preferable for a learner to a difficult top engine move. Multiple reasonable solutions can be accepted.
 5. **Practice and assessment are distinct.** Hints are available during instruction, but independent tests and examination matches are scored without assistance.
 6. **Fair play is mandatory.** The platform is for completed-game review and isolated training, never real-time assistance in an external competitive game.
-7. **Go-first and container-first.** All application business logic runs in Go. TypeScript handles the browser UI; Stockfish remains native C++. Any local LLM or optional specialist inference runtime is isolated in its own container.
+7. **Go-first and container-first.** All application business logic runs in Go. TypeScript handles the browser UI. Stockfish remains native C++. Only the Go API and worker may call approved hosted AI APIs over HTTPS. This applies to every model-backed feature, including background jobs.
 8. **Start simple and scale deliberately.** Use a modular Go application with separate worker and engine processes rather than building a large microservice fleet before demand exists.
 
 ### Initial boundaries
@@ -103,7 +103,7 @@ Standard chess, single-student learning accounts, completed-game imports, browse
 ```mermaid
 flowchart TB
     U[Student] --> W[Browser: React / TypeScript]
-    W <-->|HTTPS / REST / SSE / WebSocket| P[Web gateway: Caddy]
+    W <-->|HTTPS / REST / SSE / WebSocket| P[Web gateway: Nginx]
     P <--> A[Go API and application modules]
     A --> D[(PostgreSQL)]
     A --> O[Go LLM orchestration]
@@ -111,13 +111,13 @@ flowchart TB
     D <--> J[Go background workers]
     J --> E
     J --> O
+    O -. future .-> M[Approved speech or opponent API]
     J --> S[Approved game import adapters]
-    O --> L[LLM provider: local or remote]
+    O --> L[Hosted LLM API via HTTPS]
     O --> T[Validated application tools]
     T --> E
     T --> D
     E --> F[Stockfish 19 process pool / UCI]
-    E -. optional .-> M[Human-move model]
     E -. optional .-> Y[Syzygy tablebases]
 ```
 
@@ -247,7 +247,7 @@ Normalize evaluations to a declared perspective (White or learner), preserve mat
 
 **Instruction modes.** Direct explanation, guided discovery, hints of increasing specificity, beginner-friendly instruction, advanced strategic discussion, self-annotation and post-match feedback.
 
-**Implementation.** A Go instructor package using a provider-neutral LLM client interface. Support hosted tool-capable APIs and an optional self-hosted model server. Store prompt templates and versions in the repository. Provide the model with the current position reference, relevant skill evidence, instructional objective and verified chess facts rather than dumping the entire game archive into each prompt.
+**Implementation.** A Go instructor package using a provider-neutral LLM client interface. Use hosted, tool-capable APIs exclusively for chat, summaries, content drafts, planning proposals and any other LLM work. Select the approved endpoint and model in server configuration. Read the API key from a mounted secret. Store prompt templates and versions in the repository. Provide the model with the current position reference, relevant skill evidence, instructional objective and verified chess facts rather than dumping the entire game archive into each prompt.
 
 **Outputs.** Streamed natural-language teaching, structured visual actions, follow-up questions and proposed learning activities. Chess-specific claims that cannot be grounded must be qualified or withheld. The instructor does not invent board state, engine scores, best moves or student performance data.
 
@@ -259,7 +259,7 @@ Normalize evaluations to a declared perspective (White or learner), preserve mat
 
 **Implementation.** Explicit Go workflows and typed tool interfaces rather than a required Python agent framework. Use `context.Context` for cancellation, per-request token/tool budgets and timeouts, structured decoding, and model-provider adapters. Long-running tasks become durable jobs. Treat imported PGN comments and retrieved text as untrusted data rather than instructions.
 
-**Outputs.** Validated teaching response, tool-call trace, optional board-action events, approved learning-state changes and user-visible failure messages. If the LLM is unavailable, the deterministic chessboard, previously generated lessons and engine-only analysis remain usable where possible.
+**Outputs.** Validated teaching response, tool-call trace, optional board-action events, approved learning-state changes and user-visible failure messages. If the provider is unavailable, unconfigured or over budget, stop generation, report the reason and preserve the chessboard, saved lessons and engine-only analysis. Do not switch providers without approval.
 
 ### M07 — Game ingestion and external integrations
 
@@ -309,7 +309,7 @@ Normalize evaluations to a declared perspective (White or learner), preserve mat
 
 **Responsibilities.** Retain user preferences, current learning goals, studied concepts, lesson outcomes, past instructor observations, conversation summaries, unresolved questions and references to significant games and exercises. Retrieve the most relevant information for the current teaching context.
 
-**Implementation.** Structured PostgreSQL memory records with type, source, timestamp, confidence and visibility. Store optional session summaries separately from verified skill evidence. Use metadata and full-text search initially; optionally add pgvector for semantic retrieval. Give students controls to inspect, correct and delete stored personal learning information. Limit unnecessary model-context exposure and avoid per-student model fine-tuning in the MVP.
+**Implementation.** Structured PostgreSQL memory records with type, source, timestamp, confidence and visibility. Store optional session summaries separately from verified skill evidence. Use metadata and full-text search initially; optionally add pgvector with embeddings from an approved hosted API for semantic retrieval. Give students controls to inspect, correct and delete stored personal learning information. Limit unnecessary model-context exposure and avoid per-student model fine-tuning in the MVP.
 
 **Outputs.** Compact, relevant context packages and source-linked memory updates. LLM-generated memories are proposals validated by the application, not an unrestricted write mechanism.
 
@@ -391,7 +391,7 @@ Normalize evaluations to a declared perspective (White or learner), preserve mat
 
 **Responsibilities.** Offer difficulty bands, calibrate challenge from independent student results and select opposition policies for tactical practice, positional play, defensive resistance and endgame technique. Avoid misleading claims that a configured engine setting is equivalent to a specific Chess.com rating.
 
-**Implementation.** MVP: use Stockfish's supported strength settings and a small, tested Go policy for candidate selection. Treat any personality as a designed heuristic, not a faithful simulation of a particular person. Keep evaluation analysis independent and full-strength. Later: evaluate a human-move prediction model such as Maia-2 or its successor, subject to license review [R10]. The model may run in a separate optional inference container; Go controls the integration, move validation and selection. Validate opponent difficulty against actual training outcomes.
+**Implementation.** MVP: use Stockfish's supported strength settings and a small, tested Go policy for candidate selection. Treat any personality as a designed heuristic, not a faithful simulation of a particular person. Keep evaluation analysis independent and full-strength. Later, evaluate an approved hosted human-move prediction API after rights review. Go validates and selects legal moves and retains the basic Stockfish policy during outages. Validate opponent difficulty against actual training outcomes.
 
 **Outputs.** Legal opponent moves, policy/difficulty metadata, match configuration and calibration statistics. Weakness is not simulated through arbitrary illegal moves or implausible forced errors.
 
@@ -463,7 +463,7 @@ Normalize evaluations to a declared perspective (White or learner), preserve mat
 
 **Responsibilities.** Optional speech input, spoken explanations, interruption and synchronized board demonstrations. Provide transcripts and preserve access to text-based controls. Core accessibility (keyboard navigation, non-color-only annotations, descriptive labels, readable notation and responsive layout) belongs in the MVP even if voice is deferred.
 
-**Implementation.** Browser audio capture and playback with a Go-managed speech-to-text/text-to-speech provider abstraction or optional local inference containers. Obtain consent, define audio retention, support cancellation and keep chess-related actions subject to the same validated tool interface as text.
+**Implementation.** Browser audio capture and playback with Go adapters for approved hosted speech-to-text and text-to-speech APIs. Obtain consent, define audio retention, support cancellation and keep chess-related actions subject to the same validated tool interface as text.
 
 **Outputs.** Transcripts, synchronized instructional events and optional audio streams. Voice must not become the authority for game state.
 
@@ -595,7 +595,7 @@ The student selects a difficulty and learning objective, such as converting a fa
 | Training Arena | Internal matches, clocks, opponent configuration and review. |
 | Opening & Endgame | Repertoire and technique-specific training. |
 | Player Profile | Skill estimates, supporting evidence, trends and preferences. |
-| Settings | Data imports, privacy, model configuration where permitted and accessibility. |
+| Settings | Data imports, privacy, hosted AI data-sharing preferences and accessibility. |
 
 ### 8.2 Main instructional workspace
 
@@ -677,7 +677,7 @@ The baseline deliberately avoids Python backend services, a JavaScript server ti
 | Chess rules | `corentings/chess/v2` behind a domain adapter | Go-native board and notation support; validate exact version. |
 | Chess engine | Stockfish 19 native executable | Strong UCI-based calculation, isolated from business logic. |
 | Engine integration | Go `os/exec`, UCI adapter, process pool | Supervised, resource-bounded engine execution. |
-| LLM integration | Go provider interfaces and HTTP/official SDK adapters | Avoid model vendor lock-in and Python orchestration dependencies. |
+| LLM integration | Go interfaces for hosted HTTPS APIs via HTTP clients or official SDKs | Avoid model vendor lock-in and Python orchestration dependencies. |
 | Database | PostgreSQL | Relational state, transactions, JSONB, full-text search and durable jobs. |
 | Database access | `pgx` + `sqlc` | Typed SQL and explicit data access. |
 | Migrations | `goose` or equivalent; choose one (baseline: goose) | Repeatable schema changes. |
@@ -688,12 +688,12 @@ The baseline deliberately avoids Python backend services, a JavaScript server ti
 | Styling and charts | CSS/Tailwind, accessible components, Recharts | Responsive UI and understandable progress visualization. |
 | Live communication | SSE + Go WebSocket library (e.g., coder/websocket) | Token streaming, match events and reconnectable progress. |
 | API specification | OpenAPI and generated TypeScript client | Consistent contracts across Go and browser. |
-| Gateway | Caddy | Static assets, reverse proxy and production TLS configuration. |
+| Gateway | Nginx | Serve the SPA, proxy REST, stream SSE without buffering, upgrade WebSockets and terminate production TLS. |
 | Observability | `slog`, OpenTelemetry; optional Prometheus/Grafana | Structured diagnostics and measurable reliability. |
 | Deployment | Docker, Docker Compose v2 | Reproducible local and single-host deployment. |
 | Testing | Go test/fuzz/race, testcontainers-go, Vitest, Playwright | Domain correctness, integration and end-to-end testing. |
 
-Choose and pin exact compatible Go, Node, database and package versions during implementation. Audit dependencies and their licenses, including board artwork and model weights, before redistribution.
+Choose and pin exact compatible Go, Node, database and package versions during implementation. Audit dependencies and their licenses, including board artwork and engine assets, before redistribution.
 
 ## 11. Dockerized deployment
 
@@ -701,17 +701,15 @@ Choose and pin exact compatible Go, Node, database and package versions during i
 
 | Container/service | Role | Exposure |
 | --- | --- | --- |
-| `web` | Caddy serving built React assets; routes API, SSE and WebSockets | Only public HTTP(S) entry point |
+| `web` | Nginx serves built React assets and proxies REST, SSE and WebSockets | Only public HTTP(S) entry point |
 | `api` | Go application API and interactive orchestration | Private application network |
 | `worker` | Go durable jobs, imports, batch analysis and learning pipelines | Private network |
 | `engine` | Go engine gateway and Stockfish 19 child-process pool | Private network; no public UCI access |
 | `postgres` | Application database and durable queue | Private network; persistent volume |
 | `migrate` | One-shot database migration binary | Private network; runs before API/workers |
-| `llm` (optional) | Local model serving via a runtime such as llama.cpp or Ollama | Private network; local profile |
-| `human-model` (optional) | Human-like chess move inference | Private network; advanced profile |
 | `prometheus`, `grafana` (optional) | Metrics collection and dashboards | Private or authenticated admin access |
 
-All required application services, including database and engine, run as containers. Hosted LLM APIs and approved remote game data sources are external dependencies by choice; a local LLM profile allows operation without a hosted model, subject to suitable hardware and model quality. Manual authorized PGN import and a local model can support offline learning after images, models and assets are provisioned.
+The application, database and chess engine run in containers. All generative instruction requires an approved external API, network access and a server credential. The browser connects only to Nginx. Approved remote game sources are optional and have independent permissions.
 
 ### 11.2 Compose blueprint
 
@@ -736,9 +734,13 @@ services:
       context: .
       dockerfile: deploy/go.Dockerfile
       target: api
-    env_file: .env
     environment:
       ENGINE_URL: http://engine:8081
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      LLM_API_BASE_URL: ${LLM_API_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY_FILE: /run/secrets/llm_api_key
+    secrets: [db_password, llm_api_key]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -752,9 +754,13 @@ services:
       context: .
       dockerfile: deploy/go.Dockerfile
       target: worker
-    env_file: .env
     environment:
       ENGINE_URL: http://engine:8081
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      LLM_API_BASE_URL: ${LLM_API_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY_FILE: /run/secrets/llm_api_key
+    secrets: [db_password, llm_api_key]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -800,20 +806,14 @@ services:
       context: .
       dockerfile: deploy/go.Dockerfile
       target: migrate
-    env_file: .env
+    environment:
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
     depends_on:
       postgres:
         condition: service_healthy
     networks: [app]
     restart: "no"
-
-  llm:
-    image: ${LOCAL_LLM_IMAGE:-ollama/ollama}
-    profiles: [local-llm]
-    volumes:
-      - llm_models:/root/.ollama
-    networks: [app]
-    restart: unless-stopped
 
 networks:
   app:
@@ -823,34 +823,35 @@ networks:
 
 volumes:
   postgres_data: {}
-  llm_models: {}
 
 secrets:
   db_password:
     file: ./secrets/db_password.txt
+  llm_api_key:
+    file: ./secrets/llm_api_key.txt
 ```
 
 **Implementation notes:**
 
 - The API and engine images must supply real `HEALTHCHECK` definitions (or Compose healthchecks) for `service_healthy` dependencies. Health checks should verify application readiness, not just an open port.
-- The example assumes a PostgreSQL image whose data path matches the volume; verify this against the pinned major version. Configure API, worker and migration database credentials consistently, preferably using mounted secrets and limited database roles. `.env` is a development convenience, not the production secrets mechanism.
-- Build the local LLM image with pinned versions in production. Provision model weights separately (the isolated local profile has no internet access). Set the Go provider URL to the local container and test tool-calling capability. GPU access and memory settings depend on deployment hardware.
-- In a production override, expose Caddy on the required public ports, configure HTTPS on its ingress network, and protect administrative routes. Restrict API and worker egress to approved providers where feasible. A Docker network alone is not a domain-level allowlist.
+- Verify the data path for the pinned PostgreSQL image. The example shares a database credential for development. In production, give the API, worker and migration command separate limited roles and mounted secrets. `.env` is a development convenience, not the production secrets mechanism.
+- Create both secret files outside version control and exclude them from build contexts. Only API and worker receive the provider key. Set `LLM_API_BASE_URL` to an approved hosted HTTPS endpoint and `LLM_MODEL` to its model ID. For development without coaching, supply an empty key file and leave both settings blank. Report coaching as disabled. Reject partial or unapproved configuration before sending data.
+- In a production override, expose Nginx on the required public ports, mount and renew TLS certificates, redirect HTTP to HTTPS and protect administrative routes. Serve SPA routes with a fallback to `index.html`. Preserve `/api/` paths and upstream error responses, disable proxy buffering for SSE and forward WebSocket upgrade headers [R10]. Restrict API and worker egress to approved destinations. A Docker network alone is not a domain-level allowlist.
 - Engine pool settings are starting values, not capacity guarantees. Benchmark actual CPU architecture, search loads and RSS before deploying. Pin and verify the Stockfish release binary or source, and include corresponding source and licensing information as required.
 
 ### 11.3 Build and operational model
 
-Use multi-stage Dockerfiles: compile Go binaries in a pinned Go builder image, build the React SPA with a pinned Node image, and serve static assets in the Caddy runtime. Build or fetch the verified Stockfish 19 release for supported architecture and package it with the Go gateway in a dedicated engine image. Use non-root runtime users where practical, minimal images, read-only filesystems for stateless services where supported, restricted Linux capabilities and graceful termination.
+Use multi-stage Dockerfiles: compile Go binaries in a pinned Go builder image, build the React SPA with a pinned Node image, and serve static assets in the Nginx runtime. Build or fetch the verified Stockfish 19 release for supported architecture and package it with the Go gateway in a dedicated engine image. Use non-root runtime users where practical, minimal images, read-only filesystems for stateless services where supported, restricted Linux capabilities and graceful termination.
 
 Expected developer commands after implementation:
 
 ```bash
 docker compose up --build -d
+docker compose exec -T web nginx -t
 docker compose logs -f api worker engine
-docker compose --profile local-llm up --build -d
 ```
 
-The default development URL is intended to be `http://localhost:8080`. Restarting containers must not discard games, learning records, queued jobs or installed local model weights. Implement tested backup/restore and migration procedures. Horizontal worker and engine scaling can be added independently after measuring throughput; move to an orchestrator only when multi-host requirements emerge.
+The default development URL is intended to be `http://localhost:8080`. Restarting containers must not discard games, learning records or queued jobs. Implement tested backup/restore and migration procedures. Horizontal worker and engine scaling can be added independently after measuring throughput; move to an orchestrator only when multi-host requirements emerge.
 
 ## 12. Repository structure
 
@@ -866,7 +867,7 @@ ai-chess-instructor/
 │   ├── chess/                # M03: domain rules and notation
 │   ├── engine/               # M04: UCI, process pool, client
 │   ├── instructor/           # M05: teaching workflows
-│   ├── llm/                  # M06: provider adapters and tool registry
+│   ├── llm/                  # M06: hosted API adapters and tool registry
 │   ├── ingest/               # M07: approved game-source adapters
 │   ├── analysis/             # M08: game and move analysis
 │   ├── features/             # M09: chess evidence detectors
@@ -904,7 +905,7 @@ ai-chess-instructor/
 ├── db/
 │   ├── migrations/
 │   └── queries/
-├── deploy/                   # Dockerfiles, Caddyfile, monitoring config
+├── deploy/                   # Dockerfiles, nginx.conf, monitoring config
 ├── testdata/                 # Authorized PGNs, FENs and test fixtures
 ├── docs/                     # Product and architecture documentation
 ├── compose.yaml
@@ -927,11 +928,11 @@ Keep chess domain code independent of transport, model providers and storage. De
 | Account and session security | Secure cookies, CSRF defenses, authentication, user-scoped authorization, rate limits and appropriate password/OIDC controls. |
 | Untrusted inputs | Limit PGN size and game count, validate FEN/PGN, sanitize model-rendered Markdown, handle prompt injection and constrain external URLs. |
 | Personal data | Minimize collection, support export/correction/deletion, restrict operator access and define retention for games, messages and learning records. |
-| Hosted LLM privacy | Disclose transmitted data, provider retention/processing terms and applicable transfer requirements; omit unnecessary identities. Offer a local mode. |
-| Licensing | Review GPLv3 obligations for redistributed Stockfish binaries/images and corresponding source; separately audit Go, JS, model and content dependencies. |
+| Hosted LLM privacy | Disclose transmitted data, provider retention and processing terms and applicable transfer requirements. Omit unnecessary identities. Allow users to decline AI processing and keep deterministic training available. Enforce this choice for background jobs too. |
+| Licensing | Review GPLv3 obligations for redistributed Stockfish binaries/images and corresponding source. Separately audit Go, JS, provider and content terms. |
 | Infrastructure | Private DB/engine endpoints, secrets outside source control, TLS in production, least privilege, backups and vulnerability scans. |
 
-For EU deployments, assess applicable GDPR roles, lawful bases, privacy notices, processor agreements, international transfers and deletion/export obligations. A self-hosted or local-model option reduces some third-party exposure but does not automatically establish legal compliance. Separate user-upload rights from the application's rights to reuse data for training, publication or commercial aggregation; no global model training on learner data is required for the proposed product.
+For EU deployments, assess applicable GDPR roles, lawful bases, privacy notices, processor agreements, international transfers and deletion/export obligations. Self-hosting the application still involves external processing whenever hosted AI features are used. Separate user-upload rights from the application's rights to reuse data for training, publication or commercial aggregation; no global model training on learner data is required for the proposed product.
 
 ## 14. Performance and operational requirements
 
@@ -946,13 +947,13 @@ The following are proposed engineering targets for a reference deployment, not m
 | Batch analysis | Asynchronous, resumable, quota-controlled; publish progress instead of blocking the browser. |
 | Chess state integrity | No accepted illegal move or silently corrupted history in validated flows. |
 | Recovery | Persist completed state transitions and jobs; test container restarts and database restoration. |
-| Capacity | Bound engine pool size, threads, hash memory, model concurrency and queue consumption. |
+| Capacity | Bound engine pool size, threads, hash memory, hosted API concurrency and queue consumption. |
 
 ### Resource strategy
 
 Batch screening is usually cheaper than deep analysis at every ply. Reuse verified analysis where context and search configuration match, deepen only consequential positions, and generate explanations on demand. Cap LLM tokens and tool loops, summarize older sessions and use smaller suitable models for routine classification where validated. Prefer resource isolation and priority scheduling so a large historical import cannot starve an active training match.
 
-Actual hardware requirements depend on game volume, search depth, concurrency and model selection. Benchmark on representative x86-64/ARM64 hosts and any supported GPU configuration before advertising capacity or latency. Keep engine, database and model resource budgets distinct.
+Size the host for game volume, engine search depth, database load and concurrency. Benchmark on supported hosts. Measure provider latency, quotas, token consumption and spend separately.
 
 ## 15. Quality assurance and product evaluation
 
@@ -967,7 +968,7 @@ Actual hardware requirements depend on game volume, search depth, concurrency an
 | Lessons and exercises | Prerequisites, alternative solutions, hint accounting, solution verification and mastery rules. |
 | Match state | Clock behavior, simultaneous requests, stale revisions, reconnect, opponent failure and outcome consistency. |
 | Access control | Tenant isolation, session authentication, admin restrictions and examination-mode tool denial. |
-| Deployment | Clean Compose startup, migrations, readiness, shutdown, volume persistence, local/hosted model configuration and recovery. |
+| Deployment | Clean Compose startup, migrations, readiness, shutdown, volume persistence, Nginx routing, hosted API configuration, outage behavior and recovery. |
 | Browser UX | Board synchronization, keyboard access, mobile layouts, streamed messages and end-to-end learning flows. |
 
 Use fixed analysis fixtures and pinned engine builds for regression testing. Different search configurations or CPU scheduling can affect engine lines; test correctness and acceptable tolerances rather than requiring identical moves in every equal position.
@@ -986,7 +987,7 @@ A release candidate should demonstrate the full learning loop on a clean contain
 | --- | --- | --- |
 | 1 — Foundation | Go monorepo, Compose, PostgreSQL migrations, React chessboard, rules adapter, accounts | Legal games and durable state on a clean deployment. |
 | 2 — Engine & analysis | Stockfish 19 gateway, engine fixtures, PGN ingestion, analysis pipeline | Imported completed games yield reproducible, traceable critical-position reports. |
-| 3 — Instructor | LLM adapter, typed tools, evidence-grounded explanations, interactive walkthrough | Coach can discuss real game positions without inventing machine-actionable moves. |
+| 3 — Instructor | Hosted LLM API adapter, typed tools, evidence-grounded explanations, interactive walkthrough | Coach can discuss real game positions without inventing machine-actionable moves. |
 | 4 — Personalized academy | Skill profile, knowledge base, curriculum, lesson player, exercise generator, revision | Student receives and completes an individualized course with verified exercises. |
 | 5 — Simulation & arena | Variation branching, internal engine matches, difficulty, assessment mode | Student can replay mistakes and finish an independently scored training game. |
 | 6 — MVP hardening | Progress reports, access controls, privacy, observability, testing and deployment docs | End-to-end acceptance criteria pass; authorized sources only. |
@@ -1003,14 +1004,14 @@ The recommended MVP is a narrow but complete vertical slice: a student imports a
 | Weak personalization evidence | Diagnostic tasks, confidence estimates, separate assisted/unassisted records and conservative skill updates. |
 | Unrealistic engine opponents | Calibrate difficulty against learners; defer specialist human-move models until basic training is validated. |
 | Engine and LLM operating costs | Bounded searches, priority queues, cache, on-demand explanations and provider budgets. |
-| Provider availability / lock-in | Go abstraction, tested hosted and local adapters, graceful degradation. |
-| License obligations | Track source/build artifacts, review model weights and dependencies, document redistribution responsibilities. |
+| Provider availability / lock-in | Go abstraction, tested hosted API adapters, graceful degradation. |
+| License obligations | Track source/build artifacts, review provider terms and dependencies, document redistribution responsibilities. |
 | Overengineering | Modular Go application; PostgreSQL-backed jobs; no mandatory Redis, vector service or Kubernetes initially. |
 | Educational effectiveness | Evaluate retention and transfer on unseen tasks before making claims of improvement. |
 
-**Decisions still to make:** product name and branding; single-user versus multi-tenant launch model; hosted versus local LLM default and target hardware; exact package versions; scope of curated teaching content; engine search budgets; privacy and retention policy; Chess.com licensing/authorization; commercial distribution model and related license review.
+**Decisions still to make:** product name and branding; single-user versus multi-tenant launch model; approved hosted API provider, model IDs, data handling and spend limits; exact package versions; scope of curated teaching content; engine search budgets; privacy and retention policy; Chess.com licensing/authorization; commercial distribution model and related license review.
 
-This specification selects React/Vite, PostgreSQL-backed jobs, Caddy and a modular Go backend as practical defaults because the requested stack is primarily Go and fully containerized. These selections are recommendations, not user-mandated dependencies. The specification does not include working code, executable deployment files, a capacity benchmark or a validated teaching model.
+Nginx is the web gateway. All LLM capabilities use hosted APIs through Go. The specification does not include working code, executable deployment files, a capacity benchmark or a validated teaching model.
 
 ## 18. References
 
@@ -1027,10 +1028,10 @@ Technical references reviewed for this proposal on December 13, 2026. Project do
 | R7 | [Chess.com User Agreement](https://www.chess.com/legal/user-agreement) | AI and automated-content restrictions. |
 | R8 | [Chess.com PubAPI guidance](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it) | API access and third-party product/IP conditions. |
 | R9 | [Lichess open database](https://database.lichess.org/) | Eligible open game datasets for development. |
-| R10 | [Maia-2 official repository](https://github.com/CSSLab/maia2) | Human-move prediction, model options and licensing distinctions. |
+| R10 | [Nginx WebSocket proxying](https://nginx.org/en/docs/http/websocket.html) and [proxy buffering](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering) | Gateway configuration for match and instruction streams. |
 | R11 | [River Go job queue](https://github.com/riverqueue/river) | Durable PostgreSQL-backed work processing. |
 | R12 | [Chess.com Fair Play rules](https://support.chess.com/en/articles/8568369-what-do-i-need-to-know-about-fair-play-on-chess-com) | Restriction on external assistance in ongoing games. |
 
 ---
 
-**Product definition:** A browser-based, Go-first, Dockerized personal chess academy in which Stockfish 19 supplies computational chess intelligence, the LLM delivers personalized instruction, and a persistent learner model connects game analysis to courses, practical simulations and measurable independent improvement.
+**Product definition:** A browser-based, Go-first, Dockerized personal chess academy in which Stockfish 19 supplies computational chess intelligence, a hosted LLM API delivers personalized instruction, and a persistent learner model connects game analysis to courses, practical simulations and measurable independent improvement.
