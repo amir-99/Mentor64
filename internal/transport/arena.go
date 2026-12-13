@@ -1,0 +1,30 @@
+package transport
+
+import (
+	"chess-instructor/internal/engine"
+	"chess-instructor/internal/knowledge"
+	"chess-instructor/internal/simulation"
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"net/http"
+)
+
+func arena(r chi.Router, pool *pgxpool.Pool, catalog knowledge.Catalog) {
+	s := simulation.Service{Pool: pool, Catalog: catalog, Search: engine.Client{URL: "http://engine:8081"}}
+	r.Post("/api/v1/simulations", func(w http.ResponseWriter, r *http.Request) {
+		var c simulation.Command
+		if !decode(w, r, &c, "commandId", "revision") {
+			return
+		}
+		d, err := s.Create(r.Context(), actor(r).ID, c)
+		respond(w, d, err)
+	})
+	r.Get("/api/v1/simulations/{id}", func(w http.ResponseWriter, r *http.Request) {
+		d, err := s.Get(r.Context(), actor(r).ID, chi.URLParam(r, "id"))
+		respond(w, d, err)
+	})
+	r.Get("/api/v1/simulations/{id}/analysis", func(w http.ResponseWriter, r *http.Request) {
+		d, err := s.Analyze(r.Context(), actor(r).ID, chi.URLParam(r, "id"))
+		respond(w, d, err)
+	})
+}

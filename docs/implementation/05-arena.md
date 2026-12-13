@@ -19,3 +19,7 @@
 Continue a branch as guided practice, then finish a distinct exam match after reconnecting. Compare the original game checksum, final clocks, event sequence and skill evidence. Attach the denial tests, timing report and post-game analysis. Phase 6 must reproduce this on the release build through Nginx.
 
 Apply [contracts](../quality/contracts.md), [Go](../quality/go.md), [data](../quality/data.md) and [learning](../quality/learning.md) standards.
+
+## Implementation evidence
+
+See [5.1 variation checks](../quality/arena.md#51-variations).

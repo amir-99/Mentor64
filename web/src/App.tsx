@@ -1,3 +1,4 @@
+import { Branch, Simulation } from "./Simulation";
 import { Academy } from "./Academy";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -309,6 +310,12 @@ function Game({ user, id }: { user: Session; id: string }) {
         />
       </section>
       <section className="panel score">
+        {game.result === "*" && (
+          <Branch
+            user={user}
+            source={{ game: id, revision: game.revision, ply: game.revision }}
+          />
+        )}
         <div role="status" className="turn">
           <Piece code={game.turn === "w" ? "P" : "p"} />
           <div>
@@ -514,6 +521,7 @@ export function App() {
           <Route path="/guided/:id" element={<Walkthrough user={user} />} />
           <Route path="/library" element={<Library user={user} />} />
           <Route path="/academy" element={<Academy user={user} />} />
+          <Route path="/lab/:id" element={<Simulation user={user} />} />
           <Route path="/review/:id" element={<Review user={user} />} />
           <Route path="/settings" element={<Settings user={user} />} />
           <Route path="*" element={<Navigate to="/" replace />} />

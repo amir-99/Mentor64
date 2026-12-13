@@ -22,6 +22,7 @@ func academy(r chi.Router, pool *pgxpool.Pool) {
 	if err != nil {
 		panic(err)
 	}
+	arena(r, pool, catalog)
 	s := student.Service{Pool: pool, Catalog: catalog}
 	r.Get("/api/v1/profile/skills", func(w http.ResponseWriter, r *http.Request) {
 		p, err := s.Profile(r.Context(), actor(r).ID)

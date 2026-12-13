@@ -7,6 +7,50 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/simulations:
+    post:
+      operationId: createSimulation
+      summary: Branch an authorized position
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Branch'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Simulation'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/simulations/{id}:
+    get:
+      operationId: readSimulation
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      summary: Restore a hypothetical position
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Simulation'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/simulations/{id}/analysis:
+    get:
+      operationId: analyzeSimulation
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      summary: Calculate a possible continuation
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Continuation'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/reviews:
     get:
       operationId: reviewQueue
@@ -741,6 +785,36 @@ components:
           at: {type: string, format: date-time}
           ready: {type: boolean}
           policy: {type: string}
+    Branch:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - type: object
+          properties:
+            game: {type: string}
+            parent: {type: string}
+            uci: {type: string}
+            lesson: {type: string}
+            ply: {type: integer}
+    Simulation:
+      type: object
+      required: [board, hypothetical, root, parent, original, children]
+      properties:
+        board: {$ref: '#/components/schemas/Board'}
+        hypothetical: {type: boolean}
+        root: {type: string}
+        parent: {type: string}
+        original: {type: string}
+        children:
+          type: array
+          items:
+            type: object
+            required: [id, move]
+            properties:
+              id: {type: string}
+              move: {type: string}
+    Continuation:
+      type: array
+      items: {type: string}
     Command:
       type: object
       required: [commandId, revision]

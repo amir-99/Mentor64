@@ -1,3 +1,4 @@
+import { Branch } from "./Simulation";
 import { Drill } from "./Drill";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -140,6 +141,12 @@ function Player({
           {plan.items.length} · {v.step}
         </small>
         <h2>{v.board?.objective ?? "Course complete"}</h2>
+        {v.board && (
+          <Branch
+            user={user}
+            source={{ revision: plan.revision, lesson: v.board.id }}
+          />
+        )}
         <div role="status">
           {v.text.split("\n\n").map((line) => (
             <p key={line}>{line.replace(/^# /, "")}</p>

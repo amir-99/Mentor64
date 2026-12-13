@@ -112,6 +112,19 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByText(/does not prove a unique/)).toBeVisible();
   await activate("Full analysis");
   await expect(page.getByText("Before 2. g4")).toBeVisible();
+  await activate("Explore variation");
+  await expect(page.getByText("Hypothetical play")).toBeVisible();
+  for (const name of ["g2", "g3"]) {
+    const square = page.locator('[data-square="' + name + '"]');
+    if (touch) await square.tap();
+    else await square.press("Enter");
+  }
+  await expect(page.getByText("Black to move")).toBeVisible();
+  await activate("Calculate a continuation");
+  await expect(page.getByText(/Possible line/)).toBeVisible();
+  await access();
+  await activate("Undo");
+  await expect(page.getByRole("link", { name: "g2g3" })).toBeVisible();
   await page.goto("/");
   await activate("Academy");
   await expect(page.getByText(/awaiting chess review/)).toBeVisible();

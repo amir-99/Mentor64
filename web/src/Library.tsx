@@ -1,3 +1,4 @@
+import { Branch } from "./Simulation";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -244,7 +245,7 @@ function Variation({ name, value }: { name: string; value: Line }) {
     </section>
   );
 }
-function Timeline({ data }: { data: Report }) {
+function Timeline({ data, user }: { data: Report; user: Session }) {
   const [params, setParams] = useSearchParams();
   const moments = data.moments;
   const selected =
@@ -305,6 +306,10 @@ function Timeline({ data }: { data: Report }) {
       </section>
       <section className="panel review">
         <h2>{selected.critical ? "Critical position" : "Move review"}</h2>
+        <Branch
+          user={user}
+          source={{ game: data.id, revision: data.revision, ply: index }}
+        />
         <p>
           Scores favor White when positive. Values are in centipawns (cp) or
           moves to mate.
@@ -448,7 +453,7 @@ export function Review({ user }: { user: Session }) {
           <button onClick={() => refetch()}>Retry</button>
         </div>
       ) : data ? (
-        <Timeline key={id} data={data} />
+        <Timeline user={user} key={id} data={data} />
       ) : (
         <p>Loading analysis…</p>
       )}

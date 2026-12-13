@@ -209,3 +209,13 @@ type User struct {
 	Role         string
 	Independent  bool
 }
+
+type Variation struct {
+	Owner        int64
+	ID           string
+	Parent       pgtype.Text
+	Root         string
+	SourceGame   pgtype.Text
+	SourceCourse pgtype.Int4
+	Position     []byte
+}
