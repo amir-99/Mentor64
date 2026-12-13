@@ -45,3 +45,18 @@ The first HTTPS replay received a heartbeat before a resumed snapshot. The test 
 The browser checks exercise the saved instructor, simulations and matches with no live model. No reviewed course is available. The [academy integration scenarios](../../integration/academy_test.go) use a private fixture catalog. No draft was promoted or presented as a verified release lesson. The complete hosted and approved-course journey and independent transfer sign-off remain blocked.
 
 Extended the exam path to play a legal move, receive the opponent reply, refresh, resign and open the post-game report. Chromium kept a single socket across 32 idle seconds. All 12 extended journeys passed in 2.4 minutes on the new HTTPS volume and produced 12 private traces. All three 60-second fuzz targets passed again. FEN ran 2,247,495 inputs, PGN 754,476 and UCI 695,671.
+
+## 6.5 Capacity and recovery
+
+The 2026-12-13 HTTPS rerun used Linux AMD64 with 16 logical CPUs, 15 GiB RAM, the [Compose limits](../../compose.yaml), a 13 MiB database after seeding, ten sessions and 50 short synthetic games per learner. Run `node scripts/analysis.mjs --load --mixed` with the HTTPS environment in 6.4. The 60-second warmup preceded 1,000 observations per route in each phase. All measurements used nearest-rank p95 through loopback Nginx with zero unexpected errors.
+
+| Check | Reference | Mixed | Target |
+| --- | ---: | ---: | ---: |
+| Game detail | 8.45 ms | 10.73 ms | <300 ms |
+| Skills | 18.46 ms | 11.91 ms | <300 ms |
+| 100 interactive searches | — | 58.34 ms | ≤2,000 ms |
+| 100 committed moves | — | 15.30 ms | ≤250 ms |
+
+[Recovery rehearsal](runbook.md#65-isolated-fault-drill) passed. The checkpoint was 1.07 seconds old against a 900-second target. Intact restart with engine replacement took 12.70 seconds. New-volume restore and verification took 12.32 seconds against a 600-second target. The manifest matched all 29 tables. Later deletion was applied before serving, a move replayed twice committed once, the remaining account retained its next review and the pending job completed once. The drill used synthetic course storage fixtures and an ephemeral local key. Independent off-host replication and operator validation remain outstanding. [Hosted latency](instructor.md) failed on the earlier protected run and has no passing candidate evidence.
+
+Single warm EXPLAIN ANALYZE runs with BUFFERS on a 50-game learner took 1.217 ms for LearningHistory and 0.363 ms for History. These are SQL execution samples only. The client latency table above includes network and handler time.
