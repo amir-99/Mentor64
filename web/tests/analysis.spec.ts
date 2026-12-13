@@ -131,6 +131,12 @@ test("import, inspect a critical position and reopen the saved report", async ({
   );
   await activate("Delete note");
   await expect(page.getByText("Note deleted")).toBeVisible();
+  await activate("Progress");
+  await activate("See evidence (1)");
+  await expect(page.getByText("White move 2")).toBeVisible();
+  await access();
+  await activate("Today");
+  await activate("Continue review");
   await activate("More help");
   await activate("Is it the only move?");
   await expect(page.getByText(/does not prove a unique/)).toBeVisible();

@@ -57,3 +57,14 @@ WHERE a.owner=$1 AND a.game_id=$2 AND a.sequence=$3 AND a.profile=$4 AND a.state
 AND i.owner=a.owner AND i.game_id=a.game_id AND i.rights AND g.revision=a.revision
 AND g.result<>'*' AND NOT u.independent
 AND (SELECT count(*) FROM analysis_runs r WHERE r.owner=a.owner AND r.state IN ('queued','running')) < 100;
+
+-- name: OpeningLines :many
+SELECT a.game_id,i.color,
+    ARRAY(SELECT d.evidence->'move'->>'san' FROM analysis_decisions d
+          WHERE d.game_id=a.game_id AND d.ply<=10 ORDER BY d.ply)::text[] AS moves
+FROM analysis_runs a JOIN imported_games i USING (owner,game_id)
+JOIN games g ON g.id=a.game_id AND g.owner=a.owner
+JOIN users u ON u.id=a.owner
+WHERE a.owner=$1 AND NOT u.independent AND i.rights AND g.revision=a.revision
+AND g.result<>'*' AND a.state='complete'
+ORDER BY i.imported_at DESC,a.game_id LIMIT 50;

@@ -52,6 +52,12 @@ func TestReplay(t *testing.T) {
 			}
 		})
 	}
+	practice := event("d", true, "practice")
+	practice.Delayed = true
+	detail := replay(now, []Event{hint, practice, miss, miss, hit}, true)[0]
+	if len(detail.Observations) != detail.Samples || detail.Observations[0].Success || detail.Observations[1].Mode != "independent" || detail.Observations[2].Mode != "assisted" || !detail.Observations[3].Delayed || detail.DelayedCorrect != 1 {
+		t.Fatal(detail)
+	}
 	hit.Control = "60+0"
 	if len(Replay(now, []Event{miss, hit})) != 2 {
 		t.Fatal("controls merged")

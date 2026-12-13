@@ -166,11 +166,11 @@ function Trial({ user, concept }: { user: Session; concept: string }) {
       read(await api.GET(route, { params: { path }, signal }), example),
   });
   const attempt = useMutation({
-    mutationFn: async (uci: string) =>
+    mutationFn: async (body: { uci: string; revision: number }) =>
       read(
         await api.POST(route, {
           params: { path, header: header(user) },
-          body: { revision: task.data!.board.revision, uci },
+          body,
         }),
         example,
       ),
@@ -195,7 +195,7 @@ function Trial({ user, concept }: { user: Session; concept: string }) {
           flipped={task.data.board.turn === "b"}
           busy={attempt.isPending}
           readOnly={!!attempt.data}
-          move={(uci) => attempt.mutate(uci)}
+          move={(uci) => attempt.mutate({ uci, revision: v.board.revision })}
         />
       </section>
       <section className="panel review">
@@ -218,5 +218,42 @@ function Trial({ user, concept }: { user: Session; concept: string }) {
         <Link to="/">Done</Link>
       </section>
     </main>
+  );
+}
+
+const openings = z.array(
+  z.object({
+    game: z.string(),
+    ply: z.number().int(),
+    line: z.string(),
+    count: z.number().int().min(2),
+  }),
+);
+export function Openings({ user }: { user: Session }) {
+  const query = useQuery({
+    queryKey: ["openings", user.csrf],
+    queryFn: async ({ signal }) =>
+      read(await api.GET("/api/v1/openings", { signal }), openings),
+  });
+  if (!query.data?.length) return null;
+  return (
+    <section className="panel library">
+      <h2>Openings you’ve played</h2>
+      <p>
+        Try a decision you faced more than once in your last 50 analyzed games.
+      </p>
+      {query.data.map((o) => (
+        <Link
+          className="entry"
+          key={o.line}
+          to={"/guided/" + o.game + "?ply=" + o.ply}
+        >
+          <strong>After {o.line}</strong>
+          <span>
+            {o.count} games · {o.ply % 2 ? "White" : "Black"} to move
+          </span>
+        </Link>
+      ))}
+    </section>
   );
 }

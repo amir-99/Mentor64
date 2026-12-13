@@ -200,6 +200,44 @@ func (q *Queries) Library(ctx context.Context, owner int64) ([]LibraryRow, error
 	return items, nil
 }
 
+const openingLines = `-- name: OpeningLines :many
+SELECT a.game_id,i.color,
+    ARRAY(SELECT d.evidence->'move'->>'san' FROM analysis_decisions d
+          WHERE d.game_id=a.game_id AND d.ply<=10 ORDER BY d.ply)::text[] AS moves
+FROM analysis_runs a JOIN imported_games i USING (owner,game_id)
+JOIN games g ON g.id=a.game_id AND g.owner=a.owner
+JOIN users u ON u.id=a.owner
+WHERE a.owner=$1 AND NOT u.independent AND i.rights AND g.revision=a.revision
+AND g.result<>'*' AND a.state='complete'
+ORDER BY i.imported_at DESC,a.game_id LIMIT 50
+`
+
+type OpeningLinesRow struct {
+	GameID string
+	Color  string
+	Moves  []string
+}
+
+func (q *Queries) OpeningLines(ctx context.Context, owner int64) ([]OpeningLinesRow, error) {
+	rows, err := q.db.Query(ctx, openingLines, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpeningLinesRow{}
+	for rows.Next() {
+		var i OpeningLinesRow
+		if err := rows.Scan(&i.GameID, &i.Color, &i.Moves); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const queueRun = `-- name: QueueRun :execrows
 INSERT INTO analysis_runs(game_id,owner,revision,profile)
 SELECT $1::text,$2::bigint,$3::integer,$4::text

@@ -16,7 +16,8 @@ Mentor64 is a self-hosted chess trainer. Review a finished game, try an alternat
 - **Review completed games.** Open **Games** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
 - **Practice a prediction.** In **Games**, choose **Try one move** on a critical game or **Guided review** on another completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
 - **Play against Stockfish.** Start a timed game in **Arena** or branch from a saved analysis. Independent matches restrict help until the game ends. Open a finished match in **Games**, choose a decision and use **Play from here** to explore a separate line.
-- **Check your progress.** Open **Progress** for evidence and **Academy** for review dates. Open **Settings** to download your data or permanently delete your account.
+- **Revisit an opening.** When the same move order comes up at least twice on your side, open **Practice** and select a line to predict your next move.
+- **Check your progress.** Open **Progress** and expand **See evidence** for individual attempts and **Academy** for review dates. Open **Settings** to download your data or permanently delete your account.
 
 Saved practice works during engine outages. No hosted API keys are needed. Coaching uses saved evidence by default. Hosted generation and unreviewed lessons stay disabled. See the [release hold and test results](docs/quality/rehearsal.md).
 
@@ -101,7 +102,7 @@ The [test guide and results](docs/quality/foundation.md) cover PostgreSQL integr
 
 ## Roadmap
 
-The proposed [learner redesign](docs/implementation/learner-redesign.md) prioritizes a short review of one decision from a finished game. The [research notes](docs/learner-research.md) compare eight chess tools and document the current mobile experience.
+The [learner redesign](docs/implementation/learner-redesign.md) prioritizes a short review of one decision from a finished game. The [research notes](docs/learner-research.md) compare eight chess tools and document the current mobile experience.
 
 The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). The [guided review](docs/implementation/03-instructor.md) uses saved evidence with hosted coaching disabled. The [academy](docs/implementation/04-academy.md) needs reviewed content before publishing courses. [Practice matches and assessments](docs/implementation/05-arena.md) support computer opponents. Independent transfer scoring requires approved unseen positions.
 

@@ -28,6 +28,17 @@ const skills = z.object({
       concept: z.string(),
       control: z.string(),
       sources: z.array(z.string()),
+      observations: z
+        .array(
+          z.object({
+            id: z.string(),
+            at: z.iso.datetime(),
+            mode: z.string(),
+            success: z.boolean(),
+            delayed: z.boolean(),
+          }),
+        )
+        .optional(),
       last: z.string(),
       score: z.number(),
       samples: z.number(),
@@ -518,26 +529,55 @@ export function Academy({
                     : "Insufficient evidence"}
                 </p>
               )}
-              {s.sources
-                .filter((id) => id.includes("/sf"))
-                .map((id) => {
+              {s.observations?.some((o) => o.mode === "import") &&
+                s.concept === "king-safety" && (
+                  <p>
+                    In your imported games, you allowed a checkmate in one that
+                    you could have prevented.
+                  </p>
+                )}
+              <details>
+                <summary>See evidence ({s.samples})</summary>
+                {s.sources.map((id, index) => {
+                  const o = s.observations?.[index];
                   const parts = id.split("/");
                   const match = parts[0] === "match";
-                  const ply = parts.at(-1);
+                  const ply = Number(parts.at(-1));
                   return (
-                    <p key={id}>
-                      <Link
-                        to={
-                          match
-                            ? "/arena/" + parts[1] + "?ply=" + ply
-                            : "/review/" + parts[0] + "?ply=" + ply
-                        }
-                      >
-                        {match ? "Match" : "Review"} move {ply}
-                      </Link>
-                    </p>
+                    <div key={id} className="entry">
+                      {o && o.id === id && (
+                        <span>
+                          <time dateTime={o.at}>{localTime(o.at)}</time> ·{" "}
+                          {o.delayed
+                            ? "Delayed recall"
+                            : o.mode === "import"
+                              ? "Imported game"
+                              : o.mode}{" "}
+                          · {o.success ? "Objective met" : "Missed"}
+                        </span>
+                      )}
+                      {id.includes("/sf") ? (
+                        <Link
+                          to={
+                            match
+                              ? "/arena/" + parts[1] + "?ply=" + ply
+                              : "/review/" + parts[0] + "?ply=" + ply
+                          }
+                        >
+                          {match ? "Match" : ply % 2 ? "White" : "Black"} move{" "}
+                          {Math.ceil(ply / 2)}
+                        </Link>
+                      ) : (
+                        <span>
+                          {parts[0] === "diagnostic"
+                            ? "Initial diagnostic"
+                            : "Plan " + parts[1] + " · " + parts[0]}
+                        </span>
+                      )}
+                    </div>
                   );
                 })}
+              </details>
             </article>
           ))}
         </section>

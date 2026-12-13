@@ -159,6 +159,28 @@ console.log(
   Math.round(performance.now() - start),
   "ms",
 );
+// Reconcile suggestions and progress with completed owner-scoped reports.
+const openings = await request(a, "openings");
+assert.ok(openings.length > 0 && openings.length <= 5);
+assert.deepEqual(await request(other, "openings"), []);
+for (const item of openings) {
+  const pos = await request(
+    a,
+    "instructor/sessions/" + item.game + "?ply=" + item.ply,
+  );
+  assert.equal(pos.ply, item.ply);
+  assert.equal(pos.display, undefined);
+  assert.equal(item.line.split(" ").length, item.ply - 1);
+  assert.ok(item.count >= 2);
+}
+const skills = await request(a, "profile/skills");
+assert.ok(skills.skills.length > 0);
+for (const s of skills.skills) {
+  assert.equal(s.samples, s.observations.length);
+  assert.equal(s.misses, s.observations.filter((o) => !o.success).length);
+  assert.deepEqual(s.sources, s.observations.map((o) => o.id));
+}
+console.log("Repeated openings and progress evidence passed");
 // Inspect the saved review and replay every suffix of the teaching stream.
 const sample = rows[0].game;
 const session = "instructor/sessions/" + sample;

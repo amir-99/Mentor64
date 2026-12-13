@@ -146,6 +146,27 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Continuation'}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/openings:
+    get:
+      operationId: recurringOpenings
+      summary: Find repeated opening decisions in completed personal reports
+      responses:
+        '200':
+          description: Recent owner-scoped positions with the target move withheld
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 5
+                items:
+                  type: object
+                  required: [game, ply, line, count]
+                  properties:
+                    game: {type: string}
+                    ply: {type: integer}
+                    line: {type: string}
+                    count: {type: integer, minimum: 2}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/today:
     get:
       operationId: dailyActivities
@@ -873,6 +894,17 @@ components:
               concept: {type: string}
               control: {type: string}
               sources: {type: array, items: {type: string}}
+              observations:
+                type: array
+                items:
+                  type: object
+                  required: [id, mode, at, success, delayed]
+                  properties:
+                    id: {type: string}
+                    mode: {type: string}
+                    at: {type: string, format: date-time}
+                    success: {type: boolean}
+                    delayed: {type: boolean}
               last: {type: string, format: date-time}
               score: {type: integer, minimum: 0, maximum: 100}
               samples: {type: integer}

@@ -21,6 +21,10 @@ import (
 func academy(r chi.Router, pool *pgxpool.Pool, catalog knowledge.Catalog) {
 	arena(r, pool, catalog)
 	home := study.Service{Pool: pool, Catalog: catalog}
+	r.Get("/api/v1/openings", func(w http.ResponseWriter, r *http.Request) {
+		list, err := home.Openings(r.Context(), actor(r).ID)
+		respond(w, list, err)
+	})
 	r.Get("/api/v1/today", func(w http.ResponseWriter, r *http.Request) {
 		minutes, err := strconv.Atoi(r.URL.Query().Get("minutes"))
 		if err != nil {

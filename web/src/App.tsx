@@ -1,4 +1,4 @@
-import { Today, Example } from "./Today";
+import { Today, Example, Openings } from "./Today";
 import { Arena, Match } from "./Arena";
 import { Branch, Simulation } from "./Simulation";
 import { Academy } from "./Academy";
@@ -552,6 +552,7 @@ function Workspace({
           </Link>
         </section>
         {create.error && <p role="alert">{message(create.error)}</p>}
+        {!today && <Openings user={user} />}
         {!today && recent.data.length > 0 && (
           <section className="panel library">
             <h2>Saved boards</h2>

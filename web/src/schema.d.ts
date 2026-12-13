@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find repeated opening decisions in completed personal reports */
+        get: operations["recurringOpenings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/today": {
         parameters: {
             query?: never;
@@ -794,6 +811,14 @@ export interface components {
                 concept: string;
                 control: string;
                 sources: string[];
+                observations?: {
+                    id: string;
+                    mode: string;
+                    /** Format: date-time */
+                    at: string;
+                    success: boolean;
+                    delayed: boolean;
+                }[];
                 /** Format: date-time */
                 last: string;
                 score: number;
@@ -1235,6 +1260,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Continuation"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    recurringOpenings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recent owner-scoped positions with the target move withheld */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        game: string;
+                        ply: number;
+                        line: string;
+                        count: number;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

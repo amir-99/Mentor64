@@ -44,4 +44,4 @@ See the [report and stream checks](../quality/analysis.md#25-reports). Each deci
 
 ### Learner flow (2.2, 2.5)
 
-Keep player and permission errors actionable. Filter the latest 50 games by side, result and private note topic. Offer guided review before displaying lines. On failure, retry the same game at its current progress sequence. Verify that a stale or foreign retry queues nothing and an identical retry queues one replacement in total. Check [redesign evidence](../quality/learner.md).
+Keep player and permission errors actionable. Filter the latest 50 games by side, result and private note topic. In Practice, group identical move orders in the first five moves of the latest 50 completed reports. Show up to five decisions reached at least twice as the same side. Check that the selected move stays hidden until reveal and that an unrelated learner receives no lines. Offer guided review before displaying lines. On failure, retry the same game at its current progress sequence. Verify that a stale or foreign retry queues nothing and an identical retry queues one replacement in total. Check [redesign evidence](../quality/learner.md).

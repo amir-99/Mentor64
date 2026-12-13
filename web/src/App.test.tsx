@@ -503,6 +503,22 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
         ...sample,
         control: "300+0",
         sources: ["match/demo/sf19-v1/2", "sample/sf19-v1/5"],
+        observations: [
+          {
+            id: "match/demo/sf19-v1/2",
+            at: sample.last,
+            mode: "independent",
+            success: true,
+            delayed: false,
+          },
+          {
+            id: "sample/sf19-v1/5",
+            at: sample.last,
+            mode: "import",
+            success: false,
+            delayed: false,
+          },
+        ],
         samples: 2,
         delayed: 0,
         delayedCorrect: 0,
@@ -609,10 +625,12 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   await screen.findByText(
     /Unaided recall after at least 24 hours · 1\/1 correct/,
   );
-  expect(screen.getByText("Match move 2").getAttribute("href")).toBe(
+  await click("See evidence (2)");
+  await screen.findByText(/allowed a checkmate/);
+  expect(screen.getByText("Match move 1").getAttribute("href")).toBe(
     "/arena/demo?ply=2",
   );
-  expect(screen.getByText("Review move 5").getAttribute("href")).toBe(
+  expect(screen.getByText("White move 3").getAttribute("href")).toBe(
     "/review/sample?ply=5",
   );
   await click("See review queue");
@@ -869,6 +887,16 @@ it("filters marked decisions and retries a failed job at its last sequence", asy
     }
     return Response.json([
       entry,
+      ...Array.from({ length: 48 }, (_, i) => ({
+        ...entry,
+        id: "sample-" + i,
+        white: "Sample " + i,
+        marked: [],
+        topics: [],
+        cursor: 0,
+        color: "w",
+        result: "1/2-1/2",
+      })),
       {
         ...entry,
         id: "failed",
@@ -890,6 +918,7 @@ it("filters marked decisions and retries a failed job at its last sequence", asy
   ).toBe("/guided/saved?ply=3&notes=1");
   const choose = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  expect(screen.getAllByText(/^Sample \d+ vs/)).toHaveLength(48);
   choose("My side", "b");
   expect(screen.queryByText("Resume guided review")).toBeNull();
   choose("Note topic", "king safety");
@@ -1012,4 +1041,20 @@ it("waits for confirmation before replacing a plan for a selected game", async (
   await click("Confirm replacement plan");
   await screen.findByText("Start exercise");
   expect(plan.revision).toBe(2);
+});
+
+it("reopens a repeated opening without revealing the played move", async () => {
+  vi.stubGlobal("fetch", async (r: Request) => {
+    if (r.url.endsWith("/session")) return Response.json(user);
+    if (r.url.endsWith("/openings"))
+      return Response.json([
+        { game: "demo", line: "e4 c5 Nf3", count: 3, ply: 4 },
+      ]);
+    return Response.json([]);
+  });
+  mount();
+  await click("Practice");
+  const line = await screen.findByText("After e4 c5 Nf3");
+  expect(line.closest("a")?.getAttribute("href")).toBe("/guided/demo?ply=4");
+  await screen.findByText("3 games · Black to move");
 });

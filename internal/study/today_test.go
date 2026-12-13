@@ -6,6 +6,7 @@ import (
 	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/lesson"
 	"chess-instructor/internal/revision"
+	"chess-instructor/internal/store"
 	"testing"
 )
 
@@ -45,5 +46,18 @@ func TestPriorities(t *testing.T) {
 		if len(got) != 6 || got[0].ID != "saved" || got[1].Kind != "lesson" || got[2].Kind != "review" || got[2].ID != want || got[3].Ply != 3 || got[4].Kind != "pending" || got[5].Kind != "example" {
 			t.Fatal(got)
 		}
+	}
+}
+
+func TestRecurring(t *testing.T) {
+	rows := []store.OpeningLinesRow{
+		{GameID: "last", Color: "b", Moves: []string{"e4", "c5", "Nf3", "d6"}},
+		{GameID: "older", Color: "b", Moves: []string{"e4", "c5", "Nf3", "Nc6"}},
+		{GameID: "white", Color: "w", Moves: []string{"e4", "c5", "Nf3"}},
+		{GameID: "uncommon", Color: "b", Moves: []string{"d4", "d5"}},
+	}
+	got := recurring(rows)
+	if len(got) != 2 || got[0] != (Opening{"last", 4, "e4 c5 Nf3", 2}) || got[1] != (Opening{"last", 2, "e4", 2}) {
+		t.Fatal(got)
 	}
 }

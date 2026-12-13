@@ -20,21 +20,30 @@ type Event struct {
 	At                         time.Time
 	Success, Delayed           bool
 }
+type Observation struct {
+	ID      string    `json:"id"`
+	Mode    string    `json:"mode"`
+	At      time.Time `json:"at"`
+	Success bool      `json:"success"`
+	Delayed bool      `json:"delayed"`
+}
+
 type Skill struct {
-	Concept            string    `json:"concept"`
-	Control            string    `json:"control"`
-	Sources            []string  `json:"sources"`
-	Last               time.Time `json:"last"`
-	Score              int       `json:"score"`
-	Samples            int       `json:"samples"`
-	Assisted           int       `json:"assisted"`
-	Independent        int       `json:"independent"`
-	IndependentCorrect int       `json:"independentCorrect"`
-	Delayed            int       `json:"delayed"`
-	DelayedCorrect     int       `json:"delayedCorrect"`
-	Misses             int       `json:"misses"`
-	Confidence         string    `json:"confidence"`
-	Mastery            bool      `json:"mastery"`
+	Observations       []Observation `json:"observations,omitempty"`
+	Concept            string        `json:"concept"`
+	Control            string        `json:"control"`
+	Sources            []string      `json:"sources"`
+	Last               time.Time     `json:"last"`
+	Score              int           `json:"score"`
+	Samples            int           `json:"samples"`
+	Assisted           int           `json:"assisted"`
+	Independent        int           `json:"independent"`
+	IndependentCorrect int           `json:"independentCorrect"`
+	Delayed            int           `json:"delayed"`
+	DelayedCorrect     int           `json:"delayedCorrect"`
+	Misses             int           `json:"misses"`
+	Confidence         string        `json:"confidence"`
+	Mastery            bool          `json:"mastery"`
 }
 type Profile struct {
 	Available  bool    `json:"available"`
@@ -44,6 +53,12 @@ type Profile struct {
 }
 
 func Replay(now time.Time, input []Event) []Skill {
+	return replay(now, input, false)
+}
+
+// Include individual results only for the progress view. Course snapshots
+// retain their compact source IDs.
+func replay(now time.Time, input []Event, details bool) []Skill {
 	events := slices.Clone(input)
 	slices.SortFunc(events, func(a, b Event) int { return cmp.Or(a.At.Compare(b.At), cmp.Compare(a.ID, b.ID)) })
 	type total struct {
@@ -66,6 +81,9 @@ func Replay(now time.Time, input []Event) []Skill {
 		}
 		t.Last = e.At.UTC()
 		t.Sources = append(t.Sources, e.ID)
+		if details {
+			t.Observations = append(t.Observations, Observation{e.ID, e.Mode, e.At.UTC(), e.Success, e.Mode == "practice" && e.Delayed})
+		}
 		t.Samples++
 		weight := 8
 		if now.Sub(e.At) > 30*24*time.Hour {
@@ -120,6 +138,9 @@ func Allowed(ctx context.Context, q *store.Queries, owner int64) error {
 	return err
 }
 func Skills(ctx context.Context, q *store.Queries, owner int64) ([]Skill, error) {
+	return skillsFor(ctx, q, owner, false)
+}
+func skillsFor(ctx context.Context, q *store.Queries, owner int64, details bool) ([]Skill, error) {
 	if err := Allowed(ctx, q, owner); err != nil {
 		return nil, err
 	}
@@ -131,5 +152,5 @@ func Skills(ctx context.Context, q *store.Queries, owner int64) ([]Skill, error)
 	for i, r := range rows {
 		events[i] = Event{r.SourceID, r.Concept, r.Control, r.Mode, r.OccurredAt.Time, r.Success, r.Delayed}
 	}
-	return Replay(time.Now(), events), nil
+	return replay(time.Now(), events, details), nil
 }

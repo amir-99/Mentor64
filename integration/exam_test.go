@@ -42,6 +42,7 @@ func exam(t *testing.T, p *pgxpool.Pool, owner int64, game string) {
 	}
 	settings := arena.Start{CommandMeta: store.CommandMeta{CommandID: rand.Text()}, Config: match.Config{Color: "w", Seconds: 180, Mode: "exam", Difficulty: "easy"}, Confirm: true}
 	id := settings.CommandID
+	call(cookie, "GET", "openings", nil, 200)
 	call(cookie, "GET", "today?minutes=0", nil, 400)
 	call(cookie, "GET", "today?minutes=5", nil, 200)
 	call(cookie, "GET", "examples/king-safety", nil, 404)
@@ -51,7 +52,7 @@ func exam(t *testing.T, p *pgxpool.Pool, owner int64, game string) {
 		if !strings.Contains(call(token, "GET", "session", nil, 200), id) {
 			t.Fatal("missing exam")
 		}
-		for _, path := range []string{"today?minutes=5", "examples/king-safety", "account/export", "matches", "library", "games", "games/" + game, "games/" + game + "/analysis", "jobs/" + game + "/events", "instructor/sessions/" + game, "instructor/sessions/" + game + "/events", "instructor/sessions/" + game + "/memory", "profile/skills", "courses/current", "lessons/current", "reviews", "exercises/king-safety", "simulations/" + game, "simulations/" + game + "/analysis", "matches/other", "matches/other/ws"} {
+		for _, path := range []string{"openings", "today?minutes=5", "examples/king-safety", "account/export", "matches", "library", "games", "games/" + game, "games/" + game + "/analysis", "jobs/" + game + "/events", "instructor/sessions/" + game, "instructor/sessions/" + game + "/events", "instructor/sessions/" + game + "/memory", "profile/skills", "courses/current", "lessons/current", "reviews", "exercises/king-safety", "simulations/" + game, "simulations/" + game + "/analysis", "matches/other", "matches/other/ws"} {
 			call(token, "GET", path, nil, 403)
 		}
 		for _, path := range []string{"examples/king-safety", "account/erase", "games/" + game + "/retry", "games", "imports", "matches", "simulations", "instructor/sessions/" + game + "/messages", "profile/diagnostic", "courses/generate", "lessons/advance", "exercises"} {

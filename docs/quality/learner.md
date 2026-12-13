@@ -21,3 +21,7 @@ Go priority tests cover saved work, the first eligible due item, session duratio
 ## 3.5 and 4.3–4.5 • Personal practice
 
 With a private catalog the handoff appeared after reveal and comparison. A fresh question carried no practice clue. An unknown evidence ID failed and an authorized decision reached the saved exercise key. The full Go check passed, including race detection and Stockfish verification, at 2,807/3,387 statements (82.88%). Redocly minimal lint returned zero findings. TypeScript, build, lint and 13 component tests passed at 85.62% statement and 78.36% branch coverage. Tests exercised explicit confirmation when the existing plan uses a different game. Opening and ending entry points depend on approved course items.
+
+## 2.5 and 6.1 • Decisions and evidence
+
+The final Go check on 13 December 2026 passed at 2,836/3,419 statements (82.95%), including race, integration, vet, staticcheck and native Stockfish. Tests cover repeated openings by side, SAN prefixes without the answer, duplicate evidence, individual outcomes, delayed recall and denial during independent play. SQL and TypeScript bindings were regenerated and Redocly minimal lint returned zero findings. The web build, lint and 14 component tests passed. A 50-game synthetic library checks side, result and note topic filters. Opening suggestions use identical move orders in the first five moves, with no claim of repertoire equivalence across transpositions.
