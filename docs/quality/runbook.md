@@ -39,3 +39,7 @@ Run `CHECKPOINT_FILE=/private/path/to/last-verified-backup node scripts/health.m
 - On an unreadable or stale checkpoint, pause promotion and verify storage, journal replication and a fresh restore.
 
 The Go services emit structured request summaries and local OpenTelemetry operation spans with elapsed time, random trace ID and bounded status. Engine clients share the parent trace. Queued work starts a separate trace. The exporter omits payloads, job arguments, span events and arbitrary attributes. No external collector is enabled.
+
+## Candidate inventory
+
+Use a private empty directory outside Git with enough space for the six image archives and the vulnerability database. Run `SCAN_CACHE=/absolute/private/path sh scripts/scan.sh` against the running project. The [scanner](../../scripts/scan.sh) refreshes the database and inspects exported images offline without giving the scanner a Docker socket. Save the IDs, JSON findings and CycloneDX reports with the private deployment evidence. Confirm zero high and critical issues. Also review production npm dependencies, reachable Go vulnerabilities, Stockfish source distribution, chess assets and the content catalog. A component list does not confer redistribution rights.

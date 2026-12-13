@@ -21,7 +21,11 @@ x-go: &go
 
 services:
   postgres:
-    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    build:
+      context: .
+      dockerfile: deploy/postgres.Dockerfile
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     environment:
       POSTGRES_DB: chess_instructor
       POSTGRES_USER: chess
