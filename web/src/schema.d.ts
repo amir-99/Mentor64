@@ -692,6 +692,9 @@ export interface components {
                 samples: number;
                 assisted: number;
                 independent: number;
+                independentCorrect: number;
+                delayed: number;
+                delayedCorrect: number;
                 misses: number;
                 /** @enum {string} */
                 confidence: "low" | "medium" | "high";

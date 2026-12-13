@@ -22,3 +22,7 @@
 5. Restart, resume and export. Delete one learner, replay queued jobs and rehearse restore with deletion records applied. The remaining learner's history and next review must be unchanged.
 
 **Rollback.** On integrity, privacy or exam failure, stop affected traffic and workers. Preserve sanitized diagnostics. Use the last verified compatible images with the expanded schema. If incompatible, follow the rehearsed recovery plan and reconcile later writes and deletions before reopening. Repeat the failed gate and journey.
+
+## Development evidence
+
+The [rehearsal record](../quality/rehearsal.md) tracks the work and open gates. Phase 3 latency, expert review and approval of the held-out set prevent entry into final qualification.

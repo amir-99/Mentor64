@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/riverqueue/river"
 	"net/http/httptest"
 	"strings"
@@ -327,7 +328,28 @@ func exerciseChecks(t *testing.T, p *pgxpool.Pool, owner int64, plan curriculum.
 		t.Fatal(count)
 	}
 
+	checkRecall := func(samples, delayed int) {
+		t.Helper()
+		skills, err := student.Skills(ctx, store.New(p), owner)
+		check(t, err)
+		for _, sk := range skills {
+			if sk.Control == "exercise" && sk.Concept == c.Concept {
+				if sk.Samples != samples || sk.Assisted != 1 || sk.Misses != 1 || sk.Delayed != delayed || sk.DelayedCorrect != delayed {
+					t.Fatal(sk)
+				}
+				return
+			}
+		}
+		t.Fatal("missing cohort")
+	}
+	checkRecall(3, 0)
+	_, err = p.Exec(ctx, "UPDATE exercise_events SET created_at=created_at-interval '25 hours',started_at=started_at-interval '25 hours' WHERE owner=$1 AND course=$2 AND concept=$3 AND revision<=$4", owner, c.Course, c.Concept, d.Revision-2)
+	check(t, err)
+	checkRecall(3, 1)
 	t.Run("review", func(t *testing.T) { reviewChecks(t, p, owner, c, d.Revision) })
+	_, err = p.Exec(ctx, "DELETE FROM learning_events WHERE owner=$1 AND source_id=$2", owner, fmt.Sprintf("exercise/%d/%s/%d", c.Course, c.Concept, d.Revision))
+	check(t, err)
+	checkRecall(2, 0)
 }
 
 func reviewChecks(t *testing.T, p *pgxpool.Pool, owner int64, c exercise.Command, attempt int32) {

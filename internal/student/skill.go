@@ -18,20 +18,23 @@ const Policy = "skills-v1"
 type Event struct {
 	ID, Concept, Control, Mode string
 	At                         time.Time
-	Success                    bool
+	Success, Delayed           bool
 }
 type Skill struct {
-	Concept     string    `json:"concept"`
-	Control     string    `json:"control"`
-	Sources     []string  `json:"sources"`
-	Last        time.Time `json:"last"`
-	Score       int       `json:"score"`
-	Samples     int       `json:"samples"`
-	Assisted    int       `json:"assisted"`
-	Independent int       `json:"independent"`
-	Misses      int       `json:"misses"`
-	Confidence  string    `json:"confidence"`
-	Mastery     bool      `json:"mastery"`
+	Concept            string    `json:"concept"`
+	Control            string    `json:"control"`
+	Sources            []string  `json:"sources"`
+	Last               time.Time `json:"last"`
+	Score              int       `json:"score"`
+	Samples            int       `json:"samples"`
+	Assisted           int       `json:"assisted"`
+	Independent        int       `json:"independent"`
+	IndependentCorrect int       `json:"independentCorrect"`
+	Delayed            int       `json:"delayed"`
+	DelayedCorrect     int       `json:"delayedCorrect"`
+	Misses             int       `json:"misses"`
+	Confidence         string    `json:"confidence"`
+	Mastery            bool      `json:"mastery"`
 }
 type Profile struct {
 	Available  bool    `json:"available"`
@@ -45,7 +48,7 @@ func Replay(now time.Time, input []Event) []Skill {
 	slices.SortFunc(events, func(a, b Event) int { return cmp.Or(a.At.Compare(b.At), cmp.Compare(a.ID, b.ID)) })
 	type total struct {
 		Skill
-		weight, correct, passed int
+		weight, correct int
 	}
 	groups := map[[2]string]*total{}
 	seen := map[string]bool{}
@@ -69,13 +72,20 @@ func Replay(now time.Time, input []Event) []Skill {
 			weight /= 2
 		}
 		switch e.Mode {
+		case "practice":
+			if e.Delayed {
+				t.Delayed++
+				if e.Success {
+					t.DelayedCorrect++
+				}
+			}
 		case "assisted":
 			weight /= 4
 			t.Assisted++
 		case "independent":
 			t.Independent++
 			if e.Success {
-				t.passed++
+				t.IndependentCorrect++
 			}
 		}
 		t.weight += weight
@@ -92,7 +102,7 @@ func Replay(now time.Time, input []Event) []Skill {
 		}
 		if t.Independent >= 5 {
 			t.Confidence = "high"
-			t.Mastery = t.Score >= 80 && t.passed*5 >= t.Independent*4
+			t.Mastery = t.Score >= 80 && t.IndependentCorrect*5 >= t.Independent*4
 		}
 		skills = append(skills, t.Skill)
 	}
@@ -119,7 +129,7 @@ func Skills(ctx context.Context, q *store.Queries, owner int64) ([]Skill, error)
 	}
 	events := make([]Event, len(rows))
 	for i, r := range rows {
-		events[i] = Event{r.SourceID, r.Concept, r.Control, r.Mode, r.OccurredAt.Time, r.Success}
+		events[i] = Event{r.SourceID, r.Concept, r.Control, r.Mode, r.OccurredAt.Time, r.Success, r.Delayed}
 	}
 	return Replay(time.Now(), events), nil
 }

@@ -3,11 +3,19 @@ INSERT INTO learning_events(owner,source_id,concept,control,mode,success)
 VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING;
 
 -- name: LearningHistory :many
-SELECT source_id,concept,control,mode,success,occurred_at FROM learning_events WHERE learning_events.owner=$1
+WITH answers AS (
+ SELECT owner, 'exercise/'||course||'/'||concept||'/'||revision AS evidence,
+    started_at - lag(created_at) OVER (PARTITION BY owner,course,concept ORDER BY revision) >= interval '24 hours' AS delayed
+ FROM exercise_events WHERE exercise_events.owner=$1 AND action='answer'
+)
+SELECT e.source_id,e.concept,e.control,e.mode,e.success,e.occurred_at,
+       (e.mode='practice' AND coalesce(a.delayed,false))::boolean AS delayed
+FROM learning_events e LEFT JOIN answers a ON a.owner=e.owner AND a.evidence=e.source_id
+WHERE e.owner=$1
 UNION ALL
 SELECT (d.evidence->>'id')::text,'king-safety'::text,
     coalesce(nullif(i.metadata->'headers'->>'timecontrol',''),'unknown')::text,
-    'import'::text,false,i.imported_at
+    'import'::text,false,i.imported_at,false
 FROM analysis_decisions d JOIN analysis_runs a USING(game_id)
 JOIN imported_games i USING(game_id,owner)
 JOIN games g ON g.id=i.game_id AND g.owner=i.owner

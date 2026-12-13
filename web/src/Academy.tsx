@@ -33,6 +33,9 @@ const skills = z.object({
       samples: z.number(),
       assisted: z.number(),
       independent: z.number(),
+      independentCorrect: z.number(),
+      delayed: z.number(),
+      delayedCorrect: z.number(),
       misses: z.number(),
       confidence: z.enum(["low", "medium", "high"]),
       mastery: z.boolean(),
@@ -392,13 +395,40 @@ export function Academy({ user }: { user: Session }) {
             <p>
               Evidence score {s.score}% · {s.confidence} confidence
             </p>
+            <p>
+              Unseen test positions ·{" "}
+              {s.independent
+                ? s.independentCorrect + "/" + s.independent + " correct"
+                : "Insufficient evidence"}
+            </p>
+            {s.control === "exercise" && (
+              <p>
+                Unaided recall after at least 24 hours ·{" "}
+                {s.delayed
+                  ? s.delayedCorrect + "/" + s.delayed + " correct"
+                  : "Insufficient evidence"}
+              </p>
+            )}
             {s.sources
               .filter((id) => id.includes("/sf"))
-              .map((id) => (
-                <Link key={id} to={"/review/" + id.split("/")[0]}>
-                  Review move {id.split("/")[2]}
-                </Link>
-              ))}
+              .map((id) => {
+                const parts = id.split("/");
+                const match = parts[0] === "match";
+                const ply = parts.at(-1);
+                return (
+                  <p key={id}>
+                    <Link
+                      to={
+                        match
+                          ? "/arena/" + parts[1]
+                          : "/review/" + parts[0] + "?ply=" + ply
+                      }
+                    >
+                      {match ? "Match" : "Review"} move {ply}
+                    </Link>
+                  </p>
+                );
+              })}
           </article>
         ))}
       </section>

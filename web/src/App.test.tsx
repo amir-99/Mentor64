@@ -464,7 +464,39 @@ it("predicts, previews a saved variation and manages a private note", async () =
 
 it("offers an optional diagnostic and completes a lesson with help", async () => {
   const position = { ...start, objective: "Choose a central move" };
-  const profile = { policy: "skills-v1", available: true, skills: [] };
+  const sample = {
+    concept: "king-safety",
+    control: "exercise",
+    sources: ["exercise/1/king-safety/4"],
+    last: "2026-03-01T10:00:00Z",
+    score: 100,
+    samples: 1,
+    misses: 0,
+    assisted: 0,
+    independent: 0,
+    independentCorrect: 0,
+    delayed: 1,
+    delayedCorrect: 1,
+    confidence: "low",
+    mastery: false,
+  };
+  const profile = {
+    policy: "skills-v1",
+    available: true,
+    skills: [
+      sample,
+      {
+        ...sample,
+        control: "300+0",
+        sources: ["match/demo/sf19-v1/2", "sample/sf19-v1/5"],
+        samples: 2,
+        delayed: 0,
+        delayedCorrect: 0,
+        independent: 1,
+        independentCorrect: 1,
+      },
+    ],
+  };
   const steps = [
     "explain",
     "demonstrate",
@@ -560,8 +592,26 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   });
   mount();
   await click("Academy");
+  await screen.findByText(
+    /Unaided recall after at least 24 hours · 1\/1 correct/,
+  );
+  expect(screen.getByText("Match move 2").getAttribute("href")).toBe(
+    "/arena/demo",
+  );
+  expect(screen.getByText("Review move 5").getAttribute("href")).toBe(
+    "/review/sample?ply=5",
+  );
   await click("Try one position");
   await click("Skip for now");
+  await screen.findByText(
+    /Unaided recall after at least 24 hours · 1\/1 correct/,
+  );
+  expect(screen.getByText("Match move 2").getAttribute("href")).toBe(
+    "/arena/demo",
+  );
+  expect(screen.getByText("Review move 5").getAttribute("href")).toBe(
+    "/review/sample?ply=5",
+  );
   await click("Try one position");
   const move = () => {
     fireEvent.click(square("e2"));

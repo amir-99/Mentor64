@@ -720,7 +720,7 @@ components:
           type: array
           items:
             type: object
-            required: [concept, control, sources, last, score, samples, assisted, independent, misses, confidence, mastery]
+            required: [concept, control, sources, last, score, samples, assisted, independent, independentCorrect, delayed, delayedCorrect, misses, confidence, mastery]
             properties:
               concept: {type: string}
               control: {type: string}
@@ -730,6 +730,9 @@ components:
               samples: {type: integer}
               assisted: {type: integer}
               independent: {type: integer}
+              independentCorrect: {type: integer}
+              delayed: {type: integer}
+              delayedCorrect: {type: integer}
               misses: {type: integer}
               confidence: {type: string, enum: [low, medium, high]}
               mastery: {type: boolean}
