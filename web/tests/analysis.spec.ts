@@ -29,6 +29,11 @@ test("import, inspect a critical position and reopen the saved report", async ({
     else await target.press("Enter");
   }
   await page.goto("/");
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  expect(icon).toMatch(/^\/assets\/favicon-.*\.svg$/);
+  const favicon = await page.request.get(icon ?? "");
+  expect(favicon.headers()["content-type"]).toContain("image/svg+xml");
+  expect(await favicon.text()).toContain("<svg");
   await activate("Create an account");
   await page
     .getByLabel("Username")

@@ -14,7 +14,7 @@
 
 ## Learner navigation (1.5, 6.1)
 
-From Today open Games, Practice and Progress with the keyboard and touch. Check that the practice link fits the first narrow viewport. Open the latest board in one action after login, find older boards under Practice and verify that Progress separates practice, recall and unseen results. An independent match must remove study navigation and cached evidence. See [redesign checks](../quality/learner.md).
+Verify the [knight favicon](../../web/src/favicon.svg) builds to a fingerprinted asset and Nginx serves it as SVG on a fresh page load. From Today open Games, Practice and Progress with the keyboard and touch. Check that the practice link fits the first narrow viewport. Open the latest board in one action after login, find older boards under Practice and verify that Progress separates practice, recall and unseen results. An independent match must remove study navigation and cached evidence. See [redesign checks](../quality/learner.md).
 
 ## Implementation and local checks
 
