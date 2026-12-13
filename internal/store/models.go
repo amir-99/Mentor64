@@ -99,6 +99,20 @@ type Position struct {
 	Action   string
 }
 
+type ProviderUsage struct {
+	RequestID    string
+	Owner        pgtype.Int8
+	Caller       string
+	Model        string
+	Prompt       string
+	State        string
+	InputTokens  int32
+	OutputTokens int32
+	Micros       int64
+	CreatedAt    pgtype.Timestamptz
+	FinishedAt   pgtype.Timestamptz
+}
+
 type Session struct {
 	Digest    []byte
 	Owner     int64
@@ -111,4 +125,5 @@ type User struct {
 	PasswordHash []byte
 	Salt         []byte
 	Role         string
+	Independent  bool
 }

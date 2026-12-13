@@ -17,3 +17,7 @@
 Discuss a critical move, show the verified alternative and request an unsupported claim. The instructor either obtains evidence or expresses uncertainty. Interrupt the provider and repeat the review using saved evidence and the board. Attach redacted tool traces, SSE replay, usage totals, latency samples and coach ratings. Phase 4 consumes source-linked observations and assistance flags.
 
 Apply [contracts](../quality/contracts.md), [web](../quality/web.md), [deployment](../quality/deployment.md) and [operations](../quality/operations.md) checks to the full stream path.
+
+## Implementation evidence
+
+See [3.1 provider checks](../quality/instructor.md#31-hosted-boundary). Live evaluation remains disabled pending provider, model, privacy and spending approval.

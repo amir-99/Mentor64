@@ -10,3 +10,4 @@
 !web/vite.config.ts
 !web/src/**
 !deploy/nginx.conf
+!prompts/**

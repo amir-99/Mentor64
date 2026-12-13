@@ -1,13 +1,13 @@
 #!/bin/sh
 set -eu
-test -z "$(gofmt -l cmd db internal integration)"
+test -z "$(gofmt -l cmd db internal integration prompts)"
 go mod verify
-packages="./cmd/... ./db ./internal/... ./integration"
-go build ./cmd/... ./db ./internal/...
+packages="./cmd/... ./db ./prompts ./internal/... ./integration"
+go build ./cmd/... ./db ./prompts ./internal/...
 go vet -tags=integration $packages
 staticcheck -tags=integration $packages
 go test -count=1 -tags=integration -race $packages
-go test -count=1 -tags=integration -coverpkg=./cmd/...,./db,./internal/... \
+go test -count=1 -tags=integration -coverpkg=./cmd/...,./db,./prompts,./internal/... \
   -covermode=atomic -coverprofile=coverage.out $packages
 go tool cover -func=coverage.out
 awk -f scripts/coverage.awk coverage.out

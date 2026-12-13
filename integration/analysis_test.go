@@ -95,6 +95,9 @@ func analysisRecovery(t *testing.T, p *pgxpool.Pool) {
 			t.Fatal(report)
 		}
 		testStream(t, p, id)
+		if ply == 3 {
+			t.Run("provider", func(t *testing.T) { provider(t, p) })
+		}
 		if (ply == 3) != (*d.Deep.Played.Mate < 0) {
 			t.Fatal("mate sign")
 		}

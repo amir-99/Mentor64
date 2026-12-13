@@ -4,6 +4,7 @@ COPY go.mod go.sum ./
 COPY cmd cmd
 COPY internal internal
 COPY db db
+COPY prompts prompts
 ARG COMMAND
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -mod=readonly -trimpath -o /service ./cmd/${COMMAND}
 
