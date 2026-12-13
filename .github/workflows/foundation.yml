@@ -1,0 +1,57 @@
+name: Foundation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  services:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: |
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          sqlc generate
+          test -z "$(git status --porcelain -- internal/store)"
+      - run: sh scripts/check-go.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: go-coverage
+          path: coverage.out
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npm run generate
+          test -z "$(git status --porcelain -- src/schema.d.ts)"
+          npm run lint -- --max-warnings=0
+          npm run typecheck
+          npm run test:coverage
+          npm run build
+          npx playwright install --with-deps chromium firefox
+      - run: |
+          mkdir -m 700 secrets
+          openssl rand -hex 32 > secrets/db_password.txt
+          docker compose config --quiet
+          docker compose up --build -d
+          docker compose exec -T web nginx -t
+          node scripts/restart.mjs
+          npm --prefix web run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            web/coverage
+            web/test-results
