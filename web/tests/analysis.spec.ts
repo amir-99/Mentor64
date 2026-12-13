@@ -1,0 +1,84 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { AxeBuilder } from "@axe-core/playwright";
+
+const pgn =
+  '[Event "Review"]\n[White "Learner"]\n[Black "Opponent"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
+test("import, inspect a critical position and reopen the saved report", async ({
+  page,
+}, info) => {
+  const touch = info.project.name.endsWith("touch");
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  const access = async () => {
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(
+      result.violations
+        .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
+        .map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    ).toEqual([]);
+  };
+  async function activate(text: string) {
+    const target = page.getByText(text, { exact: true });
+    if (touch) await target.tap();
+    else await target.press("Enter");
+  }
+  await page.goto("/");
+  await activate("Create an account");
+  await page
+    .getByLabel("Username")
+    .fill("a" + randomUUID().replaceAll("-", "").slice(0, 20));
+  await page.getByLabel("Password").fill(randomUUID());
+  await activate("Create account");
+  await activate("Library");
+  await expect(
+    page.getByRole("heading", { name: "Completed games" }),
+  ).toBeVisible();
+  await access();
+  await page.getByLabel("Your name in the PGN").fill("Learner");
+  if (touch)
+    await page.getByLabel("Open PGN file").setInputFiles({
+      name: "test.pgn",
+      mimeType: "text/plain",
+      buffer: Buffer.from(pgn),
+    });
+  else await page.getByLabel("PGN text").fill(pgn);
+  await expect(page.getByLabel("PGN text")).toHaveValue(pgn);
+  await page.getByRole("checkbox").press("Space");
+  await activate("Import PGN");
+  await activate("accepted");
+  await expect(page.getByText("Analysis complete · 4/4")).toBeVisible({
+    timeout: 30000,
+  });
+  await activate("g4 · Critical");
+  await expect(page.getByText("Before 2. g4")).toBeVisible();
+  await expect(page.locator('[data-square="g2"]')).toHaveAttribute(
+    "aria-label",
+    "g2 White pawn",
+  );
+  await expect(page.getByText("Verified alternative")).toBeVisible();
+  await expect(page.locator(".pv").first()).toHaveText("g2g4 d8h4");
+  await access();
+  await page.screenshot({
+    path: info.outputPath("analysis.png"),
+    fullPage: true,
+  });
+  await activate("Next");
+  await expect(page.getByText("Before 2... Qh4#")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Ply 4 of 4")).toBeVisible();
+  await activate("Previous");
+  await activate("Flip board");
+  await expect(page.locator(".square").first()).toHaveAttribute(
+    "data-square",
+    "h1",
+  );
+  await activate("← Game library");
+  await expect(page.getByText("Learner vs Opponent")).toBeVisible();
+  expect(errors).toEqual([]);
+});

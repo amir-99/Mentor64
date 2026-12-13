@@ -21,6 +21,7 @@ import {
   session,
 } from "./api";
 import type { Action, BoardState, Session } from "./api";
+import { Library, Review } from "./Library";
 import { Board } from "./Board";
 import { Piece } from "./Piece";
 
@@ -484,6 +485,7 @@ export function App() {
         </Link>
         {user && (
           <nav>
+            <Link to="/library">Library</Link>
             <Link to="/settings">Settings</Link>
             <button className="plain" onClick={() => logout.mutate(user)}>
               Sign out
@@ -506,6 +508,8 @@ export function App() {
         <Routes key={user.csrf}>
           <Route path="/" element={<Workspace user={user} />} />
           <Route path="/games/:id" element={<Workspace user={user} />} />
+          <Route path="/library" element={<Library user={user} />} />
+          <Route path="/review/:id" element={<Review user={user} />} />
           <Route path="/settings" element={<Settings user={user} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

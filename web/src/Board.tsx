@@ -27,8 +27,11 @@ export function Board({
   flipped,
   busy,
   move,
+  readOnly = false,
 }: {
-  game: BoardState;
+  game: Pick<BoardState, "revision" | "fen" | "legal" | "history"> &
+    Partial<Pick<BoardState, "result">>;
+  readOnly?: boolean;
   flipped: boolean;
   busy: boolean;
   move: (uci: string) => void;
@@ -51,7 +54,7 @@ export function Board({
   const last = game.history.at(-1)?.uci;
   const destinations = game.legal.filter((m) => from && m.startsWith(from));
   function choose(sq: string, source = from) {
-    if (busy || game.result !== "*") return;
+    if (readOnly || busy || game.result !== "*") return;
     announce("");
     if (source === sq) {
       select("");
@@ -102,7 +105,11 @@ export function Board({
         className="board"
         ref={grid}
         role="group"
-        aria-label="Chessboard. Arrow keys move focus. Enter selects a square."
+        aria-label={
+          readOnly
+            ? "Review board. Use arrow keys to inspect squares."
+            : "Chessboard. Arrow keys move focus. Enter selects a square."
+        }
       >
         {order.map((sq, i) => {
           const piece = layout[squares.indexOf(sq)]?.trim();
@@ -164,8 +171,10 @@ export function Board({
         })}
       </div>
       <div role="status" className="note">
-        {note ||
-          "Select two squares or drag a piece. Use arrow keys and Enter to play."}
+        {readOnly
+          ? "Use the timeline to review a position."
+          : note ||
+            "Select two squares or drag a piece. Use arrow keys and Enter to play."}
       </div>
       <dialog
         ref={dialog}

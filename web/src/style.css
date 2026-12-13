@@ -519,3 +519,105 @@ dialog button {
     flex: 1;
   }
 }
+.imports {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+.imports > *,
+.review {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.library,
+.review {
+  padding: 1.25rem;
+}
+.library h2,
+.review > * {
+  margin-bottom: 1rem;
+}
+.entry {
+  display: grid;
+  gap: 0.2rem;
+  border-top: 1px solid var(--line);
+  padding: 0.8rem 0;
+  text-decoration: none;
+}
+.entry:hover strong,
+.entry:focus strong,
+[aria-current="step"] {
+  text-decoration: underline;
+}
+.entry span,
+.review small {
+  font-size: 0.875rem;
+  color: #545954;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.65rem;
+  resize: vertical;
+  font: 0.9rem/1.5 monospace;
+  border-radius: 0.5rem;
+}
+.pv {
+  font-family: monospace;
+  font-size: 0.95rem;
+  background: #efeee8;
+  border-radius: 0.35rem;
+  padding: 0.6rem;
+  margin: 0.5rem 0;
+}
+.review svg {
+  display: block;
+  width: 100%;
+  background: #faf9f4;
+}
+.timeline {
+  max-height: 18rem;
+  overflow: auto;
+}
+.timeline table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.timeline button {
+  text-align: left;
+}
+.timeline [aria-current] {
+  background: #f9e4b7;
+}
+@media (max-width: 760px) {
+  .imports {
+    grid-template-columns: 1fr;
+  }
+  .imports > div {
+    grid-row: 1;
+  }
+}
+@media (max-width: 415px) {
+  header {
+    height: auto;
+    min-height: 62px;
+    flex-wrap: wrap;
+    padding: 0.45rem 3%;
+  }
+  nav {
+    gap: 0.55rem;
+  }
+  nav button.plain {
+    padding: 0.35rem 0;
+  }
+}
+.timeline th {
+  white-space: nowrap;
+}
+.timeline td,
+.timeline th {
+  padding: 0.35rem;
+}

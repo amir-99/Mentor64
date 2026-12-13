@@ -187,3 +187,151 @@ it("rejects malformed boards and presents errors without internal details", () =
   for (const status of [400, 401, 403, 404, 409, 422, 429, 500])
     expect(message(new RequestError(status))).toBeTruthy();
 });
+
+it("imports a file and resumes from a progress snapshot after a gap", async () => {
+  const progress = {
+    id: "saved",
+    sequence: 1,
+    state: "queued",
+    done: 0,
+    revision: 2,
+    color: "b",
+  };
+  const line = {
+    depth: 10,
+    stable: true,
+    cp: 14,
+    pv: ["e2e4"],
+    bound: "exact",
+    nodes: 12000,
+  };
+  const first = {
+    id: "source/1",
+    ply: 1,
+    move: { uci: "e2e4", san: "e4" },
+    fen: start.fen,
+    critical: false,
+    profile: "screen",
+    loss: 0,
+    played: line,
+    candidate: line,
+    verified: false,
+    avoidsMate: false,
+    features: [],
+  };
+  const second = {
+    ...first,
+    id: "source/2",
+    ply: 2,
+    critical: true,
+    verified: true,
+    avoidsMate: true,
+    move: { uci: "e7e5", san: "e5" },
+    played: { ...line, pv: ["e7e5"], cp: undefined, mate: 1, stable: false },
+    features: [
+      {
+        id: "f",
+        confidence: "tentative",
+        kind: "fork",
+        squares: ["d4"],
+        pieces: ["N"],
+      },
+    ],
+  };
+  let complete = false,
+    reads = 0,
+    uploaded = false;
+  const closed = vi.fn();
+  let receive: (event: MessageEvent) => void = () => {};
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      set onmessage(f: (event: MessageEvent) => void) {
+        receive = f;
+      }
+      close = closed;
+    },
+  );
+  vi.stubGlobal("fetch", async (r: Request) => {
+    if (r.url.endsWith("/session")) return Response.json(user);
+    if (r.url.endsWith("/games")) return Response.json([]);
+    if (r.url.endsWith("/imports")) {
+      expect(await r.json()).toMatchObject({
+        pgn: "example",
+        learner: "example",
+        rights: true,
+      });
+      uploaded = true;
+      return Response.json([
+        { ordinal: 1, game: "saved", status: "accepted" },
+        { ordinal: 2, status: "unknown_player" },
+      ]);
+    }
+    if (r.url.endsWith("/library"))
+      return Response.json(
+        uploaded
+          ? [{ ...progress, white: "A", black: "B", result: "1-0" }]
+          : [],
+      );
+    reads++;
+    return Response.json(
+      complete
+        ? {
+            ...progress,
+            sequence: 3,
+            state: "complete",
+            done: 2,
+            moments: [first, second],
+          }
+        : { ...progress, moments: [] },
+    );
+  });
+  mount();
+  await click("Library");
+  await screen.findByText(/Import a game/);
+  const file = screen.getByLabelText("Open PGN file");
+  fireEvent.change(file, { target: { files: [{ size: 1048577 }] } });
+  await screen.findByRole("alert");
+  fireEvent.change(file, {
+    target: { files: [{ size: 10, text: async () => "example" }] },
+  });
+  await waitFor(() =>
+    expect(screen.getByLabelText("PGN text")).toHaveProperty(
+      "value",
+      "example",
+    ),
+  );
+  fireEvent.click(screen.getByRole("checkbox"));
+  await click("Import PGN");
+  await screen.findByText(/unknown player/);
+  await screen.findByText("A vs B");
+  await click("accepted");
+  await screen.findByText(/Analysis queued/);
+  const emit = (sequence: number, id = "saved") =>
+    receive(
+      new MessageEvent("message", {
+        data: JSON.stringify({
+          version: 1,
+          type: "progress",
+          resource_id: id,
+          sequence,
+          payload: { ...progress, sequence },
+        }),
+      }),
+    );
+  emit(1);
+  emit(2, "other");
+  expect(reads).toEqual(1);
+  complete = true;
+  emit(3);
+  emit(3);
+  await screen.findByText("Verified alternative");
+  expect(reads).toEqual(2);
+  expect(closed).toHaveBeenCalled();
+  await click("Flip board");
+  await click("Previous");
+  await screen.findByText("Before 1. e4");
+  await click("Next");
+  await click("e4");
+  await screen.findByText("Move review");
+});

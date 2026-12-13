@@ -4,7 +4,10 @@ export default defineConfig({
   testDir: "tests",
   timeout: 45000,
   workers: 1,
-  use: { baseURL: "http://127.0.0.1:8080", trace: "retain-on-failure" },
+  use: {
+    baseURL: "http://127.0.0.1:" + (process.env.WEB_PORT ?? "8080"),
+    trace: "retain-on-failure",
+  },
   projects: ["chromium", "firefox"].flatMap((browser) =>
     [false, true].map((mobile) => ({
       name: browser + (mobile ? "-touch" : "-keyboard"),

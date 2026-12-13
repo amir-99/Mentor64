@@ -1,0 +1,445 @@
+import { useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { api, command, header, message, read, type Session } from "./api";
+import { Board } from "./Board";
+import type { components } from "./schema";
+
+const progress = z.object({
+  id: z.string(),
+  color: z.enum(["w", "b"]),
+  state: z.enum(["queued", "running", "complete", "failed", "cancelled"]),
+  revision: z.number().int().positive(),
+  done: z.number().int().nonnegative(),
+  sequence: z.number().int().positive(),
+});
+const list = z.array(
+  progress.extend({ white: z.string(), black: z.string(), result: z.string() }),
+);
+const receipt = z.array(
+  z.object({
+    ordinal: z.number(),
+    game: z.string().optional(),
+    status: z.string(),
+  }),
+);
+const line = z
+  .object({
+    cp: z.number().optional(),
+    mate: z.number().optional(),
+    bound: z.enum(["exact", "lower", "upper"]),
+    stable: z.boolean(),
+    pv: z.array(z.string()).min(1),
+    depth: z.number(),
+    nodes: z.number(),
+  })
+  .refine((l) => (l.cp === undefined) !== (l.mate === undefined));
+const event = z.object({
+  version: z.literal(1),
+  resource_id: z.string(),
+  sequence: z.number(),
+  type: z.literal("progress"),
+  payload: progress,
+});
+const report = progress.extend({
+  moments: z.array(
+    z.object({
+      id: z.string(),
+      ply: z.number(),
+      fen: z.string(),
+      critical: z.boolean(),
+      verified: z.boolean(),
+      avoidsMate: z.boolean(),
+      loss: z.number().optional(),
+      profile: z.string(),
+      move: z.object({ uci: z.string(), san: z.string() }),
+      candidate: line,
+      played: line,
+      features: z.array(
+        z.object({
+          id: z.string(),
+          kind: z.string(),
+          confidence: z.string(),
+          squares: z.array(z.string()),
+          pieces: z.array(z.string()),
+        }),
+      ),
+    }),
+  ),
+}) satisfies z.ZodType<components["schemas"]["Report"]>;
+type Line = z.infer<typeof line>;
+type Report = z.infer<typeof report>;
+const active = (state: string) => state === "queued" || state === "running";
+
+export function Library({ user }: { user: Session }) {
+  const client = useQueryClient();
+  const key = ["library", user.csrf];
+  const games = useQuery({
+    queryKey: key,
+    queryFn: async ({ signal }) =>
+      read(await api.GET("/api/v1/library", { signal }), list),
+    refetchInterval: (query) =>
+      query.state.data?.some((row) => active(row.state)) ? 3000 : false,
+  });
+  const [pgn, setPGN] = useState("");
+  const [fileError, setError] = useState("");
+  const upload = useMutation({
+    mutationFn: async (form: FormData) =>
+      read(
+        await api.POST("/api/v1/imports", {
+          params: { header: header(user) },
+          body: {
+            ...command(),
+            learner: String(form.get("learner")),
+            rights: form.has("rights"),
+            pgn,
+          },
+        }),
+        receipt,
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+  });
+  return (
+    <main>
+      <div className="row">
+        <h1>Game library</h1>
+        <Link to="/">Practice</Link>
+      </div>
+      <div className="imports">
+        <section className="panel library">
+          <h2>Completed games</h2>
+          {games.isPending ? (
+            <p>Loading games…</p>
+          ) : games.isError ? (
+            <button onClick={() => games.refetch()}>Retry loading games</button>
+          ) : games.data.length === 0 ? (
+            <p>Import a game to see its move-by-move analysis here.</p>
+          ) : (
+            games.data.map((g) => (
+              <Link className="entry" to={"/review/" + g.id} key={g.id}>
+                <strong>
+                  {g.white} vs {g.black}
+                </strong>
+                <span>
+                  {g.result} · {g.state} · {g.done}/{g.revision} plies
+                </span>
+              </Link>
+            ))
+          )}
+        </section>
+        <div>
+          <form
+            className="panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              upload.mutate(new FormData(e.currentTarget));
+            }}
+          >
+            <h2>Import games</h2>
+            <p>
+              Use standard games with a recorded result. Chess.com exports are
+              disabled.
+            </p>
+            <label>
+              Your name in the PGN
+              <input
+                name="learner"
+                required
+                maxLength={128}
+                defaultValue={user.username}
+              />
+            </label>
+            <label>
+              Open PGN file
+              <input
+                type="file"
+                accept=".pgn,.txt"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setError("");
+                  setPGN("");
+                  if (file.size > 1048576) {
+                    setError("Select a file up to 1 MiB.");
+                    return;
+                  }
+                  try {
+                    setPGN(await file.text());
+                  } catch {
+                    setError("Unable to read the file.");
+                  }
+                }}
+              />
+            </label>
+            {fileError && <p role="alert">{fileError}</p>}
+            <label>
+              PGN text
+              <textarea
+                rows={6}
+                required
+                value={pgn}
+                onChange={(e) => {
+                  setPGN(e.target.value);
+                  setError("");
+                }}
+                placeholder="Paste up to 50 games here"
+              />
+            </label>
+            <label>
+              <input type="checkbox" name="rights" required /> I have permission
+              to process these completed games.
+            </label>
+            <button className="primary" disabled={upload.isPending}>
+              Import PGN
+            </button>
+            {upload.error && <p role="alert">{message(upload.error)}</p>}
+            {upload.data && (
+              <div role="status">
+                {upload.data.map((r) => (
+                  <p key={r.ordinal}>
+                    Game {r.ordinal} ·{" "}
+                    {r.game ? (
+                      <Link to={"/review/" + r.game}>{r.status}</Link>
+                    ) : (
+                      r.status.replace("_", " ")
+                    )}
+                  </p>
+                ))}
+              </div>
+            )}
+          </form>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function score(l: Line) {
+  const sign = l.bound === "exact" ? "" : l.bound === "lower" ? "≥ " : "≤ ";
+  return (
+    sign +
+    (l.mate === undefined
+      ? l.cp + " cp"
+      : (l.mate > 0 ? "White" : "Black") + " mates in " + Math.abs(l.mate)) +
+    (l.stable ? "" : " · uncertain")
+  );
+}
+function Variation({ name, value }: { name: string; value: Line }) {
+  return (
+    <section>
+      <h3>{name}</h3>
+      <p>{score(value)}</p>
+      <p className="pv">{value.pv.join(" ")}</p>
+      <small>
+        Depth {value.depth} · {value.nodes.toLocaleString()} nodes
+      </small>
+    </section>
+  );
+}
+function Timeline({ data }: { data: Report }) {
+  const [params, setParams] = useSearchParams();
+  const moments = data.moments;
+  const selected =
+    moments[Number(params.get("ply")) - 1] ??
+    moments.find((m) => m.critical) ??
+    moments[0];
+  const [flip, setFlip] = useState(data.color === "b");
+  const select = (ply: number) => setParams({ ply: String(ply) });
+  if (!selected) return null;
+  const index = selected.ply - 1;
+  const points = moments.flatMap((m, i) =>
+    m.played.cp === undefined
+      ? []
+      : [
+          {
+            x: 5 + (390 * i) / Math.max(1, moments.length - 1),
+            y: 50 - Math.max(-45, Math.min(45, m.played.cp / 10)),
+            ply: m.ply,
+          },
+        ],
+  );
+  return (
+    <div className="practice">
+      <section>
+        <div className="row">
+          <h2 aria-live="polite">
+            Before {Math.floor(index / 2) + 1}
+            {index % 2 === 0 ? "." : "..."} {selected.move.san}
+          </h2>
+          <button onClick={() => setFlip(!flip)}>Flip board</button>
+        </div>
+        <Board
+          game={{
+            revision: index,
+            fen: selected.fen,
+            legal: [],
+            history: moments.slice(0, index).map((m) => m.move),
+          }}
+          flipped={flip}
+          busy
+          move={() => {}}
+          readOnly
+        />
+        <div className="row">
+          <button disabled={index === 0} onClick={() => select(index)}>
+            Previous
+          </button>
+          <span>
+            Ply {selected.ply} of {data.revision}
+          </span>
+          <button
+            disabled={index + 1 === moments.length}
+            onClick={() => select(index + 2)}
+          >
+            Next
+          </button>
+        </div>
+      </section>
+      <section className="panel review">
+        <h2>{selected.critical ? "Critical position" : "Move review"}</h2>
+        <p>
+          Scores favor White when positive. Values are in centipawns (cp) or
+          moves to mate.
+        </p>
+        <Variation name="Played line" value={selected.played} />
+        <Variation
+          name={selected.verified ? "Verified alternative" : "Engine candidate"}
+          value={selected.candidate}
+        />
+        {selected.avoidsMate && (
+          <p>This alternative prevents checkmate on the next move.</p>
+        )}
+        {selected.loss !== undefined && (
+          <p>Estimated loss · {selected.loss} cp</p>
+        )}
+        {selected.features.map((f) => (
+          <p key={f.id}>
+            {f.kind} ({f.confidence}) ·{" "}
+            {f.squares.map((sq, i) => f.pieces[i] + " " + sq).join(", ")}
+          </p>
+        ))}
+        <details>
+          <summary>Evidence</summary>
+          <small>
+            Stockfish 19 · {selected.profile} · {selected.id}
+          </small>
+        </details>
+        <h3>Played evaluations</h3>
+        <svg
+          role="img"
+          aria-label="Centipawns by ply, capped at ±450. Mate scores appear in the table."
+          viewBox="0 0 400 100"
+        >
+          <path d="M0 50H400" stroke="#958e80" />
+          {points.map((p) => (
+            <line
+              key={p.ply}
+              x1={p.x}
+              x2={p.x}
+              y1={50}
+              y2={p.y}
+              stroke={selected.ply === p.ply ? "#aa4700" : "#225747"}
+              strokeWidth={Math.min(18, 360 / moments.length)}
+            />
+          ))}
+        </svg>
+        <div className="timeline">
+          <table>
+            <caption>Move timeline</caption>
+            <thead>
+              <tr>
+                <th>Ply</th>
+                <th>Move</th>
+                <th>Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              {moments.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.ply}</td>
+                  <td>
+                    <button
+                      className="plain"
+                      aria-current={m === selected ? "step" : undefined}
+                      onClick={() => select(m.ply)}
+                    >
+                      {m.move.san}
+                      {m.critical ? " · Critical" : ""}
+                    </button>
+                  </td>
+                  <td>{score(m.played)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function Review({ user }: { user: Session }) {
+  const id = useParams().id ?? "";
+  const query = useQuery({
+    queryKey: ["review", user.csrf, id],
+    queryFn: async ({ signal }) =>
+      read(
+        await api.GET("/api/v1/games/{id}/analysis", {
+          params: { path: { id } },
+          signal,
+        }),
+        report,
+      ),
+  });
+  const { data, refetch } = query;
+  useEffect(() => {
+    if (!data || !active(data.state)) return;
+    const stream = new EventSource(
+      "/api/v1/jobs/" + encodeURIComponent(id) + "/events",
+    );
+    let last = data.sequence;
+    stream.onmessage = (e) => {
+      try {
+        const next = event.parse(JSON.parse(e.data));
+        if (
+          next.resource_id !== id ||
+          next.payload.id !== id ||
+          next.sequence !== next.payload.sequence ||
+          next.sequence <= last
+        )
+          return;
+        last = next.sequence;
+        void refetch({ cancelRefetch: false });
+      } catch {
+        void refetch();
+      }
+    };
+    stream.onerror = () => {
+      void refetch({ cancelRefetch: false });
+    };
+    return () => stream.close();
+  }, [id, data, refetch]);
+  return (
+    <main>
+      <div className="row">
+        <Link to="/library">← Game library</Link>
+        {data && (
+          <p role="status">
+            Analysis {data.state} · {data.done}/{data.revision}
+          </p>
+        )}
+      </div>
+      {query.isError ? (
+        <div role="alert">
+          {message(query.error)}{" "}
+          <button onClick={() => refetch()}>Retry</button>
+        </div>
+      ) : data ? (
+        <Timeline key={id} data={data} />
+      ) : (
+        <p>Loading analysis…</p>
+      )}
+    </main>
+  );
+}

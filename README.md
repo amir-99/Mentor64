@@ -11,8 +11,9 @@ Mentor64 is a self-hosted chessboard for practicing both sides of a game. Try an
 - **Practice at your own pace.** Start from the standard position, flip the board, and follow the game in algebraic notation.
 - **Play with a mouse, touch, or keyboard.** Drag a piece or select two squares. With the keyboard, press Tab to enter the board, use the arrow keys to move focus, and press Enter to select each square. Escape clears a selection.
 - **Resume a game.** Sign back in to open your latest board, or choose from your 50 most recent games. Each account has its own games and training preferences.
+- **Review completed games.** Open **Library** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
 
-Mentor64 is in early development. The current version runs without an engine or API keys. Computer opponents, game imports, Stockfish analysis, and AI coaching are [planned](#roadmap).
+Saved practice works during engine outages. No hosted API keys are needed. Computer opponents and AI coaching are [planned](#roadmap).
 
 ## Run locally
 
@@ -55,6 +56,21 @@ Play again and try **g2 → g3** on White’s second turn. The pawn now blocks t
 
 </details>
 
+### Review the example
+
+Open **Library**, enter `Learner` as your name in the PGN, and paste the following synthetic game. Confirm processing permission, choose **Import PGN** and open the accepted game. Select **g4 · Critical** to see the position before White's second move. The played line ends in mate. Go checks every legal reply to the alternative before reporting that it avoids immediate mate.
+
+```pgn
+[Event "Training fixture"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "0-1"]
+
+1. f3 e5 2. g4 Qh4# 0-1
+```
+
+Only import completed standard games you have permission to process. Each batch accepts up to 50 games and 1 MiB. Chess.com imports and sync remain disabled. The [analysis guide](docs/quality/analysis.md) covers supported formats, deduplication and scoring limits.
+
 ### Stop and resume
 
 Run `docker compose stop` to pause the services and `docker compose up -d` to restart them. PostgreSQL keeps accounts and games in a named volume. Keep the matching database password file. **Running `docker compose down -v` deletes the saved data.**
@@ -78,6 +94,6 @@ The [test guide and results](docs/quality/foundation.md) cover PostgreSQL integr
 
 ## Roadmap
 
-The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The next milestone is [analysis of completed games](docs/implementation/02-analysis.md). Later phases build on that evidence with [guided reviews](docs/implementation/03-instructor.md), [personalized exercises](docs/implementation/04-academy.md), and [practice matches and assessments](docs/implementation/05-arena.md).
+The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). Later phases build on that evidence with [guided reviews](docs/implementation/03-instructor.md), [personalized exercises](docs/implementation/04-academy.md), and [practice matches and assessments](docs/implementation/05-arena.md).
 
 The [product specification](docs/PRODUCT_DESCRIPTION.md) describes the full vision. The [implementation map](docs/README.md) connects each feature to the delivery plan, including [release checks](docs/implementation/06-release.md) and [optional extensions](docs/implementation/07-expansion.md).
