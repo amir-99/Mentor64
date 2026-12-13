@@ -92,6 +92,16 @@ type LearnerSetting struct {
 	Revision   int32
 }
 
+type LearningEvent struct {
+	Owner      int64
+	SourceID   string
+	Concept    string
+	Control    string
+	Mode       string
+	Success    bool
+	OccurredAt pgtype.Timestamptz
+}
+
 type Position struct {
 	GameID   string
 	Revision int32

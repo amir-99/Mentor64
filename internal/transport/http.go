@@ -194,6 +194,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 	r.Group(func(r chi.Router) {
 		r.Use(private(accounts))
 		instruction(r, coach, accounts)
+		academy(r, pool)
 		reports(r, analysis.Service{Pool: pool}, accounts)
 		r.Get("/api/v1/session", func(w http.ResponseWriter, r *http.Request) {
 			s, err := accounts.Session(r.Context(), actor(r), token(r))

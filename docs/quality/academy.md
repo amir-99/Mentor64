@@ -7,3 +7,13 @@
 The [catalog](../../content/catalog.json) includes a threat example, opening recall for each side and a queen endgame. Each entry has an original Markdown source. [Validation](../../internal/knowledge/catalog.go) checks the full dependency graph and replays all examples, including drafts. The threat examples must prevent every mating reply. The queen example must deliver mate. Only published entries with a recorded reviewer and published prerequisites are returned.
 
 Run `go test -cover ./internal/knowledge`. The [suite](../../internal/knowledge/catalog_test.go) checks all four entries and rejects invalid examples, bad histories, missing rights, missing reviews, unsafe text, dangling or cyclic prerequisites, duplicate IDs and a refuted defense. Local coverage was 97.0%. The reviewer in the in-memory positive test exists only in a fixture. The real catalog has zero published entries. An independent chess reviewer must check each teaching objective, explanation, move and accepted alternative before publication.
+
+## 4.2 Baseline
+
+[Migration 8](../../db/migrations/00008_skills.sql) adds an owner-scoped event ledger with unique source IDs. Stop writers before rollback and retain the additive table. [The read model](../../db/queries/academy.sql) also draws from completed authorized analyses, using the learner's color and only verified missed defenses against immediate mate. Recency for imports uses ingestion time. A removed game drops out on replay. The estimate describes recorded learning opportunities. Imported errors alone cannot estimate overall game accuracy.
+
+[Policy skills-v1](../../internal/student/skill.go) groups by skill and time control. Each recent observation weighs eight, halved after 30 days and quartered with help. Percentages round down. Confidence stays low below three unassisted observations. High confidence requires five independent attempts. Mastery requires high confidence and at least 80% both independently and overall. Only the server may classify events. The optional queen diagnostic accepts every legal mate in one from the published position and never confers independent credit. Omission leaves the starter route available.
+
+[Replay fixtures](../../internal/student/skill_test.go) cover no observations, sparse and recurring misses, deletion, duplicate delivery, conflicting results, recency, assisted-only practice and five independent successes. [Integration fixtures](../../integration/academy_test.go) use a private in-memory catalog, reject illegal and repeated attempts, and check owner, session and mode restrictions. A draft diagnostic stays hidden.
+
+The full Go check passed with 84.44% total and 95.35% student coverage. OpenAPI lint, TypeScript generation and type checking passed.

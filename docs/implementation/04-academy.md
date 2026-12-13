@@ -22,3 +22,5 @@ Use [learning](../quality/learning.md), [hosted AI](../quality/ai.md), [data](..
 ## Implementation evidence
 
 See [4.1 catalog validation](../quality/academy.md#41-catalog). All initial material is draft pending chess review.
+
+See [4.2 skill replay and diagnostic checks](../quality/academy.md#42-baseline).

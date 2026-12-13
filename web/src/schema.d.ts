@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/profile/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Replay personal skill evidence */
+        get: operations["getSkills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/diagnostic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit an optional diagnostic move */
+        post: operations["diagnose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ready": {
         parameters: {
             query?: never;
@@ -414,6 +448,33 @@ export interface components {
             csrf: string;
             revision: number;
         };
+        Answer: components["schemas"]["Command"] & {
+            uci: string;
+        };
+        Diagnosis: {
+            success: boolean;
+        };
+        Skills: {
+            policy: string;
+            diagnostic?: components["schemas"]["Board"] & {
+                objective: string;
+            };
+            skills: {
+                concept: string;
+                control: string;
+                sources: string[];
+                /** Format: date-time */
+                last: string;
+                score: number;
+                samples: number;
+                assisted: number;
+                independent: number;
+                misses: number;
+                /** @enum {string} */
+                confidence: "low" | "medium" | "high";
+                mastery: boolean;
+            }[];
+        };
         Command: {
             commandId: string;
             revision: number;
@@ -475,6 +536,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Skills"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    diagnose: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diagnosis"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     readiness: {
         parameters: {
             query?: never;

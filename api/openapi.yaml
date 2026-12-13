@@ -7,6 +7,35 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/profile/skills:
+    get:
+      operationId: getSkills
+      summary: Replay personal skill evidence
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Skills'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/profile/diagnostic:
+    post:
+      operationId: diagnose
+      summary: Submit an optional diagnostic move
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Answer'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Diagnosis'}
+        default: {$ref: '#/components/responses/Error'}
   /api/ready:
     get:
       operationId: readiness
@@ -473,6 +502,47 @@ components:
             username: {type: string}
             csrf: {type: string}
             revision: {type: integer}
+    Answer:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - type: object
+          required: [uci]
+          properties:
+            uci: {type: string}
+    Diagnosis:
+      type: object
+      required: [success]
+      properties:
+        success: {type: boolean}
+    Skills:
+      type: object
+      required: [policy, skills]
+      properties:
+        policy: {type: string}
+        diagnostic:
+          allOf:
+            - {$ref: '#/components/schemas/Board'}
+            - type: object
+              required: [objective]
+              properties:
+                objective: {type: string}
+        skills:
+          type: array
+          items:
+            type: object
+            required: [concept, control, sources, last, score, samples, assisted, independent, misses, confidence, mastery]
+            properties:
+              concept: {type: string}
+              control: {type: string}
+              sources: {type: array, items: {type: string}}
+              last: {type: string, format: date-time}
+              score: {type: integer, minimum: 0, maximum: 100}
+              samples: {type: integer}
+              assisted: {type: integer}
+              independent: {type: integer}
+              misses: {type: integer}
+              confidence: {type: string, enum: [low, medium, high]}
+              mastery: {type: boolean}
     Command:
       type: object
       required: [commandId, revision]
