@@ -23,3 +23,5 @@ Apply [contracts](../quality/contracts.md), [Go](../quality/go.md), [data](../qu
 ## Implementation evidence
 
 See [5.1 variation checks](../quality/arena.md#51-variations).
+
+See [5.2 match and opponent tests](../quality/arena.md#52-match-setup-and-opponent).

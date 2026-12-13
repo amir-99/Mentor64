@@ -1,6 +1,7 @@
 package transport
 
 import (
+	matches "chess-instructor/internal/arena"
 	"chess-instructor/internal/engine"
 	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/simulation"
@@ -26,5 +27,19 @@ func arena(r chi.Router, pool *pgxpool.Pool, catalog knowledge.Catalog) {
 	r.Get("/api/v1/simulations/{id}/analysis", func(w http.ResponseWriter, r *http.Request) {
 		d, err := s.Analyze(r.Context(), actor(r).ID, chi.URLParam(r, "id"))
 		respond(w, d, err)
+	})
+
+	m := matches.Service{Pool: pool}
+	r.Post("/api/v1/matches", func(w http.ResponseWriter, r *http.Request) {
+		var c matches.Start
+		if !decode(w, r, &c, "commandId", "revision", "color", "mode", "seconds", "difficulty", "confirm") {
+			return
+		}
+		v, err := m.Create(r.Context(), actor(r).ID, c)
+		respond(w, v, err)
+	})
+	r.Get("/api/v1/matches/{id}", func(w http.ResponseWriter, r *http.Request) {
+		v, err := m.Get(r.Context(), actor(r).ID, chi.URLParam(r, "id"), -1)
+		respond(w, v, err)
 	})
 }

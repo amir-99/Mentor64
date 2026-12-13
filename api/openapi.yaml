@@ -7,6 +7,37 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/matches:
+    post:
+      operationId: startMatch
+      summary: Confirm and start a timed match
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StartMatch'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Match'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/matches/{id}:
+    get:
+      operationId: readMatch
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      summary: Recover a match snapshot
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Match'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/simulations:
     post:
       operationId: createSimulation
@@ -815,6 +846,34 @@ components:
     Continuation:
       type: array
       items: {type: string}
+    MatchConfig:
+      type: object
+      required: [color, mode, difficulty, seconds]
+      properties:
+        branch: {type: string}
+        color: {type: string, enum: [w, b]}
+        mode: {type: string, enum: [guided]}
+        difficulty: {type: string, enum: [easy, medium, hard]}
+        seconds: {type: integer, enum: [60, 180, 300, 600]}
+    StartMatch:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - {$ref: '#/components/schemas/MatchConfig'}
+        - type: object
+          required: [confirm]
+          properties:
+            confirm: {type: boolean}
+    Match:
+      allOf:
+        - {$ref: '#/components/schemas/MatchConfig'}
+        - type: object
+          required: [board, whiteMs, blackMs, stamp, suspended]
+          properties:
+            board: {$ref: '#/components/schemas/Board'}
+            whiteMs: {type: integer}
+            blackMs: {type: integer}
+            stamp: {type: integer}
+            suspended: {type: boolean}
     Command:
       type: object
       required: [commandId, revision]

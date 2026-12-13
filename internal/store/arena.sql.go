@@ -9,6 +9,17 @@ import (
 	"context"
 )
 
+const activeMatch = `-- name: ActiveMatch :one
+SELECT id FROM matches WHERE owner=$1 AND NOT finished
+`
+
+func (q *Queries) ActiveMatch(ctx context.Context, owner int64) (string, error) {
+	row := q.db.QueryRow(ctx, activeMatch, owner)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addVariation = `-- name: AddVariation :exec
 INSERT INTO variations(owner,id,parent,root,source_game,source_course,position)
 VALUES ($1,$2,nullif($5::text,''),$3,nullif($6::text,''),nullif($7::integer,0),$4)
@@ -70,6 +81,114 @@ func (q *Queries) Children(ctx context.Context, arg ChildrenParams) ([]ChildrenR
 		return nil, err
 	}
 	return items, nil
+}
+
+const endMatch = `-- name: EndMatch :exec
+UPDATE matches SET finished=true WHERE owner=$1 AND id=$2
+`
+
+type EndMatchParams struct {
+	Owner int64
+	ID    string
+}
+
+func (q *Queries) EndMatch(ctx context.Context, arg EndMatchParams) error {
+	_, err := q.db.Exec(ctx, endMatch, arg.Owner, arg.ID)
+	return err
+}
+
+const matchEvent = `-- name: MatchEvent :one
+SELECT e.snapshot,m.start_fen FROM match_events e
+JOIN matches m ON e.owner=m.owner AND e.match_id=m.id
+WHERE e.owner=$1 AND e.match_id=$2 AND (e.revision=$3 OR $3=-1)
+ORDER BY e.revision DESC LIMIT 1
+`
+
+type MatchEventParams struct {
+	Owner    int64
+	MatchID  string
+	Revision int32
+}
+
+type MatchEventRow struct {
+	Snapshot []byte
+	StartFen string
+}
+
+func (q *Queries) MatchEvent(ctx context.Context, arg MatchEventParams) (MatchEventRow, error) {
+	row := q.db.QueryRow(ctx, matchEvent, arg.Owner, arg.MatchID, arg.Revision)
+	var i MatchEventRow
+	err := row.Scan(&i.Snapshot, &i.StartFen)
+	return i, err
+}
+
+const recordMatch = `-- name: RecordMatch :exec
+INSERT INTO match_events(owner,match_id,revision,snapshot) VALUES ($1,$2,$3,$4)
+`
+
+type RecordMatchParams struct {
+	Owner    int64
+	MatchID  string
+	Revision int32
+	Snapshot []byte
+}
+
+func (q *Queries) RecordMatch(ctx context.Context, arg RecordMatchParams) error {
+	_, err := q.db.Exec(ctx, recordMatch,
+		arg.Owner,
+		arg.MatchID,
+		arg.Revision,
+		arg.Snapshot,
+	)
+	return err
+}
+
+const setIndependent = `-- name: SetIndependent :exec
+UPDATE users SET independent=$2 WHERE id=$1
+`
+
+type SetIndependentParams struct {
+	ID          int64
+	Independent bool
+}
+
+func (q *Queries) SetIndependent(ctx context.Context, arg SetIndependentParams) error {
+	_, err := q.db.Exec(ctx, setIndependent, arg.ID, arg.Independent)
+	return err
+}
+
+const startMatch = `-- name: StartMatch :execrows
+INSERT INTO matches(owner,id,branch,mode,color,seconds,difficulty,start_fen)
+VALUES ($1,$2,nullif($8::text,''),$3,$4,$5,$6,$7)
+ON CONFLICT DO NOTHING
+`
+
+type StartMatchParams struct {
+	Owner      int64
+	ID         string
+	Mode       string
+	Color      string
+	Seconds    int32
+	Difficulty string
+	StartFen   string
+	Source     string
+}
+
+func (q *Queries) StartMatch(ctx context.Context, arg StartMatchParams) (int64, error) {
+	result, err := q.db.Exec(ctx, startMatch,
+		arg.Owner,
+		arg.ID,
+		arg.Mode,
+		arg.Color,
+		arg.Seconds,
+		arg.Difficulty,
+		arg.StartFen,
+		arg.Source,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const variation = `-- name: Variation :one

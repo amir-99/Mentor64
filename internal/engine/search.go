@@ -24,7 +24,7 @@ var (
 	ErrBusy     = errors.New("engine capacity reached")
 )
 
-// QueenEnding is the only nonstandard start admitted for verification.
+// QueenEnding is the only nonstandard start admitted for verification and training.
 const QueenEnding = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1"
 
 type Request struct {
@@ -99,7 +99,7 @@ func prepare(req Request) (Result, error) {
 	default:
 		return Result{}, ErrInput
 	}
-	if req.Start != "" && (req.Start != QueenEnding || req.Profile != "verify") {
+	if req.Start != "" && (req.Start != QueenEnding || req.Profile != "verify" && req.Profile != "opponent") {
 		return Result{}, ErrInput
 	}
 	if len(req.History) > 512 || req.Elo != 0 && (req.Profile != "opponent" || req.Elo < 1320 || req.Elo > 3190) || req.Profile == "opponent" && req.Root != "" {

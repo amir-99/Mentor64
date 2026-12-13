@@ -3,11 +3,16 @@
 package integration
 
 import (
+	"chess-instructor/internal/arena"
+	"chess-instructor/internal/match"
+	"context"
 	"crypto/rand"
 	"errors"
+	"github.com/riverqueue/river"
 	"os"
 	"reflect"
 	"testing"
+	"time"
 
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/engine"
@@ -89,5 +94,79 @@ func branches(t *testing.T, p *pgxpool.Pool, owner int64, game string) {
 	c.Lesson = "king-safety"
 	if _, err = s.Create(ctx, owner, c); err != nil {
 		t.Fatal(err)
+	}
+
+	t.Run("match", func(t *testing.T) { matchChecks(t, p, owner, a.Board.ID, pool) })
+}
+
+type failedSearch struct{}
+
+func (failedSearch) Search(context.Context, engine.Request) (engine.Result, error) {
+	return engine.Result{}, context.DeadlineExceeded
+}
+func matchChecks(t *testing.T, p *pgxpool.Pool, owner int64, branch string, pool *engine.Pool) {
+	ctx := t.Context()
+	now := time.Now().UTC()
+	s := arena.Service{Pool: p, Search: pool, Now: func() time.Time { return now }}
+	for i, difficulty := range []string{"easy", "medium", "hard"} {
+		c := arena.Start{CommandMeta: store.CommandMeta{CommandID: rand.Text()}, Config: match.Config{Color: "b", Difficulty: difficulty, Seconds: 60, Mode: "guided"}}
+		if i == 0 {
+			c.Branch = branch
+			c.Color = "w"
+		}
+		if _, err := s.Create(ctx, owner, c); err == nil {
+			t.Fatal("unconfirmed")
+		}
+		c.Confirm = true
+		if i == 0 {
+			if _, err := s.Create(ctx, owner+1, c); err == nil {
+				t.Fatal("foreign branch")
+			}
+		}
+		v, err := s.Create(ctx, owner, c)
+		check(t, err)
+		retry, err := s.Create(ctx, owner, c)
+		check(t, err)
+		if !reflect.DeepEqual(retry, v) || v.Config != c.Config {
+			t.Fatal("changed config")
+		}
+		id := v.Board.ID
+		c.CommandID = rand.Text()
+		if _, err = s.Create(ctx, owner, c); !errors.Is(err, store.ErrConflict) {
+			t.Fatal(err)
+		}
+		if _, err = s.Get(ctx, owner+1, id, -1); err == nil {
+			t.Fatal("foreign match")
+		}
+		cmd := arena.Command{CommandMeta: store.CommandMeta{CommandID: rand.Text()}, Action: "resign"}
+		if _, err = s.Play(ctx, owner, id, cmd); !errors.Is(err, store.ErrConflict) {
+			t.Fatal(err)
+		}
+		w := arena.Worker{Service: s}
+		job := &river.Job[arena.Turn]{Args: arena.Turn{Owner: owner, Match: id, Version: 1}}
+		w.Service.Search = failedSearch{}
+		if err = w.Work(ctx, job); !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatal(err)
+		}
+		w.Service.Search = pool
+		now = now.Add(250 * time.Millisecond)
+		check(t, w.Work(ctx, job))
+		check(t, w.Work(ctx, job))
+		state, err := s.Get(ctx, owner, "current", -1)
+		check(t, err)
+		if state.Board.Revision != 1 || state.Board.Turn != c.Color || state.Black+state.White != 119750 {
+			t.Fatal(state)
+		}
+		cmd.Revision = 1
+		cmd.CommandID = rand.Text()
+		now = now.Add(time.Second)
+		done, err := s.Play(ctx, owner, id, cmd)
+		check(t, err)
+		dup, err := s.Play(ctx, owner, id, cmd)
+		check(t, err)
+		if done.Active() || !reflect.DeepEqual(done, dup) || done.Black+done.White != 118750 {
+			t.Fatal(done)
+		}
+		check(t, w.Work(ctx, job))
 	}
 }

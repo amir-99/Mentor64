@@ -136,6 +136,26 @@ type LessonEvent struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type Match struct {
+	Owner      int64
+	ID         string
+	Branch     pgtype.Text
+	Mode       string
+	Color      string
+	Seconds    int32
+	Difficulty string
+	StartFen   string
+	Finished   bool
+}
+
+type MatchEvent struct {
+	Owner     int64
+	MatchID   string
+	Revision  int32
+	Snapshot  []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type Position struct {
 	GameID   string
 	Revision int32
