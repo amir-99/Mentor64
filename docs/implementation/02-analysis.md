@@ -1,0 +1,19 @@
+# 2. Engine and analysis
+
+[Foundation](01-foundation.md) · [Gate rules](../quality/README.md) · [Next phase](03-instructor.md)
+
+**Entry.** Use the phase 1 game replay and worker tests. Cover M04, M07–M09 and extend M01, M23–M25. Prepare a manifest of 30 distinct, authorized standard games, three repeats and separate malformed, unfinished and variant samples. Mark learner color, expected outcomes and known critical positions. Include a game without clock data.
+
+| Step | Implementation | Passing gate |
+| --- | --- | --- |
+| 2.1 Supervise Stockfish | Package the verified Stockfish 19 build with `cmd/engine`. Implement private bounded analysis and opponent operations, readiness, UCI adapter, pool and cancellation. Connect API and worker. | Pass the [engine matrix](../quality/engine.md) against transcripts and the binary. Kill a search process. Its request fails explicitly and the replacement answers a legal search. Pool size never exceeds the limit. |
+| 2.2 Ingest completed games | Add upload and paste to `POST /api/v1/imports`. Limit bytes and game count, record processing rights and original PGN, replay main lines and deduplicate by owner, source and normalized content. Persist per-record status and enqueue valid games. | Manifest produces 30 games, three duplicates and one rejection for each invalid category. Reimport adds zero games or duplicate work. Unauthorized input causes zero analysis jobs. Missing clocks remain unknown. |
+| 2.3 Generate evidence | Screen decisions cheaply. Deepen critical roots, constrain the played move when absent from candidate lines and compare the same perspective and budget. Store profile, history, bounds and stability with each run. | Replay every returned line. Matched roots and perspectives agree for both colors. Mate and uncertain scores never become fabricated centipawn losses. Interrupt and resume midway with no duplicate final reports. |
+| 2.4 Explain the board | Implement pure detectors for checks, hanging pieces, forks and pins. Store squares, pieces, confidence and evidence IDs. Link verified alternatives to critical moments. | Each enabled detector passes positive, counterplay and near-miss [fixtures](../quality/learning.md). Incomplete evidence leaves a tentative or absent label. Every displayed conclusion resolves to its source. |
+| 2.5 Publish reports | Expose job progress by SSE and `GET /api/v1/games/{id}/analysis`. Build the library, evaluation chart, move timeline and critical-position navigation. | Reconnect during analysis. Progress converges to the persisted status. Every critical link opens the expected ply. Unauthorized history and stream requests return zero records. Game reads meet the [reference target](../quality/README.md). |
+
+## Exit demonstration
+
+Run the manifest twice through Nginx with the external connector disabled. Open a known mistake and compare played and candidate lines. Attach import counts, replay results, engine identity, evidence graph and timings. The instructor receives an authorized position ID, revision, exact history and evidence IDs. It never needs a raw UCI channel.
+
+Also apply [data](../quality/data.md), [contracts](../quality/contracts.md) and [browser](../quality/web.md) standards. Keep external account sync disabled until [source qualification](07-expansion.md).
