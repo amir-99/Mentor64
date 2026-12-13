@@ -8,6 +8,7 @@ import (
 
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/chess"
+	"chess-instructor/internal/engine"
 	"chess-instructor/internal/jobs"
 	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5"
@@ -25,6 +26,8 @@ type Result struct {
 	Status  string `json:"status"`
 	Game    string `json:"game,omitempty"`
 }
+
+var ErrQuota = errors.New("analysis quota reached")
 
 func Import(ctx context.Context, pool *pgxpool.Pool, owner int64, c Command) ([]Result, error) {
 	if !c.Rights {
@@ -54,6 +57,13 @@ func Import(ctx context.Context, pool *pgxpool.Pool, owner int64, c Command) ([]
 					id = rand.Text()
 					if err = r.persist(ctx, tx, q, owner, id); err != nil {
 						return "", 0, err
+					}
+					n, err := q.QueueRun(ctx, store.QueueRunParams{GameID: id, Owner: owner, Revision: int32(len(r.game.History)), Profile: engine.Version})
+					if err != nil {
+						return "", 0, err
+					}
+					if n != 1 {
+						return "", 0, ErrQuota
 					}
 					if _, err = producer.InsertTx(ctx, tx, jobs.Analyze{Game: id, Owner: owner, Version: 1}, nil); err != nil {
 						return "", 0, err

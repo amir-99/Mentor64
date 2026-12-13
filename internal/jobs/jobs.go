@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"chess-instructor/internal/analysis"
 	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,11 +32,16 @@ func (w *probeWorker) Work(ctx context.Context, j *river.Job[Probe]) error {
 	}
 	return w.queries.AuditJob(ctx, store.AuditJobParams{Owner: j.Args.Owner, JobID: j.ID})
 }
-func Client(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
+func Client(pool *pgxpool.Pool, search analysis.Searcher) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &probeWorker{queries: store.New(pool)})
+	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}}
+	if search != nil {
+		river.AddWorker(workers, &analysisWorker{service: analysis.Service{Pool: pool, Engine: search}})
+		queues["analysis"] = river.QueueConfig{MaxWorkers: 1}
+	}
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{
-		Workers: workers, Queues: map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}},
+		Workers: workers, Queues: queues,
 		JobTimeout: 10 * time.Second,
 	})
 }
@@ -59,4 +65,26 @@ func Producer(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
 
 func (a Analyze) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{Queue: "analysis", MaxAttempts: 5}
+}
+
+type analysisWorker struct {
+	river.WorkerDefaults[Analyze]
+	service analysis.Service
+}
+
+func (w *analysisWorker) Timeout(*river.Job[Analyze]) time.Duration { return 15 * time.Minute }
+func (w *analysisWorker) Work(ctx context.Context, j *river.Job[Analyze]) error {
+	if j.Args.Version != 1 {
+		return river.JobCancel(errors.New("unsupported analysis version"))
+	}
+	err := w.service.Run(ctx, j.Args.Owner, j.Args.Game)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return river.JobCancel(err)
+	}
+	if err != nil && j.Attempt >= j.MaxAttempts {
+		if failed := store.New(w.service.Pool).FailRun(ctx, store.FailRunParams{Owner: j.Args.Owner, GameID: j.Args.Game}); failed != nil {
+			return failed
+		}
+	}
+	return err
 }

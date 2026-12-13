@@ -1,5 +1,5 @@
 # The same block can appear in several package test binaries. Count it once.
-NR == 1 || /internal\/store\/(accounts.sql|imports.sql|practice.sql|db|models)\.go:/ { next }
+NR == 1 || /internal\/store\/(accounts.sql|imports.sql|analysis.sql|practice.sql|db|models)\.go:/ { next }
 {
   packageName = $1
   sub(/\/[^/]*$/, "", packageName)

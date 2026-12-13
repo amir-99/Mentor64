@@ -17,7 +17,7 @@ func main() {
 		if err := gateway.Ready(ctx); err != nil {
 			slog.Warn("engine unavailable at startup")
 		}
-		c, err := jobs.Client(p)
+		c, err := jobs.Client(p, gateway)
 		if err != nil {
 			return err
 		}

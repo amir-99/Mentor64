@@ -83,6 +83,7 @@ func TestFoundation(t *testing.T) {
 			}
 		})
 		t.Run("worker", func(t *testing.T) { worker(t, pool, dsn) })
+		t.Run("analysis", func(t *testing.T) { analysisRecovery(t, pool) })
 		return nil
 	})
 }
@@ -245,14 +246,14 @@ func TestWorkerChild(t *testing.T) {
 	ctx := t.Context()
 	p, err := pgxpool.New(ctx, url)
 	check(t, err)
-	c, err := jobs.Client(p)
+	c, err := jobs.Client(p, nil)
 	check(t, err)
 	check(t, c.Start(ctx))
 	<-ctx.Done()
 }
 func worker(t *testing.T, p *pgxpool.Pool, url string) {
 	ctx := t.Context()
-	c, err := jobs.Client(p)
+	c, err := jobs.Client(p, nil)
 	check(t, err)
 	var owner int64
 	check(t, p.QueryRow(ctx, "SELECT id FROM users WHERE username='alice'").Scan(&owner))

@@ -288,3 +288,25 @@ func (p *process) search(ctx context.Context, out Result) (Result, error) {
 		}
 	}
 }
+
+// Validate checks the gateway response at the persistence boundary.
+func Validate(req Request, out Result) error {
+	want, err := prepare(req)
+	if err != nil || want.Terminal != "" || out.Terminal != "" || out.Limits != want.Limits || out.Perspective != want.Perspective || out.Build != want.Build || out.Version != want.Version || out.Network != want.Network ||
+		!slices.Equal(req.History, out.Request.History) || req.Root != out.Request.Root || req.Profile != out.Request.Profile || req.Elo != out.Request.Elo ||
+		len(out.Lines) == 0 || len(out.Lines) > want.Limits.MultiPV || out.Complete != (len(out.Lines) == want.Limits.MultiPV) {
+		return ErrProtocol
+	}
+	it := iterations{}
+	for i, l := range out.Lines {
+		if l.Depth <= 0 || l.Depth != out.Lines[0].Depth || l.Nodes <= 0 || len(l.PV) == 0 || (l.CP == nil) == (l.Mate == nil) || (l.Bound != "lower" && l.Bound != "upper" && l.Bound != "exact") {
+			return ErrProtocol
+		}
+		if i == 0 {
+			it[l.Depth] = map[int]Line{}
+		}
+		it[l.Depth][i+1] = l
+	}
+	_, err = it.finish(want, out.Best)
+	return err
+}

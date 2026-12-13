@@ -29,3 +29,7 @@ See [engine checks](../quality/engine.md#local-evidence-for-21). The API and wor
 ### 2.2
 
 [Import checks](../quality/analysis.md) cover the [JSON endpoint](../../api/openapi.yaml), normalized PGNs and transactional analysis queue. File upload and paste share the same PGN text field.
+
+### 2.3
+
+The [analysis worker](../../internal/analysis/analysis.go) resumes from the latest committed decision. See [checkpoint and scoring checks](../quality/analysis.md#23-evidence).

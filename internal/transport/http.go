@@ -45,6 +45,8 @@ func respond(w http.ResponseWriter, v any, err error) {
 	switch {
 	case err == nil:
 		send(w, 200, v)
+	case errors.Is(err, ingest.ErrQuota):
+		fail(w, 429, "rate_limited")
 	case errors.Is(err, account.ErrUnauthorized):
 		fail(w, 401, "unauthorized")
 	case errors.Is(err, account.ErrForbidden):

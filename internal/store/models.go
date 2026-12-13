@@ -8,6 +8,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AnalysisDecision struct {
+	GameID   string
+	Ply      int32
+	Evidence []byte
+}
+
+type AnalysisRun struct {
+	GameID   string
+	Owner    int64
+	Revision int32
+	Profile  string
+	Done     int32
+	Sequence int32
+	State    string
+}
+
 type AuditEvent struct {
 	ID        int64
 	Owner     pgtype.Int8
