@@ -2,7 +2,7 @@
 
 [Delivery plan](../../README.md) · [Evidence record](evidence.md) · [MVP acceptance](../implementation/06-release.md)
 
-These are proposed acceptance criteria. No implementation gate has run. The ordinary read target comes from product §14. The other numeric thresholds below and in the guides turn the product goals into initial test budgets. Review them against the first measured baseline. Change a threshold in a reviewed decision with before/after data before applying it to a new run.
+The [phase 1 evidence](foundation.md) reports the implemented checks and their measured results. Unmeasured thresholds remain proposed acceptance criteria. The ordinary read target comes from product §14. The other numeric thresholds below and in the guides turn the product goals into initial test budgets. Review them against the first measured baseline. Change a threshold in a reviewed decision with before/after data before applying it to a new run.
 
 ## Which checks apply
 

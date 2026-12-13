@@ -12,6 +12,10 @@
 | 1.4 Implement chess state | Wrap the candidate rules library in `internal/chess`. Store starting position, ordered moves, history and revision. Add legal move, outcome, draw claim and notation operations. | Pass the [rules suite](../quality/go.md). A replay matches every saved position and outcome. Two different commands at one revision produce one transition and one conflict. |
 | 1.5 Connect the board | Add authenticated practice creation, snapshot and move endpoints. Generate the client. Render orientation, accessible move list, promotion and revision recovery using keyboard, pointer and touch. | Complete a game by keyboard and on a narrow touch viewport. Reject an illegal move, restore after a stale move and reload after logout/login. FEN, legal moves and revision match the server in every case. |
 
+## Implementation and local checks
+
+See [foundation evidence](../quality/foundation.md) for reproduction, measurements, limitations and the recovery exercise. The [development stack](../../compose.yaml) targets Linux AMD64. [Account logic](../../internal/account/account.go) uses Argon2id and rotating 24-hour sessions. The [OpenAPI contract](../../api/openapi.yaml) supplies the TypeScript types used by the browser. Practice actions carry a command ID and expected revision. Go serializes writes per owner, records committed commands and rebuilds the board from its ordered history.
+
 ## Exit demonstration
 
 Play `1. f3 e5 2. g4 Qh4#` on a fresh deployment. Attempt another move. Restart the stack with its volume intact and reload the game as each learner. The owner sees four plies and a Black win, the other learner gets no game data. Attach the browser trace, database replay comparison, role matrix and CI reports. Phase 2 consumes this history and the job transaction boundary.
