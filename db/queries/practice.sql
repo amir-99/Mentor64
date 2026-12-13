@@ -2,13 +2,13 @@
 INSERT INTO games (id,owner,start_fen) VALUES ($1,$2,$3);
 
 -- name: RecentGames :many
-SELECT id,revision,result FROM games WHERE owner=$1 ORDER BY updated_at DESC,id LIMIT 50;
+SELECT id,revision,result FROM games WHERE games.owner=$1 AND NOT EXISTS (SELECT 1 FROM imported_games i WHERE i.game_id=games.id AND i.owner=games.owner) ORDER BY updated_at DESC,id LIMIT 50;
 
 -- name: GameForUpdate :one
 SELECT * FROM games WHERE id=$1 AND owner=$2 FOR UPDATE;
 
 -- name: History :many
-SELECT p.revision,p.fen,p.action,coalesce(m.uci,'')::text AS uci,coalesce(m.san,'')::text AS san
+SELECT g.result,g.revision AS final_revision,p.revision,p.fen,p.action,coalesce(m.uci,'')::text AS uci,coalesce(m.san,'')::text AS san
 FROM positions p JOIN games g ON g.id=p.game_id LEFT JOIN game_plies m ON m.game_id=p.game_id AND m.revision=p.revision
 WHERE p.game_id=$1 AND g.owner=$2 AND p.revision <= $3 ORDER BY p.revision;
 

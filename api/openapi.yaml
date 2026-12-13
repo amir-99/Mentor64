@@ -106,6 +106,40 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Empty'}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/imports:
+    post:
+      operationId: importGames
+      summary: Import an authorized PGN file or pasted text as UTF-8
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Command'}
+                - type: object
+                  required: [learner, pgn, rights]
+                  properties:
+                    learner: {type: string, minLength: 1, maxLength: 128}
+                    pgn: {type: string, description: Up to 50 records and 1 MiB}
+                    rights: {type: boolean}
+      responses:
+        '200':
+          description: Status of each submitted game in order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [ordinal, status]
+                  properties:
+                    ordinal: {type: integer, minimum: 1}
+                    game: {type: string}
+                    status: {type: string, enum: [accepted, duplicate, malformed, unfinished, variant, restricted, unknown_player]}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/games:
     get:
       operationId: recentGames

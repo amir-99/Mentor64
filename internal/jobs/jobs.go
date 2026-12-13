@@ -44,3 +44,19 @@ func Enqueue(ctx context.Context, c *river.Client[pgx.Tx], tx pgx.Tx, owner int6
 	_, err := c.InsertTx(ctx, tx, Probe{Owner: owner, Version: 1}, &river.InsertOpts{MaxAttempts: 5})
 	return err
 }
+
+type Analyze struct {
+	Owner   int64  `json:"owner"`
+	Game    string `json:"game"`
+	Version int    `json:"version"`
+}
+
+func (Analyze) Kind() string { return "analyze" }
+
+func Producer(pool *pgxpool.Pool) (*river.Client[pgx.Tx], error) {
+	return river.NewClient(riverpgxv5.New(pool), &river.Config{})
+}
+
+func (a Analyze) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{Queue: "analysis", MaxAttempts: 5}
+}

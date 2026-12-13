@@ -170,6 +170,7 @@ func requests(t *testing.T, p *pgxpool.Pool) {
 		t.Fatal("receipt mismatch")
 	}
 	call("POST", path+"/moves", cmd(4, "e1f2"), 409)
+	importID := imports(t, p, call)
 	owner := cookie
 	call("POST", "logout", "", 200)
 	cookie = owner
@@ -178,6 +179,7 @@ func requests(t *testing.T, p *pgxpool.Pool) {
 	if s := session(); s.Goal != "" || s.AISharing {
 		t.Fatal("foreign settings")
 	}
+	call("GET", "games/"+importID, "", 404)
 	call("PUT", "settings", strings.Replace(settings, "Review", "Other", 1), 200)
 	call("GET", path, "", 404)
 	call("POST", path+"/moves", cmd(4, "e1f2"), 404)
@@ -272,7 +274,7 @@ func worker(t *testing.T, p *pgxpool.Pool, url string) {
 		check(t, jobs.Enqueue(ctx, c, tx, owner))
 		if !commit {
 			check(t, tx.Rollback(ctx))
-			waitFor("SELECT count(*) FROM river_job", 0)
+			waitFor("SELECT count(*) FROM river_job WHERE kind='probe'", 0)
 		} else {
 			check(t, tx.Commit(ctx))
 		}

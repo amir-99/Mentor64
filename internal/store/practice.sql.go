@@ -121,7 +121,7 @@ func (q *Queries) GameForUpdate(ctx context.Context, arg GameForUpdateParams) (G
 }
 
 const history = `-- name: History :many
-SELECT p.revision,p.fen,p.action,coalesce(m.uci,'')::text AS uci,coalesce(m.san,'')::text AS san
+SELECT g.result,g.revision AS final_revision,p.revision,p.fen,p.action,coalesce(m.uci,'')::text AS uci,coalesce(m.san,'')::text AS san
 FROM positions p JOIN games g ON g.id=p.game_id LEFT JOIN game_plies m ON m.game_id=p.game_id AND m.revision=p.revision
 WHERE p.game_id=$1 AND g.owner=$2 AND p.revision <= $3 ORDER BY p.revision
 `
@@ -133,11 +133,13 @@ type HistoryParams struct {
 }
 
 type HistoryRow struct {
-	Revision int32
-	Fen      string
-	Action   string
-	Uci      string
-	San      string
+	Result        string
+	FinalRevision int32
+	Revision      int32
+	Fen           string
+	Action        string
+	Uci           string
+	San           string
 }
 
 func (q *Queries) History(ctx context.Context, arg HistoryParams) ([]HistoryRow, error) {
@@ -150,6 +152,8 @@ func (q *Queries) History(ctx context.Context, arg HistoryParams) ([]HistoryRow,
 	for rows.Next() {
 		var i HistoryRow
 		if err := rows.Scan(
+			&i.Result,
+			&i.FinalRevision,
 			&i.Revision,
 			&i.Fen,
 			&i.Action,
@@ -190,7 +194,7 @@ func (q *Queries) Recall(ctx context.Context, arg RecallParams) (RecallRow, erro
 }
 
 const recentGames = `-- name: RecentGames :many
-SELECT id,revision,result FROM games WHERE owner=$1 ORDER BY updated_at DESC,id LIMIT 50
+SELECT id,revision,result FROM games WHERE games.owner=$1 AND NOT EXISTS (SELECT 1 FROM imported_games i WHERE i.game_id=games.id AND i.owner=games.owner) ORDER BY updated_at DESC,id LIMIT 50
 `
 
 type RecentGamesRow struct {

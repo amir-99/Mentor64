@@ -46,6 +46,26 @@ type GamePly struct {
 	San      string
 }
 
+type ImportRecord struct {
+	Owner     int64
+	CommandID string
+	Ordinal   int32
+	Status    string
+	GameID    pgtype.Text
+}
+
+type ImportedGame struct {
+	GameID     string
+	Owner      int64
+	Source     string
+	Rights     bool
+	Digest     []byte
+	Color      string
+	Original   string
+	Metadata   []byte
+	ImportedAt pgtype.Timestamptz
+}
+
 type LearnerSetting struct {
 	Owner      int64
 	Goal       string

@@ -70,7 +70,12 @@ func replay(ctx context.Context, q *store.Queries, owner int64, id string, throu
 			return nil, 0, errReplay
 		}
 	}
-	return g, rows[len(rows)-1].Revision, nil
+	last := rows[len(rows)-1]
+	if last.Revision == last.FinalRevision && last.Result != "*" && g.Snapshot().Result == "*" {
+		// Imported PGNs can end by agreement or resignation off the board.
+		g.RecordResult(chess.Outcome(last.Result))
+	}
+	return g, last.Revision, nil
 }
 func (s Service) snapshot(ctx context.Context, owner int64, id string, through int32) (Board, error) {
 	g, rev, err := replay(ctx, store.New(s.Pool), owner, id, through)

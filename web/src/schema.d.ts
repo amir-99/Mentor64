@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import an authorized PGN file or pasted text as UTF-8 */
+        post: operations["importGames"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games": {
         parameters: {
             query?: never;
@@ -416,6 +433,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Empty"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    importGames: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Command"] & {
+                    learner: string;
+                    /** @description Up to 50 records and 1 MiB */
+                    pgn: string;
+                    rights: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Status of each submitted game in order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ordinal: number;
+                        game?: string;
+                        /** @enum {string} */
+                        status: "accepted" | "duplicate" | "malformed" | "unfinished" | "variant" | "restricted" | "unknown_player";
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

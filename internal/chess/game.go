@@ -245,8 +245,7 @@ func ReadPGN(text string) (*Game, error) {
 		if g.result != "*" || (end != "1-0" && end != "0-1" && end != "1/2-1/2") {
 			return nil, ErrIllegal
 		}
-		g.result = Outcome(end)
-		g.reason = "Recorded result"
+		g.RecordResult(Outcome(end))
 	}
 	return g, nil
 }
@@ -258,4 +257,12 @@ func (g *Game) PlaySAN(san string) error {
 		}
 	}
 	return ErrIllegal
+}
+
+// RecordResult restores the verified result of a completed external game.
+func (g *Game) RecordResult(result Outcome) {
+	if g.result == "*" && (result == "1-0" || result == "0-1" || result == "1/2-1/2") {
+		g.result = result
+		g.reason = "Recorded result"
+	}
 }

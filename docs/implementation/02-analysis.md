@@ -25,3 +25,7 @@ The [PGN corpus](../../integration/testdata/games.pgn) and [expected rows](../..
 ### 2.1
 
 See [engine checks](../quality/engine.md#local-evidence-for-21). The API and worker probe the private gateway on startup. A failed probe leaves saved practice available.
+
+### 2.2
+
+[Import checks](../quality/analysis.md) cover the [JSON endpoint](../../api/openapi.yaml), normalized PGNs and transactional analysis queue. File upload and paste share the same PGN text field.

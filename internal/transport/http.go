@@ -15,6 +15,7 @@ import (
 
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/chess"
+	"chess-instructor/internal/ingest"
 	"chess-instructor/internal/practice"
 	"chess-instructor/internal/store"
 	"github.com/go-chi/chi/v5"
@@ -63,12 +64,15 @@ func respond(w http.ResponseWriter, v any, err error) {
 	}
 }
 func decode(w http.ResponseWriter, r *http.Request, target any, required ...string) bool {
+	return decodeLimit(w, r, 8192, target, required...)
+}
+func decodeLimit(w http.ResponseWriter, r *http.Request, limit int64, target any, required ...string) bool {
 	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if kind != "application/json" {
 		fail(w, 415, "json_required")
 		return false
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 8192))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
 		respond(w, nil, err)
 		return false
@@ -124,6 +128,7 @@ func private(s account.Service) func(http.Handler) http.Handler {
 func New(pool *pgxpool.Pool) http.Handler {
 	accounts := account.Service{Pool: pool}
 	games := practice.Service{Pool: pool}
+	importSlots := make(chan struct{}, 2)
 	authRate := rate.NewLimiter(1, 20)
 	slots := make(chan struct{}, 2)
 	cross := http.NewCrossOriginProtection()
@@ -201,6 +206,23 @@ func New(pool *pgxpool.Pool) http.Handler {
 		})
 		r.Get("/api/v1/admin/status", func(w http.ResponseWriter, r *http.Request) {
 			respond(w, struct{}{}, accounts.AdminCheck(r.Context(), actor(r)))
+		})
+		r.Post("/api/v1/imports", func(w http.ResponseWriter, r *http.Request) {
+			select {
+			case importSlots <- struct{}{}:
+				defer func() { <-importSlots }()
+			default:
+				fail(w, 429, "rate_limited")
+				return
+			}
+			var c ingest.Command
+			if !decodeLimit(w, r, 2<<20, &c, "commandId", "revision", "learner", "pgn", "rights") {
+				return
+			}
+			ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+			defer cancel()
+			rows, err := ingest.Import(ctx, pool, actor(r).ID, c)
+			respond(w, rows, err)
 		})
 		r.Get("/api/v1/games", func(w http.ResponseWriter, r *http.Request) {
 			rows, err := store.New(pool).RecentGames(r.Context(), actor(r).ID)
