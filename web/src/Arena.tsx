@@ -1,0 +1,295 @@
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { z } from "zod";
+import { Board } from "./Board";
+import {
+  api,
+  board,
+  command,
+  header,
+  message,
+  read,
+  type Session,
+  type Action,
+} from "./api";
+import type { components } from "./schema";
+
+const config = z.object({
+  color: z.enum(["w", "b"]),
+  difficulty: z.enum(["easy", "medium", "hard"]),
+  seconds: z.union([
+    z.literal(60),
+    z.literal(180),
+    z.literal(300),
+    z.literal(600),
+  ]),
+  mode: z.literal("guided"),
+  branch: z.string().optional(),
+});
+const match = config.extend({
+  board,
+  stamp: z.number(),
+  whiteMs: z.number(),
+  blackMs: z.number(),
+  suspended: z.boolean(),
+}) satisfies z.ZodType<components["schemas"]["Match"]>;
+const frame = z.object({
+  state: match,
+  version: z.literal(1),
+  sequence: z.number().int(),
+  serverTime: z.number(),
+  rejected: z.boolean(),
+});
+export function Arena({ user }: { user: Session }) {
+  const nav = useNavigate();
+  const [params] = useSearchParams();
+  const branch = params.get("branch") ?? undefined;
+  const current = useQuery({
+    queryKey: ["active-match", user.csrf],
+    queryFn: async ({ signal }) => {
+      const result = await api.GET("/api/v1/matches/{id}", {
+        signal,
+        params: { path: { id: "current" } },
+      });
+      return result.response.status === 404 ? null : read(result, match);
+    },
+  });
+  const create = useMutation({
+    mutationFn: async (data: FormData) => {
+      const settings = config.parse({
+        branch,
+        color: data.get("color"),
+        difficulty: data.get("difficulty"),
+        seconds: Number(data.get("seconds")),
+        mode: "guided",
+      });
+      return read(
+        await api.POST("/api/v1/matches", {
+          params: { header: header(user) },
+          body: { ...command(), ...settings, confirm: true },
+        }),
+        match,
+      );
+    },
+    onSuccess: (v) => nav("/arena/" + v.board.id),
+  });
+  return (
+    <main>
+      <section className="panel review">
+        <h1>Training arena</h1>
+        {current.isPending ? (
+          <p>Checking active match…</p>
+        ) : current.error ? (
+          <p role="alert">{message(current.error)}</p>
+        ) : current.data ? (
+          <Link to={"/arena/" + current.data.board.id}>Resume match</Link>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              create.mutate(new FormData(e.currentTarget));
+            }}
+          >
+            <h2>
+              {branch
+                ? "Continue your variation"
+                : "Start from the initial position"}
+            </h2>
+            <label>
+              Your color
+              <select name="color">
+                <option value="w">White</option>
+                <option value="b">Black</option>
+              </select>
+            </label>
+            <label>
+              Opponent
+              <select name="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
+            <label>
+              Time per side
+              <select name="seconds" defaultValue="300">
+                {[60, 180, 300, 600].map((n) => (
+                  <option key={n} value={n}>
+                    {n / 60} min
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              Guided games count as assisted. Clocks continue during
+              disconnects. If the server cannot verify elapsed time after a
+              restart, it suspends play and excludes the result from scoring.
+            </p>
+            <button className="primary" disabled={create.isPending}>
+              Confirm and start match
+            </button>
+            {create.error && <p role="alert">{message(create.error)}</p>}
+          </form>
+        )}
+      </section>
+    </main>
+  );
+}
+function clock(ms: number) {
+  const n = Math.max(0, Math.ceil(ms / 1000));
+  return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+}
+export function Match({ user }: { user: Session }) {
+  const id = useParams().id ?? "";
+  return <Live key={id} id={id} user={user} />;
+}
+function Live({ id, user }: { id: string; user: Session }) {
+  const ws = useRef<WebSocket | null>(null);
+  const [snapshot, save] = useState<z.infer<typeof frame>>();
+  const [pending, setPending] = useState(false);
+  const [online, connect] = useState(false);
+  const [now, tick] = useState(0);
+  const [confirm, ask] = useState(false);
+  useEffect(() => {
+    let closed = false;
+    let retry: number | undefined;
+    let last = 0;
+    let finished = false;
+    let received = 0;
+    const open = () => {
+      const url = new URL(
+        "/api/v1/matches/" + encodeURIComponent(id) + "/ws",
+        location.origin,
+      );
+      url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(url, ["mentor.v1", "csrf." + user.csrf]);
+      ws.current = socket;
+      socket.onmessage = (event) => {
+        if (closed) return;
+        try {
+          const v = frame.parse(JSON.parse(event.data));
+          if (
+            v.state.board.id !== id ||
+            v.sequence !== v.state.board.revision + 1 ||
+            v.sequence < last
+          )
+            return;
+          last = v.sequence;
+          finished = v.state.suspended || v.state.board.result !== "*";
+          connect(true);
+          setPending(false);
+          ask(false);
+          received = v.serverTime - performance.now();
+          tick(v.serverTime);
+          save(v);
+        } catch {
+          socket.close();
+        }
+      };
+      socket.onclose = () => {
+        if (!closed && !finished) {
+          connect(false);
+          retry = window.setTimeout(open, 1500);
+        }
+      };
+    };
+    open();
+    const interval = window.setInterval(() => {
+      if (!finished && received) tick(received + performance.now());
+    }, 250);
+    return () => {
+      closed = true;
+      ws.current?.close();
+      clearTimeout(retry);
+      clearInterval(interval);
+    };
+  }, [id, user.csrf]);
+  if (!snapshot)
+    return (
+      <main>
+        <p role="status">Connecting to the arena…</p>
+        <Link to="/arena">Check active match</Link>
+      </main>
+    );
+  const v = snapshot.state;
+  const b = v.board;
+  const done = v.suspended || b.result !== "*";
+  const mine = b.turn === v.color;
+  const elapsed = done ? 0 : Math.max(0, now - v.stamp);
+  const play = (action: Action) => {
+    if (ws.current?.readyState !== WebSocket.OPEN || pending || !mine || done)
+      return;
+    ws.current.send(JSON.stringify({ ...command(b.revision), ...action }));
+    setPending(true);
+  };
+  return (
+    <main className="practice">
+      <section>
+        <div className="row">
+          <strong>
+            White · {clock(v.whiteMs - (b.turn === "w" ? elapsed : 0))}
+          </strong>
+          <strong>
+            Black · {clock(v.blackMs - (b.turn === "b" ? elapsed : 0))}
+          </strong>
+        </div>
+        <Board
+          game={b}
+          flipped={v.color === "b"}
+          busy={pending || !online || !mine || done}
+          move={(uci) => play({ action: "move", uci })}
+        />
+      </section>
+      <section className="panel review">
+        <small>Guided · Assisted · {v.difficulty}</small>
+        <h1 aria-live="polite">
+          {v.suspended
+            ? "Clock suspended"
+            : done
+              ? b.reason
+              : !online
+                ? "Reconnecting…"
+                : pending
+                  ? "Saving move…"
+                  : mine
+                    ? "Your turn"
+                    : "Opponent thinking…"}
+        </h1>
+        {snapshot.rejected && (
+          <p role="alert">Move declined. Check the current position.</p>
+        )}
+        <p>Moves played · {b.history.length}</p>
+        <p>{b.history.map((p) => p.san).join(" ")}</p>
+        {done ? (
+          <>
+            <p>Result · {b.result}</p>
+            <Link to="/arena">Return to arena</Link>
+          </>
+        ) : (
+          mine &&
+          online &&
+          !pending && (
+            <>
+              {b.canClaim && (
+                <button onClick={() => play({ action: "claim" })}>
+                  Claim draw
+                </button>
+              )}
+              {confirm ? (
+                <>
+                  <button onClick={() => play({ action: "resign" })}>
+                    Confirm resignation
+                  </button>
+                  <button onClick={() => ask(false)}>Keep playing</button>
+                </>
+              ) : (
+                <button onClick={() => ask(true)}>Resign match</button>
+              )}
+            </>
+          )
+        )}
+      </section>
+    </main>
+  );
+}

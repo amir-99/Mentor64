@@ -17,3 +17,13 @@ The eight browser journeys passed in 58.6 seconds with a hypothetical move, inte
 [Clock fixtures](../../internal/match/game_test.go) cover one millisecond before timeout, equality and one millisecond after, mate, invalid history and clock discontinuity. [Database tests](../../integration/arena_test.go) cover three native settings, playing both colors, an authorized branch, foreign access, failure, replay and delayed jobs. The fixed queen start is now allowed in opponent mode as well as verification.
 
 The full Go check passed at 83.06% overall and 97.62% in the match package. OpenAPI generation, lint and TypeScript checks passed.
+
+## 5.3 Committed play
+
+[Socket v1](../../api/events/match.v1.json) sends a full authoritative snapshot with sequence equal to board revision plus one. The client can reconnect after a missing event. A bounded command channel, 2 KiB frames, two-second sends, 15-second heartbeats and a session check at each refresh limit resource use. [The handler](../../internal/transport/socket.go) requires a session, CSRF proof, ownership and the exact configured `WEB_ORIGIN`. The development default is the loopback address and the selected port.
+
+The process uses a monotonic elapsed-time anchor with persisted millisecond stamps. Clocks run during disconnects. Recovery subtracts elapsed time once on the next committed transition. A backward jump or more than 24 hours of unverifiable time suspends scoring. Clocks require synchronized server hosts. A terminal result closes the socket.
+
+[Integration tests](../../integration/socket_test.go) cover hostile origins, invalid CSRF, a foreign match ID, competing submissions, repeated IDs, reconnect, opponent play, resignation and revoked access. Go checks passed with 83.03% overall coverage. The event schema compiled. TypeScript, lint, production build and eight component tests passed with 87.08% statement and 76.06% branch coverage.
+
+All eight browser journeys passed through Nginx including a branch match, legal engine reply, reload and terminal resignation.

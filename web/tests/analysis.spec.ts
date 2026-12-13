@@ -125,6 +125,22 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await access();
   await activate("Undo");
   await expect(page.getByRole("link", { name: "g2g3" })).toBeVisible();
+  await activate("Play this position");
+  await activate("Confirm and start match");
+  await expect(page.getByText("Your turn")).toBeVisible();
+  for (const name of ["g2", "g3"]) {
+    const square = page.locator('[data-square="' + name + '"]');
+    if (touch) await square.tap();
+    else await square.press("Enter");
+  }
+  await expect(page.getByText(/Moves played · [34]/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Moves played · 4")).toBeVisible();
+  await expect(page.getByText("Your turn")).toBeVisible();
+  await access();
+  await activate("Resign match");
+  await activate("Confirm resignation");
+  await expect(page.getByText("Result · 0-1")).toBeVisible();
   await page.goto("/");
   await activate("Academy");
   await expect(page.getByText(/awaiting chess review/)).toBeVisible();

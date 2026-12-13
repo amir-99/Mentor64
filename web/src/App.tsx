@@ -1,3 +1,4 @@
+import { Arena, Match } from "./Arena";
 import { Branch, Simulation } from "./Simulation";
 import { Academy } from "./Academy";
 import { useEffect, useRef, useState } from "react";
@@ -435,6 +436,7 @@ function Workspace({ user }: { user: Session }) {
       )}
       <div className="toolbar">
         <Link to="/academy">Academy</Link>
+        <Link to="/arena">Arena</Link>
         {recent.data.length > 0 && (
           <label>
             Recent games{" "}
@@ -521,6 +523,8 @@ export function App() {
           <Route path="/guided/:id" element={<Walkthrough user={user} />} />
           <Route path="/library" element={<Library user={user} />} />
           <Route path="/academy" element={<Academy user={user} />} />
+          <Route path="/arena" element={<Arena user={user} />} />
+          <Route path="/arena/:id" element={<Match user={user} />} />
           <Route path="/lab/:id" element={<Simulation user={user} />} />
           <Route path="/review/:id" element={<Review user={user} />} />
           <Route path="/settings" element={<Settings user={user} />} />

@@ -596,3 +596,72 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   await click("Open practice");
   await screen.findByText("Try again");
 });
+
+it("starts a timed match and renders authoritative socket revisions", async () => {
+  const state = {
+    color: "w",
+    mode: "guided",
+    difficulty: "easy",
+    seconds: 300,
+    board: start,
+    whiteMs: 300000,
+    blackMs: 300000,
+    suspended: false,
+    stamp: Date.now(),
+  };
+  vi.stubGlobal("fetch", async (r: Request) => {
+    const path = new URL(r.url).pathname;
+    if (path.endsWith("session")) return Response.json(user);
+    if (path.endsWith("games")) return Response.json([]);
+    if (path.endsWith("current")) return Response.json({}, { status: 404 });
+    return Response.json(state);
+  });
+  let sent = 0;
+  class MockSocket {
+    static OPEN = 1;
+    readyState = 1;
+    onmessage?: (event: { data: string }) => void;
+    constructor() {
+      queueMicrotask(() => this.frame(0));
+    }
+    frame(revision: number) {
+      const b = {
+        ...start,
+        revision,
+        ...(revision === 3 ? { result: "0-1", reason: "Resignation" } : {}),
+      };
+      this.onmessage?.({
+        data: JSON.stringify({
+          version: 1,
+          sequence: revision + 1,
+          serverTime: Date.now(),
+          state: { ...state, board: b },
+          rejected: false,
+        }),
+      });
+    }
+    send(raw: string) {
+      sent++;
+      const cmd = JSON.parse(raw);
+      expect(cmd.revision).toBe(sent === 1 ? 0 : 2);
+      queueMicrotask(() => {
+        this.frame(sent === 1 ? 2 : 3);
+        this.frame(0);
+      });
+    }
+    close() {}
+  }
+  vi.stubGlobal("WebSocket", MockSocket);
+  mount();
+  await click("Arena");
+  await click("Confirm and start match");
+  await screen.findByText("Your turn");
+  fireEvent.click(square("e2"));
+  fireEvent.click(square("e4"));
+  await click("Resign match");
+  await click("Keep playing");
+  await click("Resign match");
+  await click("Confirm resignation");
+  await screen.findByText("Result · 0-1");
+  expect(sent).toBe(2);
+});

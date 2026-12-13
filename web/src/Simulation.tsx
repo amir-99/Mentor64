@@ -92,6 +92,9 @@ export function Simulation({ user }: { user: Session }) {
         />
       </section>
       <section className="panel review">
+        {d.board.result === "*" && (
+          <Link to={"/arena?branch=" + id}>Play this position</Link>
+        )}
         <h2>
           {d.board.result !== "*"
             ? d.board.reason

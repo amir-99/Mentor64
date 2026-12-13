@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version","sequence","serverTime","state","rejected"],
+  "properties": {
+    "version": {"const":1},
+    "sequence": {"type":"integer","minimum":1},
+    "serverTime": {"type":"integer"},
+    "rejected": {"type":"boolean"},
+    "state": {
+      "type":"object",
+      "required":["board","color","mode","difficulty","seconds","whiteMs","blackMs","stamp","suspended"],
+      "properties":{
+        "board":{"type":"object","required":["id","revision","fen","turn","legal","history","result"]},
+        "whiteMs":{"type":"integer","minimum":0},
+        "blackMs":{"type":"integer","minimum":0},
+        "stamp":{"type":"integer"},
+        "suspended":{"type":"boolean"},
+        "color":{"enum":["w","b"]},
+        "mode":{"enum":["guided"]},
+        "difficulty":{"enum":["easy","medium","hard"]},
+        "seconds":{"enum":[60,180,300,600]}
+      }
+    }
+  }
+}

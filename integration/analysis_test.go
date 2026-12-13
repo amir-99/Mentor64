@@ -101,6 +101,7 @@ func analysisRecovery(t *testing.T, p *pgxpool.Pool) {
 			t.Run("instruction", func(t *testing.T) { instruction(t, p, owner, id) })
 			t.Run("academy", func(t *testing.T) { academyChecks(t, p, owner, d.ID) })
 			t.Run("branches", func(t *testing.T) { branches(t, p, owner, id) })
+			t.Run("sockets", func(t *testing.T) { sockets(t, p) })
 		}
 		if (ply == 3) != (*d.Deep.Played.Mate < 0) {
 			t.Fatal("mate sign")
