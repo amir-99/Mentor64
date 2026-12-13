@@ -509,6 +509,19 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
       done = true;
       return Response.json({ success: true });
     }
+    if (path.endsWith("reviews"))
+      return Response.json(
+        drill === 3
+          ? [
+              {
+                concept: "open-white",
+                ready: true,
+                at: "2026-03-01T10:00:00Z",
+                policy: "interval-v1",
+              },
+            ]
+          : [],
+      );
     if (path.includes("/exercises")) {
       if (r.method === "POST") drill++;
       return drill
@@ -578,5 +591,8 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   await screen.findByText("Practice step 2");
   move();
   await screen.findByText("Try again");
+  await screen.findByText("Due now");
   await click("Close practice");
+  await click("Open practice");
+  await screen.findByText("Try again");
 });

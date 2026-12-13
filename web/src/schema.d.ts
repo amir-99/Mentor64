@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the daily and upcoming review queue */
+        get: operations["reviewQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exercises": {
         parameters: {
             query?: never;
@@ -638,6 +655,13 @@ export interface components {
                 objective: string;
             };
         };
+        ReviewQueue: {
+            concept: string;
+            /** Format: date-time */
+            at: string;
+            ready: boolean;
+            policy: string;
+        }[];
         Command: {
             commandId: string;
             revision: number;
@@ -699,6 +723,27 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    reviewQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueue"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     submitExercise: {
         parameters: {
             query?: never;

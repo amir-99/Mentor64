@@ -30,3 +30,5 @@ See [4.3 course versions and budget checks](../quality/academy.md#43-planner).
 See [4.4 lesson state and board checks](../quality/academy.md#44-lesson-player).
 
 See [4.5 verified practice and retry checks](../quality/academy.md#45-practice).
+
+See [4.6 scheduler, proposal checks and synthetic course replay](../quality/academy.md#46-review-queue).

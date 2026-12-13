@@ -1,6 +1,7 @@
 package exercise
 
 import (
+	"chess-instructor/internal/revision"
 	"context"
 	"encoding/json"
 	"errors"
@@ -106,7 +107,7 @@ func (s Service) Submit(ctx context.Context, owner int64, c Command) (Display, e
 	if err != nil {
 		return Display{}, err
 	}
-	_, rev, err := store.Execute(ctx, s.Pool, owner, c.CommandMeta, "exercise", c, func(q *store.Queries) (string, int32, error) {
+	_, rev, err := store.ExecuteTx(ctx, s.Pool, owner, c.CommandMeta, "exercise", c, func(tx pgx.Tx, q *store.Queries) (string, int32, error) {
 		p, err := curriculum.Read(ctx, q, owner, 0)
 		if err != nil {
 			return "", 0, err
@@ -188,7 +189,11 @@ func (s Service) Submit(ctx context.Context, owner int64, c Command) (Display, e
 		if err != nil {
 			return "", 0, err
 		}
-		return "", d.Revision, q.SaveExercise(ctx, store.SaveExerciseParams{Owner: owner, Course: c.Course, Concept: c.Concept, Revision: d.Revision, Display: b, Action: c.Action, StartedAt: row.StartedAt})
+		err = q.SaveExercise(ctx, store.SaveExerciseParams{Owner: owner, Course: c.Course, Concept: c.Concept, Revision: d.Revision, Display: b, Action: c.Action, StartedAt: row.StartedAt})
+		if err == nil && c.Action == "answer" {
+			err = revision.Schedule(ctx, s.Pool, tx, revision.Reminder{Owner: owner, Concept: c.Concept, Course: c.Course, Attempt: d.Revision, Version: 1}, now, d.Success, d.Hints > 0)
+		}
+		return "", d.Revision, err
 	})
 	if err != nil {
 		return Display{}, err

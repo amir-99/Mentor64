@@ -4,6 +4,7 @@ package integration
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"chess-instructor/internal/analysis"
@@ -13,7 +14,7 @@ import (
 
 func toolMatrix(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 	ctx := t.Context()
-	tools := llm.Tools{Pool: p}
+	tools := llm.Tools{Pool: p, Catalog: fixtureCatalog(t)}
 	scope := llm.Scope{Owner: owner, Game: id, Revision: 2}
 	report, err := (analysis.Service{Pool: p}).Report(ctx, owner, id)
 	check(t, err)
@@ -22,7 +23,7 @@ func toolMatrix(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 		_, err := p.Exec(ctx, "UPDATE users SET independent=$1 WHERE id=$2", v, owner)
 		check(t, err)
 	}
-	if len(llm.Schemas()) != 9 {
+	if len(llm.Schemas()) != 14 {
 		t.Fatal("registry")
 	}
 	for name := range llm.Schemas() {
@@ -42,6 +43,18 @@ func toolMatrix(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 			result, err := tools.Execute(ctx, scope, name, input)
 			if err != llm.ErrDenied || result != nil {
 				t.Fatal(name, "allowed")
+			}
+		}
+		if name == "record_learning_observation" || name == "propose_exercise" || name == "propose_course_update" {
+			again, err := tools.Execute(ctx, scope, name, data)
+			check(t, err)
+			if !reflect.DeepEqual(again, result) {
+				t.Fatal("proposal changed")
+			}
+			var writes int
+			check(t, p.QueryRow(ctx, "SELECT count(*) FROM learning_events WHERE owner=$1", owner).Scan(&writes))
+			if writes != 0 {
+				t.Fatal("unauthorized proposal write")
 			}
 		}
 		setMode(true)

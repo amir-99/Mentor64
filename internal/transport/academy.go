@@ -1,7 +1,9 @@
 package transport
 
 import (
+	"chess-instructor/internal/revision"
 	"net/http"
+	"time"
 
 	"chess-instructor/content"
 	"chess-instructor/internal/curriculum"
@@ -74,5 +76,10 @@ func academy(r chi.Router, pool *pgxpool.Pool) {
 		}
 		v, err := drills.Submit(r.Context(), actor(r).ID, c)
 		respond(w, v, err)
+	})
+
+	r.Get("/api/v1/reviews", func(w http.ResponseWriter, r *http.Request) {
+		due, err := revision.Queue(r.Context(), pool, actor(r).ID, time.Now())
+		respond(w, due, err)
 	})
 }

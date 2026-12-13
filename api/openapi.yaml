@@ -7,6 +7,17 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/reviews:
+    get:
+      operationId: reviewQueue
+      summary: Read the daily and upcoming review queue
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReviewQueue'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/exercises:
     post:
       operationId: submitExercise
@@ -719,6 +730,17 @@ components:
               required: [objective]
               properties:
                 objective: {type: string}
+    ReviewQueue:
+      type: array
+      maxItems: 50
+      items:
+        type: object
+        required: [concept, at, ready, policy]
+        properties:
+          concept: {type: string}
+          at: {type: string, format: date-time}
+          ready: {type: boolean}
+          policy: {type: string}
     Command:
       type: object
       required: [commandId, revision]

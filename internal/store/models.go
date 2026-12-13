@@ -168,6 +168,17 @@ type ReviewMemory struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type ScheduledReview struct {
+	Owner       int64
+	Course      int32
+	Concept     string
+	Attempt     int32
+	Policy      string
+	Timezone    string
+	DueAt       pgtype.Timestamptz
+	ActivatedAt pgtype.Timestamptz
+}
+
 type Session struct {
 	Digest    []byte
 	Owner     int64

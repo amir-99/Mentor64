@@ -2,8 +2,12 @@ package llm
 
 import (
 	"bytes"
+	"chess-instructor/content"
+	"chess-instructor/internal/knowledge"
 	"context"
 	"encoding/json"
+	"errors"
+	"github.com/jackc/pgx/v5"
 	"io"
 	"slices"
 
@@ -36,9 +40,13 @@ type Display struct {
 	Positions []string     `json:"positions,omitempty"`
 }
 
-type Tools struct{ Pool *pgxpool.Pool }
+type Tools struct {
+	Pool    *pgxpool.Pool
+	Catalog knowledge.Catalog
+}
 
 var registry = map[string]string{
+	"get_course_progress": "read", "retrieve_concepts": "read", "propose_exercise": "read", "propose_course_update": "read", "record_learning_observation": "read",
 	"get_student_profile": "read", "list_completed_games": "read", "get_game_position": "read",
 	"get_legal_moves": "read", "analyze_position": "read", "compare_moves": "read",
 	"get_position_features": "read", "highlight_squares": "squares", "show_variation": "moves",
@@ -140,6 +148,40 @@ func (t Tools) Execute(ctx context.Context, s Scope, name string, raw []byte) (a
 	switch name {
 	case "get_student_profile":
 		return map[string]string{"experience": permission.Experience}, nil
+	case "get_course_progress":
+		rev, err := q.CourseRevision(ctx, s.Owner)
+		if err != nil {
+			return nil, err
+		}
+		row, err := q.ReadLesson(ctx, store.ReadLessonParams{Owner: s.Owner, Course: rev})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+		var progress struct {
+			Index int    `json:"index"`
+			Step  string `json:"step"`
+		}
+		if len(row) > 0 && json.Unmarshal(row, &progress) != nil {
+			return nil, ErrDenied
+		}
+		return map[string]any{"active": rev > 0, "completed": progress.Index, "step": progress.Step}, nil
+	case "retrieve_concepts", "propose_exercise", "propose_course_update", "record_learning_observation":
+		catalog := t.Catalog
+		if catalog == nil {
+			catalog, err = knowledge.Load(content.Files)
+			if err != nil {
+				return nil, ErrDenied
+			}
+		}
+		concept, ok := catalog["king-safety"]
+		if !ok || concept.State != "published" || concept.Reviewer == "" || !m.AvoidsMate || (report.Color == "w") != (m.Ply%2 == 1) {
+			return nil, ErrDenied
+		}
+		if name == "retrieve_concepts" {
+			return map[string]string{"objective": concept.Objective, "lesson": concept.Markdown}, nil
+		}
+		// Proposals carry no command ID, answer key or authority to mutate progress.
+		return map[string]any{"proposal": name, "concept": concept.ID, "version": concept.Version, "ply": m.Ply, "requiresConfirmation": true}, nil
 	case "list_completed_games":
 		list, err := service.Library(ctx, s.Owner)
 		if err != nil {

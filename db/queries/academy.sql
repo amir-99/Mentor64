@@ -44,3 +44,20 @@ VALUES ($1,$2,$3,$4,$5,$6,$7);
 -- name: ExerciseAt :one
 SELECT display,started_at FROM exercise_events WHERE owner=$1 AND course=$2 AND concept=$3
 AND (revision=$4 OR $4=0) ORDER BY revision DESC LIMIT 1;
+
+-- name: ScheduleReview :exec
+INSERT INTO scheduled_reviews(owner,course,concept,attempt,policy,timezone,due_at)
+VALUES ($1,$2,$3,$4,$5,$6,$7);
+
+-- name: ActivateReview :exec
+UPDATE scheduled_reviews s SET activated_at=clock_timestamp()
+WHERE s.owner=$1 AND s.course=$2 AND s.concept=$3 AND s.attempt=$4
+AND s.activated_at IS NULL AND s.due_at<=clock_timestamp()
+AND NOT EXISTS (SELECT 1 FROM scheduled_reviews n WHERE n.owner=s.owner AND n.concept=s.concept
+AND (n.course,n.attempt)>(s.course,s.attempt));
+
+-- name: DailyReviews :many
+SELECT r.concept,r.due_at,r.policy,r.course,r.attempt
+FROM (SELECT DISTINCT ON (concept) * FROM scheduled_reviews WHERE owner=$1
+ORDER BY concept,course DESC,attempt DESC) r
+ORDER BY r.due_at,r.concept LIMIT 50;

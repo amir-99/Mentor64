@@ -3,13 +3,16 @@
 package integration
 
 import (
+	"chess-instructor/internal/revision"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"github.com/riverqueue/river"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"chess-instructor/content"
 	"chess-instructor/internal/account"
@@ -109,6 +112,7 @@ func academyChecks(t *testing.T, p *pgxpool.Pool, owner int64, source string) {
 	check(t, err)
 
 	t.Run("courses", func(t *testing.T) { courseChecks(t, p, owner) })
+	t.Run("exit", func(t *testing.T) { academyExit(t, p) })
 }
 
 func courseChecks(t *testing.T, p *pgxpool.Pool, owner int64) {
@@ -321,5 +325,100 @@ func exerciseChecks(t *testing.T, p *pgxpool.Pool, owner int64, plan curriculum.
 	check(t, p.QueryRow(ctx, "SELECT count(*) FROM learning_events WHERE owner=$1 AND control='exercise'", owner).Scan(&count))
 	if count != 3 {
 		t.Fatal(count)
+	}
+
+	t.Run("review", func(t *testing.T) { reviewChecks(t, p, owner, c, d.Revision) })
+}
+
+func reviewChecks(t *testing.T, p *pgxpool.Pool, owner int64, c exercise.Command, attempt int32) {
+	ctx := t.Context()
+	var count int
+	check(t, p.QueryRow(ctx, "SELECT count(*) FROM river_job WHERE kind='study_review' AND state='scheduled'").Scan(&count))
+	if count != 3 {
+		t.Fatal(count)
+	}
+	now := time.Now()
+	list, err := revision.Queue(ctx, p, owner, now)
+	check(t, err)
+	if len(list) != 1 || list[0].Ready || list[0].Concept != c.Concept {
+		t.Fatal(list)
+	}
+	due := list[0].At
+	_, err = p.Exec(ctx, "UPDATE learner_settings SET timezone='America/New_York' WHERE owner=$1", owner)
+	check(t, err)
+	restored, err := revision.Queue(ctx, p, owner, due)
+	check(t, err)
+	if len(restored) != 1 || !restored[0].Ready || !restored[0].At.Equal(due) {
+		t.Fatal(restored)
+	}
+	_, err = p.Exec(ctx, "UPDATE scheduled_reviews SET due_at=now()-interval '1 minute' WHERE owner=$1", owner)
+	check(t, err)
+	for _, n := range []int32{attempt - 2, attempt, attempt} {
+		w := revision.Worker{Pool: p}
+		check(t, w.Work(ctx, &river.Job[revision.Reminder]{Args: revision.Reminder{Owner: owner, Course: c.Course, Concept: c.Concept, Attempt: n, Version: 1}}))
+	}
+	check(t, p.QueryRow(ctx, "SELECT count(*) FROM scheduled_reviews WHERE owner=$1 AND activated_at IS NOT NULL", owner).Scan(&count))
+	if count != 1 {
+		t.Fatal(count)
+	}
+}
+
+func academyExit(t *testing.T, p *pgxpool.Pool) {
+	ctx := t.Context()
+	auth := account.Service{Pool: p}
+	catalog := fixtureCatalog(t)
+	pool := engine.NewPool(os.Getenv("STOCKFISH_TEST_BINARY"))
+	defer pool.Close()
+	for _, tc := range []struct {
+		name, concept, reason string
+		minutes               int
+		alternative           chess.Move
+	}{
+		{"recurring", "king-safety", "review", 5, "e2e4"},
+		{"no_games", "open-white", "starter", 3, "d2d4"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cookie, err := auth.Authenticate(ctx, true, account.Credentials{Username: tc.name, Password: rand.Text()}, "")
+			check(t, err)
+			actor, err := auth.Actor(ctx, cookie)
+			check(t, err)
+			owner := actor.ID
+			_, err = p.Exec(ctx, "UPDATE learner_settings SET minutes=$1 WHERE owner=$2", tc.minutes, owner)
+			check(t, err)
+			if tc.name == "recurring" {
+				for _, id := range []string{"fixture-a", "fixture-b", "fixture-c"} {
+					_, err = store.New(p).RecordLearning(ctx, store.RecordLearningParams{Owner: owner, Concept: tc.concept, SourceID: id, Mode: "practice", Control: "exercise"})
+					check(t, err)
+				}
+			}
+			plan, err := (curriculum.Service{Pool: p, Catalog: catalog}).Generate(ctx, owner, curriculum.Command{CommandMeta: store.CommandMeta{CommandID: rand.Text()}, Confirm: true})
+			check(t, err)
+			if len(plan.Items) != 1 || plan.Items[0].Concept != tc.concept || plan.Items[0].Reason != tc.reason {
+				t.Fatal(plan)
+			}
+			lessonChecks(t, p, owner, plan)
+			s := exercise.Service{Pool: p, Catalog: catalog, Search: pool}
+			c := exercise.Command{Course: plan.Revision, Concept: tc.concept}
+			var d exercise.Display
+			for _, action := range []string{"start", "answer"} {
+				c.CommandID = rand.Text()
+				c.Action = action
+				if action == "answer" {
+					c.Move = tc.alternative
+				}
+				d, err = s.Submit(ctx, owner, c)
+				check(t, err)
+				c.Revision = d.Revision
+			}
+			if !d.Success {
+				t.Fatal(d)
+			}
+			list, err := revision.Queue(ctx, p, owner, time.Now())
+			check(t, err)
+			if len(list) != 1 || list[0].Ready || list[0].Concept != tc.concept {
+				t.Fatal(list)
+			}
+			t.Logf("course=%d minutes=%d concept=%s rationale=%s sources=%d alternative=%s review=%s", plan.Revision, plan.Minutes, tc.concept, tc.reason, len(plan.Items[0].Evidence), tc.alternative, list[0].At)
+		})
 	}
 }

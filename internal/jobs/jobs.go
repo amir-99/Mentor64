@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"chess-instructor/internal/revision"
 	"context"
 	"errors"
 	"time"
@@ -36,6 +37,7 @@ func (w *probeWorker) Work(ctx context.Context, j *river.Job[Probe]) error {
 }
 func Client(pool *pgxpool.Pool, search analysis.Searcher) (*river.Client[pgx.Tx], error) {
 	workers := river.NewWorkers()
+	river.AddWorker(workers, &revision.Worker{Pool: pool})
 	river.AddWorker(workers, &probeWorker{queries: store.New(pool)})
 	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}}
 	if search != nil {

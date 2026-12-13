@@ -47,3 +47,20 @@ The first live binary fixture returned an upper bound for a2a4 after 1.f3 e5. Th
 [Migration 11](../../db/migrations/00011_exercises.sql) separates the private answer key from the attempt display. Keep both tables when rolling back and disable exercise writes first. [Native checks](../../internal/exercise/verify_test.go) cover two successful defenses, one refutation, a queen mate, transpositions and inconclusive verification. [Database checks](../../integration/academy_test.go) exercise duplicate commands, elapsed time, two hint levels, one miss and two unassisted retry successes. None count as independent. The component suite, lint, type checking, OpenAPI and production build passed. Web coverage measured 90.35% of statements and 82.02% of branches.
 
 The complete Go gate passed with 1,943/2,317 statements (83.86%), including the pinned binary and PostgreSQL.
+
+## 4.6 Review queue
+
+[Migration 12](../../db/migrations/00012_reviews.sql) adds an immutable due date per graded attempt. A River reminder and the attempt commit together. Stop the review worker before rolling back and retain rows. [Interval v1](../../internal/revision/schedule.go) schedules misses ten minutes later, assisted success at 09:00 the next local day and unaided success at 09:00 three local days later. The instant is stored in UTC and displayed in the current learner zone. A change of zone affects future calculations. The latest attempt per concept supersedes older reminders. The dashboard reads due dates from PostgreSQL even if the worker has been down.
+
+[Calendar fixtures](../../internal/revision/interval_test.go) cover midnight and both New York daylight-saving changes. The [database fixture](../../integration/academy_test.go) submits each attempt twice, checks three durable jobs for three attempts, reconstructs the queue after changing zone and delivers stale and duplicate reminders to fresh worker instances. Only the current reminder activates. The [tool matrix](../../integration/tools_test.go) exercises 14 tools including progress, reviewed concepts and three proposals. Proposals cannot mutate mastery or start training. Live provider execution remains disabled.
+
+### Synthetic course replay
+
+| History | Saved version | Minutes | Objective | Accepted alternative | Next review |
+| --- | --- | --- | --- | --- | --- |
+| Three missed defenses | 1 | 5 | Prevent immediate mate | e2e4 | Third local day at 09:00 |
+| No games or diagnostic | 1 | 3 | Recall a central opening | d2d4 | Third local day at 09:00 |
+
+Both paths use test-only approved fixtures, with a saved cursor at each lesson transition. Exercise attempts are separate from guided lesson completion. The live catalog is awaiting review. Instructor proposals use scripted validation only. A passing fixture run cannot qualify published chess instruction.
+
+The full Go check passed at 83.72% coverage. OpenAPI lint, TypeScript, web lint, production build and seven component tests passed with 90.47% statement and 81.89% branch coverage. All eight Chromium and Firefox journeys passed on the updated development stack in 55.3 seconds.

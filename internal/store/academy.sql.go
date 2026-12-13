@@ -11,6 +11,31 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const activateReview = `-- name: ActivateReview :exec
+UPDATE scheduled_reviews s SET activated_at=clock_timestamp()
+WHERE s.owner=$1 AND s.course=$2 AND s.concept=$3 AND s.attempt=$4
+AND s.activated_at IS NULL AND s.due_at<=clock_timestamp()
+AND NOT EXISTS (SELECT 1 FROM scheduled_reviews n WHERE n.owner=s.owner AND n.concept=s.concept
+AND (n.course,n.attempt)>(s.course,s.attempt))
+`
+
+type ActivateReviewParams struct {
+	Owner   int64
+	Course  int32
+	Concept string
+	Attempt int32
+}
+
+func (q *Queries) ActivateReview(ctx context.Context, arg ActivateReviewParams) error {
+	_, err := q.db.Exec(ctx, activateReview,
+		arg.Owner,
+		arg.Course,
+		arg.Concept,
+		arg.Attempt,
+	)
+	return err
+}
+
 const courseRevision = `-- name: CourseRevision :one
 SELECT coalesce(max(revision),0)::integer FROM courses WHERE owner=$1
 `
@@ -20,6 +45,47 @@ func (q *Queries) CourseRevision(ctx context.Context, owner int64) (int32, error
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const dailyReviews = `-- name: DailyReviews :many
+SELECT r.concept,r.due_at,r.policy,r.course,r.attempt
+FROM (SELECT DISTINCT ON (concept) owner, course, concept, attempt, policy, timezone, due_at, activated_at FROM scheduled_reviews WHERE owner=$1
+ORDER BY concept,course DESC,attempt DESC) r
+ORDER BY r.due_at,r.concept LIMIT 50
+`
+
+type DailyReviewsRow struct {
+	Concept string
+	DueAt   pgtype.Timestamptz
+	Policy  string
+	Course  int32
+	Attempt int32
+}
+
+func (q *Queries) DailyReviews(ctx context.Context, owner int64) ([]DailyReviewsRow, error) {
+	rows, err := q.db.Query(ctx, dailyReviews, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DailyReviewsRow{}
+	for rows.Next() {
+		var i DailyReviewsRow
+		if err := rows.Scan(
+			&i.Concept,
+			&i.DueAt,
+			&i.Policy,
+			&i.Course,
+			&i.Attempt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const exerciseAt = `-- name: ExerciseAt :one
@@ -264,6 +330,34 @@ func (q *Queries) SaveLesson(ctx context.Context, arg SaveLessonParams) error {
 		arg.Revision,
 		arg.CursorState,
 		arg.Completed,
+	)
+	return err
+}
+
+const scheduleReview = `-- name: ScheduleReview :exec
+INSERT INTO scheduled_reviews(owner,course,concept,attempt,policy,timezone,due_at)
+VALUES ($1,$2,$3,$4,$5,$6,$7)
+`
+
+type ScheduleReviewParams struct {
+	Owner    int64
+	Course   int32
+	Concept  string
+	Attempt  int32
+	Policy   string
+	Timezone string
+	DueAt    pgtype.Timestamptz
+}
+
+func (q *Queries) ScheduleReview(ctx context.Context, arg ScheduleReviewParams) error {
+	_, err := q.db.Exec(ctx, scheduleReview,
+		arg.Owner,
+		arg.Course,
+		arg.Concept,
+		arg.Attempt,
+		arg.Policy,
+		arg.Timezone,
+		arg.DueAt,
 	)
 	return err
 }

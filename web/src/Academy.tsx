@@ -173,6 +173,22 @@ function Player({
 
 export function Academy({ user }: { user: Session }) {
   const [drill, setDrill] = useState("");
+  const reviews = useQuery({
+    queryKey: ["reviews", user.csrf],
+    refetchInterval: 60000,
+    queryFn: async ({ signal }) =>
+      read(
+        await api.GET("/api/v1/reviews", { signal }),
+        z.array(
+          z.object({
+            concept: z.string(),
+            at: z.iso.datetime(),
+            ready: z.boolean(),
+            policy: z.string(),
+          }),
+        ),
+      ),
+  });
   const [show, setShow] = useState(false);
   const profile = useQuery({
     queryKey: ["skills", user.csrf],
@@ -236,6 +252,30 @@ export function Academy({ user }: { user: Session }) {
         />
       )}
       <section className="panel review">
+        <h2>Review queue</h2>
+        {reviews.error && <p role="alert">{message(reviews.error)}</p>}
+        {reviews.data?.length === 0 && (
+          <p>Complete an exercise to schedule your first review.</p>
+        )}
+        {reviews.data?.map((item) => (
+          <p key={item.concept}>
+            {item.concept} ·{" "}
+            <time dateTime={item.at}>
+              {item.ready
+                ? "Due now"
+                : new Date(item.at).toLocaleString(undefined, {
+                    timeZone: user.timezone,
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+            </time>{" "}
+            {plan?.items.some((i) => i.concept === item.concept) && (
+              <button onClick={() => setDrill(item.concept)}>
+                Open practice
+              </button>
+            )}
+          </p>
+        ))}
         <h2>Study plan</h2>
         {plan && (
           <>
@@ -259,7 +299,10 @@ export function Academy({ user }: { user: Session }) {
                       user={user}
                       course={plan.revision}
                       concept={i.concept}
-                      refresh={() => void profile.refetch()}
+                      refresh={() => {
+                        void profile.refetch();
+                        void reviews.refetch();
+                      }}
                     />
                   )}
                 </li>
