@@ -26,3 +26,5 @@
 ## Development evidence
 
 The [rehearsal record](../quality/rehearsal.md) tracks the work and open gates. Phase 3 latency, expert review and approval of the held-out set prevent entry into final qualification.
+
+The [release decision and candidate inventory](../quality/rehearsal.md#66-decision-on-2026-12-13) record an explicit hold. The [operator runbook](../quality/runbook.md) covers the isolated HTTPS stack, health checks and recovery drill.

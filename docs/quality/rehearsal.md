@@ -60,3 +60,37 @@ The 2026-12-13 HTTPS rerun used Linux AMD64 with 16 logical CPUs, 15 GiB RAM, th
 [Recovery rehearsal](runbook.md#65-isolated-fault-drill) passed. The checkpoint was 1.07 seconds old against a 900-second target. Intact restart with engine replacement took 12.70 seconds. New-volume restore and verification took 12.32 seconds against a 600-second target. The manifest matched all 29 tables. Later deletion was applied before serving, a move replayed twice committed once, the remaining account retained its next review and the pending job completed once. The drill used synthetic course storage fixtures and an ephemeral local key. Independent off-host replication and operator validation remain outstanding. [Hosted latency](instructor.md) failed on the earlier protected run and has no passing candidate evidence.
 
 Single warm EXPLAIN ANALYZE runs with BUFFERS on a 50-game learner took 1.217 ms for LearningHistory and 0.363 ms for History. These are SQL execution samples only. The client latency table above includes network and handler time.
+
+## 6.6 Decision on 2026-12-13
+
+**Hold release.** This is development evidence for M01–M25 and the core accessibility path of M26. The source at `5204733` built the application. The gateway and recovery checks are at `f9766ea` and `9875c36`. No later documentation commit changes the tested images. The release owner, operator and chess reviewer have not signed off. Keep optional extensions and all unapproved hosted or external connectors disabled.
+
+| Gate | Decision | Evidence or open issue |
+| --- | --- | --- |
+| 6.1 | Partial | Ledger replay, cohort separation and removal passed. Real held-out material is unapproved. |
+| 6.2 | Partial | Account export, erasure and revocation tests passed. Operator retention and provider deletion procedures remain open. |
+| 6.3 | Partial | Both volumes, TLS renewal, topology and scans passed locally. Distribution review, external alert delivery, off-host backups and live certificates remain open. |
+| 6.4 | Blocked | All 12 HTTPS and 12 development browser journeys passed. No approved course or complete hosted journey was available on the candidate. |
+| 6.5 | Failed | Local load and recovery passed. The protected teaching run measured 12.265 s p95 against 3 s. The 40 responses still require chess review. No subsequent model call was made for release. |
+| 6.6 | Hold | Rollback tested locally. Rehearse all gates on the same approved build and obtain the missing reviews before any deployment. |
+
+### Inventory
+
+Go 1.27.5, Node 24.22.3, Nginx 1.31.11, PostgreSQL 17.12 and Stockfish 19 on Linux AMD64. Application schema through [migration 17](../../db/migrations/00017_erasure.sql). REST v1 and versioned [events](../../api/events). Analysis sf19-v1, skills-v1, match-v1, course-v1 and interval-v1. [Prompt v2](../../prompts/review-v2.txt) and hermes-agent were used only in the separate [synthetic evaluation](instructor.md). Use the deployment, scan and recovery procedures in the [runbook](runbook.md).
+
+These local image IDs identify the tested artifacts. No registry publication was performed.
+
+| Service | SHA-256 |
+| --- | --- |
+| api | `73032ab87fc55ac7fc4068210d57c329d18c3e04141375e6cff1729108ece196` |
+| engine | `7e40f16201d46d98301a5fc336c2412816785eab0ca90eb56cd232cf81fa22eb` |
+| web | `a8811786c75f136ba2dcb8a561eaed88f5e0836816b94d511c2c27cb975be090` |
+| postgres | `d106fbbfa89e2c003dd668277414f2879d5319d6dc21d8eb1a724dcb0b18ddef` |
+| migrate | `659d2d674a9e10e5e49c9ceb33ae39ecd5f2b3fe59621e58eb974d4fd225407d` |
+| worker | `124eed25af376de8086b9ec89fd4993736dda7d506b90d4c22655fb870581bd8` |
+
+A repeat Go dependency scan and the production npm audit found zero vulnerabilities. The source secret scan returned zero findings. Checks of a synthetic registration and deletion found no seeded username, password, cookie, CSRF token or provider credential in web, API, worker and engine diagnostics. The 34 Go dependencies used by service commands had license files and all 14 production npm packages listed MIT. See [module pins](../../go.mod) and [browser pins](../../web/package-lock.json). The board uses [original paths](../../web/src/Piece.tsx). The [draft catalog](../../content/catalog.json) records provenance. The engine archive includes GPLv3 license text, authors and source. Verify corresponding source and redistribution obligations separately before distribution. These checks are an inventory only.
+
+### Deployment and rollback
+
+Prepare a checkpoint, verify the journal and inventory, stop writes, migrate, verify engine readiness and then bring up the API, worker and Nginx. Use the existing expanded schema for a compatible rollback. Stop traffic and workers on any privacy, integrity or assessment failure. During the isolated rehearsal the API and worker were rebuilt from `952a662`, started on migration 17 and then returned to the scanned candidate. Both transitions passed the HTTPS staging probe and preserved a combined checksum of games, positions, match events, learning events and scheduled reviews. For incompatible changes follow the new-volume restore procedure. Reconcile later writes and deletions before restoring access. Rerun the failed checks and the entire journey after any candidate change.

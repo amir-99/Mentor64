@@ -13,8 +13,10 @@ Mentor64 is a self-hosted chessboard for practicing both sides of a game. Try an
 - **Resume a game.** Sign back in to open your latest board, or choose from your 50 most recent games. Each account has its own games and training preferences.
 - **Review completed games.** Open **Library** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
 - **Practice a prediction.** In **Library**, open **Guided review** on a completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
+- **Play against Stockfish.** Start a timed game in **Arena** or branch from a saved analysis. Independent matches restrict help until the game ends.
+- **Check your progress.** Open **Academy** for evidence and review dates. Open **Settings** to download your data or permanently delete your account.
 
-Saved practice works during engine outages. No hosted API keys are needed. Computer opponents and AI coaching are [planned](#roadmap).
+Saved practice works during engine outages. No hosted API keys are needed. Coaching uses saved evidence by default. Hosted generation and unreviewed lessons stay disabled. See the [release hold and test results](docs/quality/rehearsal.md).
 
 ## Run locally
 
@@ -91,10 +93,10 @@ npm ci
 npm run test:coverage
 ```
 
-The [test guide and results](docs/quality/foundation.md) cover PostgreSQL integration, worker recovery, browser accessibility, and restart checks. See the [CI workflow](.github/workflows/foundation.yml) for the automated checks and the [commit guide](docs/GIT_COMMIT_RULES.md) for contribution conventions.
+The [test guide and results](docs/quality/foundation.md) cover PostgreSQL integration, worker recovery, browser accessibility, and restart checks. For an isolated HTTPS rehearsal, use the [operator runbook](docs/quality/runbook.md). See the [CI workflow](.github/workflows/foundation.yml) for the automated checks and the [commit guide](docs/GIT_COMMIT_RULES.md) for contribution conventions.
 
 ## Roadmap
 
-The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). The [guided review](docs/implementation/03-instructor.md) uses saved evidence with hosted coaching disabled. Later phases add [personalized exercises](docs/implementation/04-academy.md) and [practice matches and assessments](docs/implementation/05-arena.md).
+The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). The [guided review](docs/implementation/03-instructor.md) uses saved evidence with hosted coaching disabled. The [academy](docs/implementation/04-academy.md) needs reviewed content before publishing courses. [Practice matches and assessments](docs/implementation/05-arena.md) support computer opponents. Independent transfer scoring requires approved unseen positions.
 
 The [product specification](docs/PRODUCT_DESCRIPTION.md) describes the full vision. The [implementation map](docs/README.md) connects each feature to the delivery plan, including [release checks](docs/implementation/06-release.md) and [optional extensions](docs/implementation/07-expansion.md).

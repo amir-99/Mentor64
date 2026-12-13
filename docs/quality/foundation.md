@@ -6,7 +6,7 @@ Local run on 2026-12-13 against the working tree based on `4c0ed4f`. The inputs 
 
 ## Reproduce
 
-Use Linux AMD64, Docker with Compose, Go 1.27.3 with a C compiler and Node 24.22.3. The [Go module](../../go.mod) pins the chess library, pgx, Goose, River and testcontainers. The [npm lockfile](../../web/package-lock.json) pins browser tools. The [Compose file](../../compose.yaml) and [Go](../../deploy/go.Dockerfile) and [web](../../deploy/web.Dockerfile) builds pin image digests. The board uses original SVG silhouettes.
+Use Linux AMD64, Docker with Compose, Go 1.27.5 with a C compiler and Node 24.22.3. The [Go module](../../go.mod) pins the chess library, pgx, Goose, River and testcontainers. The [npm lockfile](../../web/package-lock.json) pins browser tools. The [Compose file](../../compose.yaml) and [Go](../../deploy/go.Dockerfile) and [web](../../deploy/web.Dockerfile) builds pin image digests. The board uses original SVG silhouettes.
 
 Run from the root with Go-installed commands on the path. Complete the [development setup](../../README.md#run-locally) first. Use an isolated project with disposable data for the browser and restart checks. The restart script stops the local services, preserves the volume, starts them again and recreates API and worker containers.
 
