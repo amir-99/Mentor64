@@ -82,7 +82,7 @@ function Notes({
   ply: number;
   open: boolean;
 }) {
-  const [kind, select] = useState<"observation" | "summary">("observation");
+  const [selected, select] = useState<"observation" | "summary">();
   const notes = useQuery({
     queryKey: ["memory", user.csrf, id],
     queryFn: async ({ signal }) =>
@@ -91,6 +91,10 @@ function Notes({
         z.array(memory),
       ),
   });
+  const kind =
+    selected ??
+    notes.data?.find((r) => r.ply === ply && r.topic)?.kind ??
+    "observation";
   const record = notes.data?.find((r) => r.ply === ply && r.kind === kind);
   const save = useMutation({
     mutationFn: async (form?: FormData) =>
@@ -333,6 +337,8 @@ export function Walkthrough({ user }: { user: Session }) {
               send.mutate({ objective: "predict", prediction })
             }
           />
+        </section>
+        <div className="guided-controls">
           <div className="actions immediate">
             <button disabled={busy} onClick={() => ask("hint")}>
               Hint
@@ -351,128 +357,128 @@ export function Walkthrough({ user }: { user: Session }) {
             )}
           </div>
           {send.error && <p role="alert">{message(send.error)}</p>}
-        </section>
-        <section className="panel review coach">
-          <h2>Guided review</h2>
-          {line && (
-            <>
-              <p aria-live="polite">
-                {data.lineLabel ?? "Possible line"} ·{" "}
-                {preview
-                  ? (data.notation?.[preview - 1] ?? line.moves[preview - 1])
-                  : "Start position"}
-              </p>
-              <div className="actions">
-                <button
-                  onClick={() => setPreview(0)}
-                  aria-pressed={preview === 0}
-                >
-                  Start
-                </button>
-                {line.moves.map((move, i) => (
+          <section className="panel review coach">
+            <h2>Guided review</h2>
+            {line && (
+              <>
+                <p aria-live="polite">
+                  {data.lineLabel ?? "Possible line"} ·{" "}
+                  {preview
+                    ? (data.notation?.[preview - 1] ?? line.moves[preview - 1])
+                    : "Start position"}
+                </p>
+                <div className="actions">
                   <button
-                    onClick={() => setPreview(i + 1)}
-                    aria-pressed={preview === i + 1}
-                    key={i}
+                    onClick={() => setPreview(0)}
+                    aria-pressed={preview === 0}
                   >
-                    {data.notation?.[i] ?? move}
+                    Start
                   </button>
-                ))}
-              </div>
-            </>
-          )}
-          {data.prediction && (
-            <>
-              <p>Your prediction · {data.prediction}</p>
-              <small>
-                Saved for practice. Only a graded exercise schedules a review.
-              </small>
-            </>
-          )}
-          <small>
-            {data.source === "hosted" ? "AI coaching" : "Saved evidence"} ·{" "}
-            {data.assistance} assists
-          </small>
-          {data.state === "incomplete" && (
-            <p>
-              Coaching was interrupted. You can continue with the saved line.
-            </p>
-          )}
-          <div className="actions">
-            <button
-              disabled={busy || data.ply === 1}
-              onClick={() =>
-                send.mutate({ objective: "question", ply: data.ply - 1 })
-              }
-            >
-              Previous
-            </button>
-            <button
-              disabled={busy || data.ply === data.evidence.length}
-              onClick={() =>
-                send.mutate({ objective: "question", ply: data.ply + 1 })
-              }
-            >
-              Next
-            </button>
-          </div>
-          <details>
-            <summary>More help</summary>
-            <button disabled={busy} onClick={() => ask("explain")}>
-              Explain
-            </button>
-            <button disabled={busy} onClick={() => ask("verify")}>
-              Is it the only move?
-            </button>
-          </details>
-          {(revealed || params.has("notes")) && (
-            <Notes
-              key={data.ply}
-              id={id}
-              user={user}
-              ply={data.ply}
-              open={params.has("notes")}
-            />
-          )}
-          {revealed && (
-            <Branch
-              user={user}
-              source={{
-                game: id,
-                revision: data.evidence.length,
-                ply: data.ply - 1,
-              }}
-            />
-          )}
-          <div className="actions">
-            {revealed && (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  setPreview(0);
-                  setParams({ ply: String(data.ply) });
-                }}
-              >
-                Try again
-              </button>
+                  {line.moves.map((move, i) => (
+                    <button
+                      onClick={() => setPreview(i + 1)}
+                      aria-pressed={preview === i + 1}
+                      key={i}
+                    >
+                      {data.notation?.[i] ?? move}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
-            {line && data.practice && (
-              <Link
-                className="primary"
-                to={
-                  "/academy?" +
-                  new URLSearchParams({
-                    practice: data.practice,
-                    source: data.evidence[data.ply - 1],
-                  })
+            {data.prediction && (
+              <>
+                <p>Your prediction · {data.prediction}</p>
+                <small>
+                  Saved for practice. Only a graded exercise schedules a review.
+                </small>
+              </>
+            )}
+            <small>
+              {data.source === "hosted" ? "AI coaching" : "Saved evidence"} ·{" "}
+              {data.assistance} assists
+            </small>
+            {data.state === "incomplete" && (
+              <p>
+                Coaching was interrupted. You can continue with the saved line.
+              </p>
+            )}
+            <div className="actions">
+              <button
+                disabled={busy || data.ply === 1}
+                onClick={() =>
+                  send.mutate({ objective: "question", ply: data.ply - 1 })
                 }
               >
-                Practice this idea
-              </Link>
+                Previous
+              </button>
+              <button
+                disabled={busy || data.ply === data.evidence.length}
+                onClick={() =>
+                  send.mutate({ objective: "question", ply: data.ply + 1 })
+                }
+              >
+                Next
+              </button>
+            </div>
+            <details>
+              <summary>More help</summary>
+              <button disabled={busy} onClick={() => ask("explain")}>
+                Explain
+              </button>
+              <button disabled={busy} onClick={() => ask("verify")}>
+                Is it the only move?
+              </button>
+            </details>
+            {(revealed || params.has("notes")) && (
+              <Notes
+                key={data.ply}
+                id={id}
+                user={user}
+                ply={data.ply}
+                open={params.has("notes")}
+              />
             )}
-            <Link to="/">Done</Link>
-          </div>
-        </section>
+            {revealed && (
+              <Branch
+                user={user}
+                source={{
+                  game: id,
+                  revision: data.evidence.length,
+                  ply: data.ply - 1,
+                }}
+              />
+            )}
+            <div className="actions">
+              {revealed && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    setPreview(0);
+                    setParams({ ply: String(data.ply) });
+                  }}
+                >
+                  Try again
+                </button>
+              )}
+              {line && data.practice && (
+                <Link
+                  className="primary"
+                  to={
+                    "/academy?" +
+                    new URLSearchParams({
+                      practice: data.practice,
+                      source: data.evidence[data.ply - 1],
+                    })
+                  }
+                >
+                  Practice this idea
+                </Link>
+              )}
+              <Link to="/">Done</Link>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   );

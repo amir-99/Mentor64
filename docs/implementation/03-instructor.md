@@ -36,4 +36,4 @@ The [40 live cases](../quality/instructor.md#live-results) completed. The latenc
 
 ### Selecting a decision (3.5)
 
-Test both colors. Open a different move from analysis with `?ply=`, confirm no earlier solution is returned and return to the same decision. Only a submitted action moves the saved cursor. Show the recorded reply on reveal and label engine continuations separately. Verify a fresh prompt and fully visible hint at 360 × 800, then annotate, reopen and clear a private note. See [redesign evidence](../quality/learner.md).
+Test both colors. Open a different move from analysis with `?ply=`, confirm no earlier solution is returned and return to the same decision. Only a submitted action moves the saved cursor. Show the recorded reply on reveal and label engine continuations separately. Verify a fresh prompt and fully visible Hint and Show what happened controls at 360 × 800 and 1440 × 900. Save a private summary, reload, reopen the saved type and clear it. See [redesign evidence](../quality/learner.md).

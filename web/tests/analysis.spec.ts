@@ -99,6 +99,10 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(
     page.getByRole("button", { name: "Hint", exact: true }),
   ).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole("button", { name: "Show what happened" }),
+  ).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("guided.png") });
   await expect(page.getByText("g2g4")).toHaveCount(0);
   for (const name of ["g2", "g3"]) {
     const square = page.locator('[data-square="' + name + '"]');
@@ -117,6 +121,7 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByText(/This alternative avoids/)).toBeVisible();
   await expect(page.getByText("Practice this idea")).toHaveCount(0);
   await activate("My notes");
+  await page.getByLabel("Entry type").selectOption("summary");
   await page.getByLabel("Topic").selectOption("king safety");
   await page.getByLabel("Private note").fill("Watch the diagonal");
   await activate("Save note");
@@ -126,6 +131,7 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByText("Your prediction · g2g3")).toBeVisible();
   await expect(page.getByText("Saved evidence · 2 assists")).toBeVisible();
   await activate("My notes");
+  await expect(page.getByLabel("Entry type")).toHaveValue("summary");
   await expect(page.getByLabel("Private note")).toHaveValue(
     "Watch the diagonal",
   );
