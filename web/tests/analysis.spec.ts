@@ -156,7 +156,11 @@ test("import, inspect a critical position and reopen the saved report", async ({
 test("independent play closes help in another tab until the terminal event", async ({
   page,
   context,
-}) => {
+}, info) => {
+  let opened = 0;
+  page.on("websocket", () => {
+    opened++;
+  });
   await page.goto("/");
   await page.getByText("Create an account", { exact: true }).click();
   await page
@@ -178,10 +182,29 @@ test("independent play closes help in another tab until the terminal event", asy
   expect((await other.request.get("/api/v1/profile/skills")).status()).toBe(
     403,
   );
+  if (
+    info.project.name === "chromium-keyboard" &&
+    process.env.REHEARSAL_HTTPS_PORT
+  ) {
+    test.setTimeout(65000);
+    // Observe two 15-second heartbeat intervals on the original connection.
+    await page.waitForTimeout(32000);
+    expect(opened).toBe(1);
+  }
+  for (const name of ["e2", "e4"]) {
+    const square = page.locator('[data-square="' + name + '"]');
+    if (info.project.name.endsWith("touch")) await square.tap();
+    else await square.press("Enter");
+  }
+  await expect(page.getByText("Moves played · 2")).toBeVisible();
   await page.reload();
+  await expect(page.getByText("Moves played · 2")).toBeVisible();
   await page.getByRole("button", { name: "Resign match" }).click();
   await page.getByRole("button", { name: "Confirm resignation" }).click();
   await expect(page.getByText("Result · 0-1")).toBeVisible();
+  await expect(page.getByText("Post-game review")).toBeVisible({
+    timeout: 15000,
+  });
   expect((await other.request.get("/api/v1/profile/skills")).status()).toBe(
     200,
   );

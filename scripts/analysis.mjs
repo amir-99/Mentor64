@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-const origin = "http://127.0.0.1:" + (process.env.WEB_PORT ?? "8080");
+const tlsPort = process.env.REHEARSAL_HTTPS_PORT;
+if (tlsPort && !/^[0-9]{1,5}$/.test(tlsPort))
+  throw Error("Invalid local HTTPS port");
+const origin = tlsPort
+  ? "https://127.0.0.1:" + tlsPort
+  : "http://127.0.0.1:" + (process.env.WEB_PORT ?? "8080");
 const base = origin + "/api/v1/";
 const manifest = readFileSync(
   new URL("../integration/testdata/games.pgn", import.meta.url),
@@ -65,10 +70,15 @@ async function stream(a, id, cursor = 0, status = 200) {
   }
   assert.equal(res.headers.get("content-type"), "text/event-stream");
   let buf = "";
-  for await (const chunk of res.body) {
-    buf += Buffer.from(chunk).toString();
-    if (buf.includes("\n\n")) {
-      const [first, data] = buf.split("\n");
+  for await (const chunk of res.body.pipeThrough(new TextDecoderStream())) {
+    buf += chunk;
+    while (buf.includes("\n\n")) {
+      const end = buf.indexOf("\n\n");
+      const frame = buf.slice(0, end);
+      buf = buf.slice(end + 2);
+      if (frame.startsWith(":")) continue;
+      const [first, data] = frame.split("\n");
+      assert.ok(data?.startsWith("data: "));
       const event = JSON.parse(data.slice(6));
       assert.equal(first, "id: " + event.sequence);
       assert.ok(event.sequence > cursor);
@@ -269,7 +279,9 @@ if (process.argv.includes("--load")) {
     const browser = await chromium.launch();
     try {
       const s = sessions[0];
-      const context = await browser.newContext();
+      const context = await browser.newContext({
+        ignoreHTTPSErrors: Boolean(tlsPort),
+      });
       await context.addCookies([
         {
           url: origin,
@@ -342,7 +354,7 @@ if (process.argv.includes("--load")) {
             const state = await res.json();
             await new Promise((resolve, reject) => {
               const socket = new WebSocket(
-                "ws://" +
+                (location.protocol === "https:" ? "wss://" : "ws://") +
                   location.host +
                   "/api/v1/matches/" +
                   state.board.id +

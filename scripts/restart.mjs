@@ -1,10 +1,15 @@
-// Run only against the isolated development Compose project. Keeps its volume.
+// Run only against the isolated synthetic Compose project. Keeps its volume.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
-const base = "http://127.0.0.1:" + (process.env.WEB_PORT ?? "8080");
+const tlsPort = process.env.REHEARSAL_HTTPS_PORT;
+if (tlsPort && !/^[0-9]{1,5}$/.test(tlsPort))
+  throw Error("Invalid local HTTPS port");
+const base = tlsPort
+  ? "https://127.0.0.1:" + tlsPort
+  : "http://127.0.0.1:" + (process.env.WEB_PORT ?? "8080");
 function compose(...args) {
   return execFileSync("docker", ["compose", ...args], { encoding: "utf8" });
 }
