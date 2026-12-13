@@ -28,3 +28,11 @@ Give each process one search at a time. Follow the [Stockfish protocol documenta
 | Capacity | Capture peak RSS, CPU, pool occupancy, queue wait and latency under [mixed load](README.md) as routes land. No container limit breach, starvation or missed interactive budget. |
 
 Attach sanitized transcripts, fixture diff, artifact identity and resource report. A pinned engine change invalidates prior profile qualification and requires a cache namespace change.
+
+## Local evidence for 2.1
+
+The [image](../../deploy/go.Dockerfile) keeps the entire upstream [sf_19 release](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19) archive contents, including source at `edb0d9db6731067ec50ce619ff372b463bc4dd5d`, AUTHORS and GPLv3 Copying.txt. It uses the unmodified Linux x86-64 universal build with embedded `nn-1a298aa575a0.nnue`. Both archive and executable SHA-256 values are checked during the build. Distribution review is still required before shipping images.
+
+Use the [CI download commands](../../.github/workflows/foundation.yml) and export `STOCKFISH_TEST_BINARY` pointing to the verified executable before running `sh scripts/check-go.sh`. The [native and protocol tests](../../internal/engine/engine_test.go) cover five profiles, both turns, quiet positions within ±200 cp, signed mate in one, terminal positions, restricted search, strength reset, 100 timeouts, process death, restart and reaping. The first run exposed a partial final iteration after 1.e4 at 12,000 nodes. Stockfish returned rank one at depth 9 and rank two at depth 8. The test now checks the completeness flag against the returned depth group. Go checks including race and integration passed locally. The isolated Compose engine reported healthy without published ports.
+
+Each of two processes has one thread, 16 MiB hash and a separate four-request admission limit. Screening, critical, verification, interactive and opponent budgets are 1,500, 30,000, 60,000, 12,000 and 8,000 nodes. Stability requires the same move at consecutive depths with exact bounds, unchanged mate or at most 50 cp drift. See [search policy](../../internal/engine/search.go). Mixed load including match commands awaits the arena.

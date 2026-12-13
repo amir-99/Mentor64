@@ -1,7 +1,9 @@
 package main
 
 import (
+	"chess-instructor/internal/engine"
 	"context"
+	"log/slog"
 	"time"
 
 	"chess-instructor/internal/jobs"
@@ -11,6 +13,10 @@ import (
 
 func main() {
 	platform.Run(func(ctx context.Context, p *pgxpool.Pool) error {
+		gateway := engine.Client{URL: "http://engine:8081"}
+		if err := gateway.Ready(ctx); err != nil {
+			slog.Warn("engine unavailable at startup")
+		}
 		c, err := jobs.Client(p)
 		if err != nil {
 			return err

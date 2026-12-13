@@ -1,8 +1,10 @@
 package main
 
 import (
+	"chess-instructor/internal/engine"
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
@@ -26,6 +28,10 @@ func main() {
 		return
 	}
 	platform.Run(func(ctx context.Context, p *pgxpool.Pool) error {
+		gateway := engine.Client{URL: "http://engine:8081"}
+		if err := gateway.Ready(ctx); err != nil {
+			slog.Warn("engine unavailable at startup")
+		}
 		server := &http.Server{Addr: ":8080", Handler: transport.New(p), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
 		done := make(chan error, 1)
 		go func() { done <- server.ListenAndServe() }()

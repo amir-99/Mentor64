@@ -45,8 +45,28 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
+  engine:
+    build:
+      <<: *go
+      target: engine
+      args: {COMMAND: engine}
+    networks: [calculation]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 2
+    mem_limit: 768m
+    pids_limit: 64
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/service", "check"]
+      interval: 10s
+      timeout: 7s
+      retries: 3
+
   worker:
     <<: *service
+    networks: [app, calculation]
     build:
       <<: *go
       args: {COMMAND: worker}
@@ -56,6 +76,7 @@ services:
 
   api:
     <<: *service
+    networks: [app, calculation]
     build:
       <<: *go
       args: {COMMAND: api}
@@ -72,7 +93,7 @@ services:
     build:
       context: .
       dockerfile: deploy/web.Dockerfile
-    ports: ["127.0.0.1:8080:8080"]
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
     networks: [app, ingress]
     read_only: true
     tmpfs: [/tmp]
@@ -86,6 +107,7 @@ services:
 
 networks:
   app: {internal: true}
+  calculation: {internal: true}
   ingress: {}
 volumes:
   postgres_data:

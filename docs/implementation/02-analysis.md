@@ -21,3 +21,7 @@ Also apply [data](../quality/data.md), [contracts](../quality/contracts.md) and 
 ## Entry fixtures
 
 The [PGN corpus](../../integration/testdata/games.pgn) and [expected rows](../../integration/testdata/manifest.csv) are original synthetic test data authorized for this project. The short draws model agreement. The learner is named `Learner`. Critical plies are one-based decisions, so ply 3 opens the board after two moves. Only record 3 and its repeat include a clock reading.
+
+### 2.1
+
+See [engine checks](../quality/engine.md#local-evidence-for-21). The API and worker probe the private gateway on startup. A failed probe leaves saved practice available.

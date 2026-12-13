@@ -15,6 +15,11 @@ jobs:
           go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
           sqlc generate
           test -z "$(git status --porcelain -- internal/store)"
+      - run: |
+          curl -fsSL --retry 3 https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz -o "$RUNNER_TEMP/sf.tgz"
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  $RUNNER_TEMP/sf.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/sf.tgz" -C "$RUNNER_TEMP"
+          echo "STOCKFISH_TEST_BINARY=$RUNNER_TEMP/stockfish/stockfish-linux-x86-64-universal" >> "$GITHUB_ENV"
       - run: sh scripts/check-go.sh
       - uses: actions/upload-artifact@v4
         if: always()
