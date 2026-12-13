@@ -112,7 +112,12 @@ type Worker struct {
 	Service Service
 }
 
-func (*Worker) Timeout(*river.Job[Teach]) time.Duration { return 20 * time.Second }
+func (w *Worker) Timeout(*river.Job[Teach]) time.Duration {
+	if w.Service.Provider.Evaluation() {
+		return 55 * time.Second
+	}
+	return 20 * time.Second
+}
 func (w *Worker) Work(ctx context.Context, j *river.Job[Teach]) error {
 	if j.Args.Version != 1 {
 		return river.JobCancel(store.ErrInvalid)
@@ -170,7 +175,7 @@ func (s Service) Process(ctx context.Context, j Teach) error {
 	}
 	text, display := saved(m, msg.Objective)
 	state, source := "complete", "saved"
-	if (msg.Objective == "compare" || msg.Objective == "explain") && s.Provider.Enabled() {
+	if (msg.Objective == "compare" || msg.Objective == "explain" || s.Provider.Evaluation() && (msg.Objective == "hint" || msg.Objective == "verify")) && s.Provider.Enabled() {
 		answer, err := s.Provider.Generate(ctx, llm.Request{ID: msg.ID, Revision: msg.Revision, Owner: msg.Owner, Game: msg.GameID, Ply: msg.Ply, Objective: msg.Objective})
 		switch {
 		case err == nil:

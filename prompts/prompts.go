@@ -2,7 +2,7 @@ package prompts
 
 import _ "embed"
 
-const Version = "review-v1"
+const Version = "review-v2"
 
-//go:embed review-v1.txt
+//go:embed review-v2.txt
 var Review string

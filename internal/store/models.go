@@ -175,6 +175,9 @@ type ProviderUsage struct {
 	Micros       int64
 	CreatedAt    pgtype.Timestamptz
 	FinishedAt   pgtype.Timestamptz
+	TokenBudget  int64
+	Provider     string
+	DecisionID   string
 }
 
 type ReviewMemory struct {

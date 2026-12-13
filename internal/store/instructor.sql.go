@@ -108,7 +108,7 @@ func (q *Queries) FinishMessage(ctx context.Context, arg FinishMessageParams) (i
 }
 
 const finishUsage = `-- name: FinishUsage :execrows
-UPDATE provider_usage SET state=$3,input_tokens=$4,output_tokens=$5,micros=$6,finished_at=clock_timestamp()
+UPDATE provider_usage SET state=$3,input_tokens=$4,output_tokens=$5,micros=$6,token_budget=$7,finished_at=clock_timestamp()
 WHERE request_id=$1 AND owner=$2 AND state='reserved'
 `
 
@@ -119,6 +119,7 @@ type FinishUsageParams struct {
 	InputTokens  int32
 	OutputTokens int32
 	Micros       int64
+	TokenBudget  int64
 }
 
 func (q *Queries) FinishUsage(ctx context.Context, arg FinishUsageParams) (int64, error) {
@@ -129,6 +130,7 @@ func (q *Queries) FinishUsage(ctx context.Context, arg FinishUsageParams) (int64
 		arg.InputTokens,
 		arg.OutputTokens,
 		arg.Micros,
+		arg.TokenBudget,
 	)
 	if err != nil {
 		return 0, err
@@ -137,7 +139,7 @@ func (q *Queries) FinishUsage(ctx context.Context, arg FinishUsageParams) (int64
 }
 
 const instructorContext = `-- name: InstructorContext :one
-SELECT s.experience,d.evidence FROM analysis_decisions d
+SELECT s.experience,d.evidence,i.original FROM analysis_decisions d
 JOIN analysis_runs a USING(game_id)
 JOIN imported_games i USING(game_id,owner)
 JOIN games g ON g.id=a.game_id AND g.owner=a.owner
@@ -157,12 +159,13 @@ type InstructorContextParams struct {
 type InstructorContextRow struct {
 	Experience string
 	Evidence   []byte
+	Original   string
 }
 
 func (q *Queries) InstructorContext(ctx context.Context, arg InstructorContextParams) (InstructorContextRow, error) {
 	row := q.db.QueryRow(ctx, instructorContext, arg.GameID, arg.Ply, arg.Owner)
 	var i InstructorContextRow
-	err := row.Scan(&i.Experience, &i.Evidence)
+	err := row.Scan(&i.Experience, &i.Evidence, &i.Original)
 	return i, err
 }
 
@@ -328,10 +331,13 @@ func (q *Queries) MemoryContext(ctx context.Context, arg MemoryContextParams) ([
 }
 
 const reserveUsage = `-- name: ReserveUsage :execrows
-INSERT INTO provider_usage(request_id,owner,caller,model,prompt,micros)
-SELECT $1::text,$2::bigint,$3::text,$4::text,$5::text,$6::bigint
-WHERE (SELECT coalesce(sum(micros),0) FROM provider_usage WHERE owner=$2) + $6 <= $7::bigint
-AND (SELECT coalesce(sum(micros),0) FROM provider_usage) + $6 <= $8::bigint
+INSERT INTO provider_usage(request_id,owner,caller,model,prompt,micros,provider,token_budget,decision_id)
+SELECT $1::text,$2::bigint,$3::text,$4::text,$5::text,$6::bigint,
+ $7::text,$8::bigint,$9::text
+WHERE (SELECT coalesce(sum(token_budget),0) FROM provider_usage WHERE owner=$2)+$8<=$10::bigint
+AND (SELECT coalesce(sum(token_budget),0) FROM provider_usage)+$8<=$11::bigint
+AND (SELECT coalesce(sum(micros),0) FROM provider_usage WHERE owner=$2) + $6 <= $12::bigint
+AND (SELECT coalesce(sum(micros),0) FROM provider_usage) + $6 <= $13::bigint
 ON CONFLICT DO NOTHING
 `
 
@@ -342,6 +348,11 @@ type ReserveUsageParams struct {
 	Model        string
 	Prompt       string
 	Micros       int64
+	Provider     string
+	BudgetTokens int64
+	DecisionID   string
+	UserTokens   int64
+	TotalTokens  int64
 	LearnerLimit int64
 	TotalLimit   int64
 }
@@ -354,6 +365,11 @@ func (q *Queries) ReserveUsage(ctx context.Context, arg ReserveUsageParams) (int
 		arg.Model,
 		arg.Prompt,
 		arg.Micros,
+		arg.Provider,
+		arg.BudgetTokens,
+		arg.DecisionID,
+		arg.UserTokens,
+		arg.TotalTokens,
 		arg.LearnerLimit,
 		arg.TotalLimit,
 	)

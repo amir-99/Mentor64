@@ -5,8 +5,10 @@ package integration
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -142,4 +144,36 @@ func provider(t *testing.T, p *pgxpool.Pool) {
 	a.Deployment = 100000
 	configure()
 	t.Run("memory", func(t *testing.T) { memoryEdits(t, p, llm.New(p, "worker"), owner, game) })
+
+	mode = "ok"
+	consent(true)
+	a.Input, a.Output, a.Learner, a.Deployment = 0, 0, 0, 0
+	a.DataPolicy = "synthetic-only"
+	a.TestTokenLimit = 10000001
+	a.LearnerTokens = 131584
+	a.Synthetic = []string{"wrong"}
+	configure()
+	if llm.New(p, "worker").Enabled() {
+		t.Fatal("oversized test budget")
+	}
+	a.TestTokenLimit = 131584
+	configure()
+	if _, err := llm.New(p, "worker").Generate(ctx, request()); err != llm.ErrDenied {
+		t.Fatal(err)
+	}
+	var original string
+	check(t, p.QueryRow(ctx, "SELECT original FROM imported_games WHERE owner=$1 AND game_id=$2", owner, game).Scan(&original))
+	a.Synthetic = []string{fmt.Sprintf("%x", sha256.Sum256([]byte(strings.TrimSpace(original))))}
+	configure()
+	r := request()
+	r.Objective = "hint"
+	_, err = llm.New(p, "worker").Generate(ctx, r)
+	check(t, err)
+	if _, err = llm.New(p, "api").Generate(ctx, request()); err != llm.ErrBudget {
+		t.Fatal(err)
+	}
+	check(t, p.QueryRow(ctx, "SELECT sum(token_budget) FROM provider_usage").Scan(&total))
+	if total != 60 {
+		t.Fatal(total)
+	}
 }

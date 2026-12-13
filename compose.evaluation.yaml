@@ -1,0 +1,17 @@
+services:
+  worker:
+    user: "${EVALUATION_UID:?}:${EVALUATION_GID:?}"
+    networks: [app, calculation, provider]
+    secrets: [llm_key, llm_approval]
+    environment:
+      LLM_API_KEY_FILE: /run/secrets/llm_key
+      LLM_APPROVAL_FILE: /run/secrets/llm_approval
+      LLM_API_BASE_URL: "${EVALUATION_BASE:?}"
+      LLM_MODEL: hermes-agent
+networks:
+  provider: {}
+secrets:
+  llm_key:
+    file: ./secrets/llm_api_key.txt
+  llm_approval:
+    file: ./secrets/evaluation.json

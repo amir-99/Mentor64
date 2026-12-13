@@ -20,7 +20,7 @@ Apply [contracts](../quality/contracts.md), [web](../quality/web.md), [deploymen
 
 ## Implementation evidence
 
-See [3.1 provider checks](../quality/instructor.md#31-hosted-boundary). Live evaluation remains disabled pending provider, model, privacy and spending approval.
+See [3.1 provider checks](../quality/instructor.md#31-hosted-boundary). The initial checks used scripted responses. The protected test override requires separate approval.
 
 See [3.2 tool scope and fixtures](../quality/instructor.md#32-tools).
 
@@ -29,3 +29,5 @@ See [3.3 message and stream checks](../quality/instructor.md#33-messages).
 See [3.4 learner memory checks](../quality/instructor.md#34-learner-memory).
 
 See [3.5 guided review](../quality/instructor.md#35-guided-review) for the deterministic exit exercise and the open hosted evaluation gate.
+
+See the [protected Hermes evaluation](../quality/instructor.md#protected-hermes-evaluation) for the later synthetic-only approval, prompt and observed token usage.
