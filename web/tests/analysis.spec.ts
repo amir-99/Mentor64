@@ -96,6 +96,12 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await activate("Today");
   await page.getByLabel("Time for this session").selectOption("5");
   await expect(page.getByText("About 5 min")).toBeVisible();
+  for (const id of ["king-safety", "open-white"]) {
+    await activate("Choose another");
+    await expect(
+      page.getByRole("link", { name: "Try an example" }),
+    ).toHaveAttribute("href", "/examples/" + id);
+  }
   await activate("Choose another");
   await expect(page.getByText("Review a game", { exact: true })).toBeVisible();
   await activate("Choose another");
@@ -124,7 +130,9 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByText("Played in the game · Qh4#")).toBeVisible();
   await activate("Compare");
   await expect(page.getByText(/This alternative avoids/)).toBeVisible();
-  await expect(page.getByText("Practice this idea")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Practice this idea" }),
+  ).toHaveAttribute("href", /^\/academy\?practice=king-safety&source=.+/);
   await activate("My notes");
   await page.getByLabel("Entry type").selectOption("summary");
   await page.getByLabel("Topic").selectOption("king safety");
@@ -203,7 +211,15 @@ test("import, inspect a critical position and reopen the saved report", async ({
   const academy = page.getByRole("link", { name: /^Academy/ });
   if (touch) await academy.tap();
   else await academy.press("Enter");
-  await expect(page.getByText(/awaiting chess review/)).toBeVisible();
+  await expect(page.getByText("Optional diagnostic")).toBeVisible();
+  await activate("Create my plan");
+  await expect(page.getByText(/Lesson 1 of \d+ · explain/)).toBeVisible();
+  await expect(page.getByText("Look for checks before moving")).toBeVisible();
+  await access();
+  await activate("Continue");
+  await expect(page.getByText(/Lesson 1 of \d+ · demonstrate/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Lesson 1 of \d+ · demonstrate/)).toBeVisible();
   await activate("Progress");
   await expect(page.getByText(/1 observation/)).toBeVisible();
   await expect(page.getByText(/low confidence/)).toBeVisible();

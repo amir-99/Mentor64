@@ -12,7 +12,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"chess-instructor/content"
@@ -32,26 +31,20 @@ import (
 	"reflect"
 )
 
-// The private test filesystem never alters the embedded draft catalog.
+// Only the four starter fixtures belong to this fixed-budget course replay.
 func fixtureCatalog(t *testing.T) knowledge.Catalog {
-	data, err := content.Files.ReadFile("catalog.json")
+	t.Helper()
+	catalog, err := knowledge.Load(content.Files)
 	check(t, err)
-	var list []knowledge.Concept
-	check(t, json.Unmarshal(data, &list))
-	files := fstest.MapFS{}
-	for i, c := range list {
-		list[i].State = "published"
-		list[i].Reviewer = "unit fixture"
-		b, err := content.Files.ReadFile(c.ID + ".md")
-		check(t, err)
-		files[c.ID+".md"] = &fstest.MapFile{Data: b}
+	starters := knowledge.Catalog{}
+	for _, id := range []string{"king-safety", "open-white", "open-black", "queen-mate"} {
+		c, ok := catalog[id]
+		if !ok {
+			t.Fatalf("missing published starter %s", id)
+		}
+		starters[id] = c
 	}
-	data, err = json.Marshal(list)
-	check(t, err)
-	files["catalog.json"] = &fstest.MapFile{Data: data}
-	catalog, err := knowledge.Load(files)
-	check(t, err)
-	return catalog
+	return starters
 }
 func academyChecks(t *testing.T, p *pgxpool.Pool, owner int64, source string) {
 	ctx := t.Context()

@@ -45,8 +45,10 @@ func exam(t *testing.T, p *pgxpool.Pool, owner int64, game string) {
 	call(cookie, "GET", "openings", nil, 200)
 	call(cookie, "GET", "today?minutes=0", nil, 400)
 	call(cookie, "GET", "today?minutes=5", nil, 200)
-	call(cookie, "GET", "examples/king-safety", nil, 404)
-	call(cookie, "POST", "examples/king-safety", study.Attempt{Revision: 1, Move: "e2e4"}, 404)
+	call(cookie, "GET", "examples/king-safety", nil, 200)
+	call(cookie, "POST", "examples/king-safety", study.Attempt{Revision: 1, Move: "e2e4"}, 200)
+	call(cookie, "GET", "examples/queen-mate", nil, 404)
+	call(cookie, "GET", "examples/italian", nil, 404)
 	call(cookie, "POST", "matches", settings, 200)
 	for _, token := range []string{cookie, other} {
 		if !strings.Contains(call(token, "GET", "session", nil, 200), id) {

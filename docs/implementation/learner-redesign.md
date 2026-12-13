@@ -13,7 +13,7 @@ This plan records the design proposed on 13 December 2026 and the resulting loca
 | Features | Available in the local build | Limits |
 | --- | --- | --- |
 | 1–6 | Today, Games, Practice and Progress, guided prediction, replay of the actual reply, saved notes, retry and branching | A prediction is ungraded. A fresh preview changes the stored decision only on submission. |
-| 7–9 | Time-aware suggestions, example reset, confirmation for a personal exercise and direct review links | Example and exercise paths were tested with private fixtures. The four embedded concepts await review. A personal exercise currently supports an imported missed defense against immediate mate. |
+| 7–9 | Time-aware suggestions, example reset, confirmation for a personal exercise and direct review links | The [64 published lessons](../quality/academy.md#41-catalog) include two unscored starter examples. A personal exercise currently supports an imported missed defense against immediate mate. |
 | 10–11 | Games includes finished matches and Progress lists the observations behind each total | Match replay requires a completed report. Independent transfer still needs approved unseen positions. |
 | 12–13 | Library filters by side, result and private note topic. Practice offers repeated opening decisions. A course can launch an opening or ending on the board. | Filters cover the latest 50 imports. Opening practice groups identical move orders in the first five moves of the latest 50 analyzed imports. Broader repertoire and ending content await review. |
 

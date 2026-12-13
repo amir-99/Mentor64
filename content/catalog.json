@@ -4,7 +4,7 @@
     "objective": "Prevent checkmate on the next move",
     "prerequisites": [], "minutes": 5,
     "source": "Mentor64 synthetic training game", "rights": "Original project material",
-    "reviewer": "", "state": "draft",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
     "start": "standard", "history": ["f2f3", "e7e5"],
     "examples": ["g2g3", "e2e4"], "task": "avoid-mate"
   },
@@ -13,7 +13,7 @@
     "objective": "Recall a central opening for White",
     "prerequisites": [], "minutes": 3,
     "source": "Mentor64 original opening example", "rights": "Original project material",
-    "reviewer": "", "state": "draft",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
     "start": "standard", "history": [],
     "examples": ["e2e4", "d2d4"], "task": "recall"
   },
@@ -22,7 +22,7 @@
     "objective": "Recall the symmetrical reply to 1. e4",
     "prerequisites": ["open-white"], "minutes": 3,
     "source": "Mentor64 original opening example", "rights": "Original project material",
-    "reviewer": "", "state": "draft",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
     "start": "standard", "history": ["e2e4"],
     "examples": ["e7e5"], "task": "recall"
   },
@@ -31,8 +31,548 @@
     "objective": "Use a protected queen to checkmate in one",
     "prerequisites": ["king-safety"], "minutes": 4,
     "source": "Mentor64 composed position", "rights": "Original project material",
-    "reviewer": "", "state": "draft",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
     "start": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "history": [],
     "examples": ["g6g7"], "task": "mate"
+  },
+  {
+    "id": "reti", "version": 1, "level": "beginner",
+    "objective": "Recall the Réti Opening",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, A09 Réti Opening", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["g1f3", "d7d5"],
+    "examples": ["c2c4"], "task": "recall"
+  },
+  {
+    "id": "kings-english", "version": 1, "level": "beginner",
+    "objective": "Recall the King's English response to c4",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, A20 English Opening: King's English Variation", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["c2c4"],
+    "examples": ["e7e5"], "task": "recall"
+  },
+  {
+    "id": "dutch", "version": 1, "level": "beginner",
+    "objective": "Recall the Dutch Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, A80 Dutch Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4"],
+    "examples": ["f7f5"], "task": "recall"
+  },
+  {
+    "id": "benoni", "version": 1, "level": "beginner",
+    "objective": "Recall the Benoni Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, A56 Benoni Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "g8f6", "c2c4"],
+    "examples": ["c7c5"], "task": "recall"
+  },
+  {
+    "id": "scandinavian", "version": 1, "level": "beginner",
+    "objective": "Recall the Scandinavian Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, B01 Scandinavian Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4"],
+    "examples": ["d7d5"], "task": "recall"
+  },
+  {
+    "id": "alekhine", "version": 1, "level": "beginner",
+    "objective": "Recall the Alekhine Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, B02 Alekhine Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4"],
+    "examples": ["g8f6"], "task": "recall"
+  },
+  {
+    "id": "pirc", "version": 1, "level": "beginner",
+    "objective": "Recall the Pirc Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, B07 Pirc Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "d7d6", "d2d4", "g8f6", "b1c3"],
+    "examples": ["g7g6"], "task": "recall"
+  },
+  {
+    "id": "caro-kann", "version": 1, "level": "beginner",
+    "objective": "Recall the Caro-Kann Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, B12 Caro-Kann Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c6", "d2d4"],
+    "examples": ["d7d5"], "task": "recall"
+  },
+  {
+    "id": "sicilian", "version": 1, "level": "beginner",
+    "objective": "Recall the Sicilian Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, B20 Sicilian Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4"],
+    "examples": ["c7c5"], "task": "recall"
+  },
+  {
+    "id": "alapin", "version": 1, "level": "beginner",
+    "objective": "Recall the Alapin Variation in the Sicilian Defense",
+    "prerequisites": ["sicilian"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, B22 Sicilian Defense: Alapin Variation", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c5"],
+    "examples": ["c2c3"], "task": "recall"
+  },
+  {
+    "id": "closed-sicilian", "version": 1, "level": "beginner",
+    "objective": "Recall the Closed Sicilian",
+    "prerequisites": ["sicilian"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, B23 Sicilian Defense: Closed", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c5"],
+    "examples": ["b1c3"], "task": "recall"
+  },
+  {
+    "id": "open-sicilian", "version": 1, "level": "beginner",
+    "objective": "Recall the central exchange in the Open Sicilian",
+    "prerequisites": ["sicilian"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, B50 Sicilian Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4"],
+    "examples": ["c5d4"], "task": "recall"
+  },
+  {
+    "id": "dragon", "version": 1, "level": "intermediate",
+    "objective": "Recall the Dragon Variation in the Sicilian Defense",
+    "prerequisites": ["sicilian-knight"], "minutes": 3,
+    "source": "lichess-org/chess-openings@48a8c0e7, B70 Sicilian Defense: Dragon Variation", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3"],
+    "examples": ["g7g6"], "task": "recall"
+  },
+  {
+    "id": "najdorf", "version": 1, "level": "intermediate",
+    "objective": "Recall the Najdorf Variation in the Sicilian Defense",
+    "prerequisites": ["sicilian-knight"], "minutes": 3,
+    "source": "lichess-org/chess-openings@48a8c0e7, B90 Sicilian Defense: Najdorf Variation", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3"],
+    "examples": ["a7a6"], "task": "recall"
+  },
+  {
+    "id": "french", "version": 1, "level": "beginner",
+    "objective": "Recall the French Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C00 French Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e6", "d2d4"],
+    "examples": ["d7d5"], "task": "recall"
+  },
+  {
+    "id": "winawer", "version": 1, "level": "beginner",
+    "objective": "Recall the Winawer Variation in the French Defense",
+    "prerequisites": ["french"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C15 French Defense: Winawer Variation", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e6", "d2d4", "d7d5", "b1c3"],
+    "examples": ["f8b4"], "task": "recall"
+  },
+  {
+    "id": "petrov", "version": 1, "level": "beginner",
+    "objective": "Recall Petrov's Defense",
+    "prerequisites": ["open-black"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C42 Petrov's Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3"],
+    "examples": ["g8f6"], "task": "recall"
+  },
+  {
+    "id": "scotch", "version": 1, "level": "beginner",
+    "objective": "Recall the Scotch Game",
+    "prerequisites": ["open-black"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C44 Scotch Game", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6"],
+    "examples": ["d2d4"], "task": "recall"
+  },
+  {
+    "id": "four-knights", "version": 1, "level": "beginner",
+    "objective": "Recall the Four Knights Game",
+    "prerequisites": ["open-black"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C47 Four Knights Game", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6", "b1c3"],
+    "examples": ["g8f6"], "task": "recall"
+  },
+  {
+    "id": "italian", "version": 1, "level": "beginner",
+    "objective": "Recall the Italian Game",
+    "prerequisites": ["open-black"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C50 Italian Game", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6"],
+    "examples": ["f1c4"], "task": "recall"
+  },
+  {
+    "id": "piano", "version": 1, "level": "beginner",
+    "objective": "Recall the Giuoco Piano in the Italian Game",
+    "prerequisites": ["italian"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C50 Italian Game: Giuoco Piano", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"],
+    "examples": ["f8c5"], "task": "recall"
+  },
+  {
+    "id": "ruy-lopez", "version": 1, "level": "beginner",
+    "objective": "Recall the Ruy Lopez",
+    "prerequisites": ["open-black"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C60 Ruy Lopez", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6"],
+    "examples": ["f1b5"], "task": "recall"
+  },
+  {
+    "id": "morphy", "version": 1, "level": "beginner",
+    "objective": "Recall the Morphy Defense in the Ruy Lopez",
+    "prerequisites": ["ruy-lopez"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, C70 Ruy Lopez: Morphy Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"],
+    "examples": ["a7a6"], "task": "recall"
+  },
+  {
+    "id": "queens-gambit", "version": 1, "level": "beginner",
+    "objective": "Recall the Queen's Gambit",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, D06 Queen's Gambit", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "d7d5"],
+    "examples": ["c2c4"], "task": "recall"
+  },
+  {
+    "id": "slav", "version": 1, "level": "beginner",
+    "objective": "Recall the Slav Defense",
+    "prerequisites": ["queens-gambit"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, D10 Slav Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "d7d5", "c2c4"],
+    "examples": ["c7c6"], "task": "recall"
+  },
+  {
+    "id": "gambit-accepted", "version": 1, "level": "beginner",
+    "objective": "Recall the Queen's Gambit Accepted",
+    "prerequisites": ["queens-gambit"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, D20 Queen's Gambit Accepted", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "d7d5", "c2c4"],
+    "examples": ["d5c4"], "task": "recall"
+  },
+  {
+    "id": "gambit-declined", "version": 1, "level": "beginner",
+    "objective": "Recall the Queen's Gambit Declined",
+    "prerequisites": ["queens-gambit"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, D30 Queen's Gambit Declined", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "d7d5", "c2c4"],
+    "examples": ["e7e6"], "task": "recall"
+  },
+  {
+    "id": "catalan", "version": 1, "level": "beginner",
+    "objective": "Recall the Catalan Opening",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, E00 Catalan Opening", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "g8f6", "c2c4", "e7e6"],
+    "examples": ["g2g3"], "task": "recall"
+  },
+  {
+    "id": "nimzo", "version": 1, "level": "beginner",
+    "objective": "Recall the Nimzo-Indian Defense",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "lichess-org/chess-openings@48a8c0e7, E20 Nimzo-Indian Defense", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "g8f6", "c2c4", "e7e6", "b1c3"],
+    "examples": ["f8b4"], "task": "recall"
+  },
+  {
+    "id": "kings-indian", "version": 1, "level": "intermediate",
+    "objective": "Recall the Normal Variation in the King's Indian Defense",
+    "prerequisites": ["open-white"], "minutes": 3,
+    "source": "lichess-org/chess-openings@48a8c0e7, E70 King's Indian Defense: Normal Variation", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "g8f6", "c2c4", "g7g6", "b1c3", "f8g7", "e2e4"],
+    "examples": ["d7d6"], "task": "recall"
+  },
+  {
+    "id": "challenge-center", "version": 1, "level": "intermediate",
+    "objective": "Recall how to challenge two white pawns in the Nimzo-Indian",
+    "prerequisites": ["nimzo"], "minutes": 3,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, fund-centre-control position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "g8f6", "c2c4", "e7e6", "b1c3", "f8b4", "e2e4"],
+    "examples": ["d7d5"], "task": "recall"
+  },
+  {
+    "id": "defend-f7", "version": 1, "level": "beginner",
+    "objective": "Prevent mate on f7 against the early queen",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, fund-development position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "d1h5", "b8c6", "f1c4"],
+    "examples": ["g7g6"], "task": "avoid-mate"
+  },
+  {
+    "id": "loose-queen", "version": 1, "level": "intermediate",
+    "objective": "Recall how to win a queen for a knight in the Scotch",
+    "prerequisites": ["open-black"], "minutes": 3,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, fund-queen-early position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6", "d2d4", "e5d4", "d1d4"],
+    "examples": ["c6d4"], "task": "recall"
+  },
+  {
+    "id": "punish-delay", "version": 1, "level": "beginner",
+    "objective": "Recall how to open the center after a slow pawn move",
+    "prerequisites": ["open-black"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, fund-out-of-book position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "h7h6"],
+    "examples": ["d2d4"], "task": "recall"
+  },
+  {
+    "id": "piano-center", "version": 1, "level": "beginner",
+    "objective": "Recall how to prepare the central break in the Italian",
+    "prerequisites": ["piano"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-italian position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5"],
+    "examples": ["c2c3"], "task": "recall"
+  },
+  {
+    "id": "lopez-retreat", "version": 1, "level": "beginner",
+    "objective": "Recall how to keep pressure on c6 in the Ruy Lopez",
+    "prerequisites": ["morphy"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-ruy-lopez position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"],
+    "examples": ["b5a4"], "task": "recall"
+  },
+  {
+    "id": "sicilian-knight", "version": 1, "level": "intermediate",
+    "objective": "Recall how to defend e4 in the Open Sicilian",
+    "prerequisites": ["open-sicilian"], "minutes": 3,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-sicilian-open position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6"],
+    "examples": ["b1c3"], "task": "recall"
+  },
+  {
+    "id": "closed-attack", "version": 1, "level": "intermediate",
+    "objective": "Recall how to gain kingside space in the Closed Sicilian",
+    "prerequisites": ["closed-sicilian"], "minutes": 3,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-sicilian-closed position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c5", "b1c3", "b8c6", "g2g3", "g7g6", "f1g2", "f8g7", "d2d3", "d7d6"],
+    "examples": ["f2f4"], "task": "recall"
+  },
+  {
+    "id": "alapin-counter", "version": 1, "level": "beginner",
+    "objective": "Recall how to strike back in the Alapin",
+    "prerequisites": ["alapin"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-sicilian-alapin position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c5", "c2c3"],
+    "examples": ["d7d5"], "task": "recall"
+  },
+  {
+    "id": "french-chain", "version": 1, "level": "beginner",
+    "objective": "Recall how to build a pawn chain against the Winawer",
+    "prerequisites": ["winawer"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-french position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "f8b4"],
+    "examples": ["e4e5"], "task": "recall"
+  },
+  {
+    "id": "caro-knight", "version": 1, "level": "beginner",
+    "objective": "Recall how to protect e4 in the Caro-Kann",
+    "prerequisites": ["caro-kann"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-caro-kann position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c6", "d2d4", "d7d5"],
+    "examples": ["b1c3"], "task": "recall"
+  },
+  {
+    "id": "declined-pin", "version": 1, "level": "beginner",
+    "objective": "Recall how to pin the knight in the Queen's Gambit Declined",
+    "prerequisites": ["gambit-declined"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-qgd position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6"],
+    "examples": ["c1g5"], "task": "recall"
+  },
+  {
+    "id": "accepted-development", "version": 1, "level": "beginner",
+    "objective": "Recall how to control e5 after the Queen's Gambit is accepted",
+    "prerequisites": ["gambit-accepted"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-qga position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "d7d5", "c2c4", "d5c4"],
+    "examples": ["g1f3"], "task": "recall"
+  },
+  {
+    "id": "slav-knight", "version": 1, "level": "beginner",
+    "objective": "Recall how to reinforce d4 against the Slav",
+    "prerequisites": ["slav"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-slav position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "d7d5", "c2c4", "c7c6"],
+    "examples": ["g1f3"], "task": "recall"
+  },
+  {
+    "id": "indian-development", "version": 1, "level": "intermediate",
+    "objective": "Recall how to develop behind the center in the King's Indian",
+    "prerequisites": ["kings-indian"], "minutes": 3,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-kings-indian position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "g8f6", "c2c4", "g7g6", "b1c3", "f8g7", "e2e4", "d7d6"],
+    "examples": ["g1f3"], "task": "recall"
+  },
+  {
+    "id": "nimzo-bishop", "version": 1, "level": "beginner",
+    "objective": "Recall how to prepare a bishop recapture in the Nimzo-Indian",
+    "prerequisites": ["nimzo"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-nimzo-indian position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "g8f6", "c2c4", "e7e6", "b1c3", "f8b4"],
+    "examples": ["e2e3"], "task": "recall"
+  },
+  {
+    "id": "english-knight", "version": 1, "level": "beginner",
+    "objective": "Recall how to add pressure on d5 in the English",
+    "prerequisites": ["kings-english"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-english position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["c2c4", "e7e5"],
+    "examples": ["b1c3"], "task": "recall"
+  },
+  {
+    "id": "london-bishop", "version": 1, "level": "beginner",
+    "objective": "Recall how to develop the London bishop before e3",
+    "prerequisites": ["open-white"], "minutes": 2,
+    "source": "RagnarPitla/chess-local-learning@fe12ac59, open-london position 1", "rights": "MIT, Copyright (c) 2025 Ragnar Pitla, see chess-local-learning.LICENSE",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "d7d5"],
+    "examples": ["c1f4"], "task": "recall"
+  },
+  {
+    "id": "mate-barnes", "version": 1, "level": "beginner",
+    "objective": "Mate in one on the exposed e8 diagonal",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/0IOGk", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "f7f6", "f1c4", "g7g5"],
+    "examples": ["d1h5"], "task": "mate"
+  },
+  {
+    "id": "mate-bishop", "version": 1, "level": "beginner",
+    "objective": "Mate in one after the g-pawn captures",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/098RM", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "f7f5", "e4f5", "g7g6", "f1e2", "g6f5"],
+    "examples": ["e2h5"], "task": "mate"
+  },
+  {
+    "id": "mate-queen-bait", "version": 1, "level": "beginner",
+    "objective": "Mate in one after losing the queen",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/01YNx", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["g1f3", "d7d6", "e2e4", "c8g4", "f1c4", "h7h6", "f3e5", "g4d1"],
+    "examples": ["c4f7"], "task": "mate"
+  },
+  {
+    "id": "mate-bird", "version": 1, "level": "beginner",
+    "objective": "Mate in one against the Bird Opening",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/0GLqN", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["f2f4", "d7d5", "b1a3", "e7e6", "g2g4", "h7h6", "a3b1"],
+    "examples": ["d8h4"], "task": "mate"
+  },
+  {
+    "id": "mate-vant-kruijs", "version": 1, "level": "beginner",
+    "objective": "Mate in one with two attackers on the same pawn",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/0I8Af", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e3", "e7e6", "a2a4", "f8c5", "b1a3", "d8f6", "e3e4"],
+    "examples": ["f6f2"], "task": "mate"
+  },
+  {
+    "id": "mate-f-file", "version": 1, "level": "beginner",
+    "objective": "Mate in one down the f-file",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/0Jfvm", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "f1c4", "g8f6", "d1f3", "b8c6", "g1e2", "f6e4"],
+    "examples": ["f3f7"], "task": "mate"
+  },
+  {
+    "id": "mate-pinned-pawn", "version": 1, "level": "beginner",
+    "objective": "Mate in one using the pin on e7",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/0L9US", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "c7c6", "b1c3", "d7d5", "d1e2", "g8f6", "h2h3", "d5e4", "c3e4", "b8d7"],
+    "examples": ["e4d6"], "task": "mate"
+  },
+  {
+    "id": "mate-d-file", "version": 1, "level": "beginner",
+    "objective": "Mate in one with a knight and a supporting queen",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/00Bn0", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["d2d4", "e7e6", "c1f4", "c7c5", "b1c3", "c5d4", "d1d4", "b8c6", "d4d1", "g8e7", "c3b5", "e6e5"],
+    "examples": ["b5d6"], "task": "mate"
+  },
+  {
+    "id": "mate-crowded-king", "version": 1, "level": "beginner",
+    "objective": "Mate in one beside a blocked white king",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/0HrIQ", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["e2e4", "e7e5", "b1c3", "b8c6", "g2g3", "f8b4", "g1e2", "g8e7", "d2d3", "c6d4", "c1d2"],
+    "examples": ["d4f3"], "task": "mate"
+  },
+  {
+    "id": "mate-bishop-net", "version": 1, "level": "beginner",
+    "objective": "Mate in one while the bishop is under attack",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/0Ip8y", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["b2b3", "d7d5", "c1b2", "g8f6", "e2e3", "c8g4", "d1f3", "b8c6", "f3g3", "c6b4", "h2h3"],
+    "examples": ["b4c2"], "task": "mate"
+  },
+  {
+    "id": "mate-english", "version": 1, "level": "beginner",
+    "objective": "Mate in one after the d-pawn advances",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/0JDhv", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["c2c4", "c7c5", "e2e4", "b8c6", "b1c3", "g7g6", "g1e2", "f8g7", "g2g3", "c6e5", "d2d4"],
+    "examples": ["e5f3"], "task": "mate"
+  },
+  {
+    "id": "mate-queen-sacrifice", "version": 1, "level": "beginner",
+    "objective": "Mate in one after a queen sacrifice",
+    "prerequisites": ["king-safety"], "minutes": 3,
+    "source": "Lichess puzzle export 2026-12-02, https://lichess.org/training/09GYu", "rights": "CC0-1.0",
+    "reviewer": "User approval (2026-12-13)", "state": "published",
+    "start": "standard", "history": ["f2f4", "e7e5", "f4e5", "d7d6", "e5d6", "f8d6", "g2g3", "d8g5", "g1f3", "g5g3", "h2g3"],
+    "examples": ["d6g3"], "task": "mate"
   }
 ]

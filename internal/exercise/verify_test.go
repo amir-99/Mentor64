@@ -2,14 +2,51 @@ package exercise
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"testing"
 
+	"chess-instructor/content"
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/engine"
 	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/store"
 )
+
+// Verify drafts offline too, without making them available to learners.
+func TestCatalogPractice(t *testing.T) {
+	binary := os.Getenv("STOCKFISH_TEST_BINARY")
+	if binary == "" {
+		t.Skip("requires native engine")
+	}
+	data, err := content.Files.ReadFile("catalog.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var corpus []knowledge.Concept
+	if err := json.Unmarshal(data, &corpus); err != nil {
+		t.Fatal(err)
+	}
+	pool := engine.NewPool(binary)
+	defer pool.Close()
+	for _, c := range corpus {
+		t.Run(c.ID, func(t *testing.T) {
+			key, err := Verify(t.Context(), pool, Key{Concept: c}, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			g, err := c.Position()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, m := range c.Examples {
+				if _, ok := key.Accept(g, m); !ok {
+					t.Errorf("missing example %s", m)
+				}
+			}
+		})
+	}
+}
 
 type inconclusive struct{}
 

@@ -21,7 +21,7 @@ Use [learning](../quality/learning.md), [hosted AI](../quality/ai.md), [data](..
 
 ## Implementation evidence
 
-See [learner checks](../quality/learner.md) and [4.1 catalog validation](../quality/academy.md#41-catalog). All initial material is draft pending chess review.
+See [learner checks](../quality/learner.md) and [4.1 catalog validation](../quality/academy.md#41-catalog). The user approved the four starters and [60 imported lessons](../quality/lesson-sources.md) for publication on 13 December 2026. Independent chess review remains open for release. For M12 and M20, match each imported position and answer to its source, preserve the license notice and verify that no draft reaches a learner. Step 4.5 checks the whole catalog with the native verification profile.
 
 See [4.2 skill replay and diagnostic checks](../quality/academy.md#42-baseline).
 

@@ -21,6 +21,8 @@ Mentor64 is a self-hosted chess trainer. Review a finished game, try an alternat
 
 Saved practice works during engine outages. No hosted API keys are needed. Coaching uses saved evidence by default. Hosted generation and unreviewed lessons stay disabled. See the [release hold and test results](docs/quality/rehearsal.md).
 
+Open **Academy → Create my plan** to study from 64 published lessons. Mentor64 selects a sequence that fits your goals, prerequisites and available time. For a specific opening or mating pattern, browse the [60 imported lessons](docs/quality/lesson-sources.md) and play the setup on a **Practice both sides** board.
+
 ## Run locally
 
 The tested setup is Linux on x86-64 with Docker Engine, Docker Compose, OpenSSL, and port 8080 available. Docker builds the Go services and browser app for you.
@@ -104,6 +106,6 @@ The [test guide and results](docs/quality/foundation.md) cover PostgreSQL integr
 
 The [learner redesign](docs/implementation/learner-redesign.md) prioritizes a short review of one decision from a finished game. The [research notes](docs/learner-research.md) compare eight chess tools and document the mobile experience before the redesign.
 
-The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). The [guided review](docs/implementation/03-instructor.md) uses saved evidence with hosted coaching disabled. The [academy](docs/implementation/04-academy.md) needs reviewed content before publishing courses. [Practice matches and assessments](docs/implementation/05-arena.md) support computer opponents. Independent transfer scoring requires approved unseen positions.
+The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). The [guided review](docs/implementation/03-instructor.md) uses saved evidence with hosted coaching disabled. The [academy](docs/implementation/04-academy.md) builds courses from the published catalog. [Practice matches and assessments](docs/implementation/05-arena.md) support computer opponents. Independent transfer scoring requires approved unseen positions.
 
 The [product specification](docs/PRODUCT_DESCRIPTION.md) describes the full vision. The [implementation map](docs/README.md) connects each feature to the delivery plan, including [release checks](docs/implementation/06-release.md) and [optional extensions](docs/implementation/07-expansion.md).

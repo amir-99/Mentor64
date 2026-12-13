@@ -3,5 +3,5 @@ package content
 
 import "embed"
 
-//go:embed *.md catalog.json
+//go:embed *.md catalog.json chess-local-learning.LICENSE
 var Files embed.FS

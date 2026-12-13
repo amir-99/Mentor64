@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -10,18 +11,28 @@ import (
 )
 
 func TestCatalog(t *testing.T) {
-	if _, err := Load(content.Files); err != nil {
+	live, err := Load(content.Files)
+	if err != nil {
 		t.Fatal(err)
 	}
 	data, err := content.Files.ReadFile("catalog.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	load := func(change func([]Concept), unsafe bool) (Catalog, error) {
-		var entries []Concept
-		if err := json.Unmarshal(data, &entries); err != nil {
-			t.Fatal(err)
+	var corpus []Concept
+	if err := json.Unmarshal(data, &corpus); err != nil {
+		t.Fatal(err)
+	}
+	if len(live) < 64 {
+		t.Fatalf("expected the 64 approved lessons, got %d", len(live))
+	}
+	for _, c := range corpus {
+		if _, ok := live[c.ID]; ok != (c.State == "published") {
+			t.Fatalf("unexpected visibility for %s (%s)", c.ID, c.State)
 		}
+	}
+	load := func(change func([]Concept), unsafe bool) (Catalog, error) {
+		entries := slices.Clone(corpus)
 		fs := fstest.MapFS{}
 		for i, c := range entries {
 			entries[i].Reviewer = "fixture reviewer"
@@ -39,11 +50,22 @@ func TestCatalog(t *testing.T) {
 	}
 	unchanged := func(_ []Concept) {}
 	catalog, err := load(unchanged, false)
-	if err != nil || len(catalog) != 4 || catalog["queen-mate"].Markdown == "" {
-		t.Fatal(catalog, err)
+	if err != nil || len(catalog) != len(corpus) || catalog["queen-mate"].Markdown == "" {
+		t.Fatalf("loaded %d of %d lessons: %v", len(catalog), len(corpus), err)
 	}
 	if _, err = load(unchanged, true); err == nil {
 		t.Fatal("unsafe text")
+	}
+	filtered, err := load(func(entries []Concept) {
+		for i, c := range entries {
+			if c.ID == "queen-mate" {
+				entries[i].State = "draft"
+				entries[i].Reviewer = ""
+			}
+		}
+	}, false)
+	if _, visible := filtered["queen-mate"]; err != nil || visible || len(filtered) != len(corpus)-1 {
+		t.Fatalf("draft filtering failed: %v", err)
 	}
 	for name, change := range map[string]func([]Concept){
 		"cycle":        func(c []Concept) { c[0].Prerequisites = []string{"queen-mate"} },
