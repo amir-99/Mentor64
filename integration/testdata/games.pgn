@@ -1,0 +1,360 @@
+[Event "Training fixture"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "0-1"]
+
+1. f3 e5 2. g4 Qh4# 0-1
+
+[Event "Synthetic 2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1-0"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0
+
+[Event "Synthetic 3"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. e4 {[%clk 0:04:59]} c5 (1... e5) 2. Nf3 d6 1/2-1/2
+
+[Event "Synthetic 4"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. e4 e5 1/2-1/2
+
+[Event "Synthetic 5"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. e4 d5 1/2-1/2
+
+[Event "Synthetic 6"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. e4 Nf6 1/2-1/2
+
+[Event "Synthetic 7"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. e4 c5 1/2-1/2
+
+[Event "Synthetic 8"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. e4 e6 1/2-1/2
+
+[Event "Synthetic 9"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. e4 g6 1/2-1/2
+
+[Event "Synthetic 10"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. d4 e5 1/2-1/2
+
+[Event "Synthetic 11"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. d4 d5 1/2-1/2
+
+[Event "Synthetic 12"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. d4 Nf6 1/2-1/2
+
+[Event "Synthetic 13"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. d4 c5 1/2-1/2
+
+[Event "Synthetic 14"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. d4 e6 1/2-1/2
+
+[Event "Synthetic 15"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. d4 g6 1/2-1/2
+
+[Event "Synthetic 16"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. Nf3 e5 1/2-1/2
+
+[Event "Synthetic 17"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. Nf3 d5 1/2-1/2
+
+[Event "Synthetic 18"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. Nf3 Nf6 1/2-1/2
+
+[Event "Synthetic 19"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. Nf3 c5 1/2-1/2
+
+[Event "Synthetic 20"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. Nf3 e6 1/2-1/2
+
+[Event "Synthetic 21"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. Nf3 g6 1/2-1/2
+
+[Event "Synthetic 22"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. c4 e5 1/2-1/2
+
+[Event "Synthetic 23"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. c4 d5 1/2-1/2
+
+[Event "Synthetic 24"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. c4 Nf6 1/2-1/2
+
+[Event "Synthetic 25"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. c4 c5 1/2-1/2
+
+[Event "Synthetic 26"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. c4 e6 1/2-1/2
+
+[Event "Synthetic 27"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. c4 g6 1/2-1/2
+
+[Event "Synthetic 28"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. g3 e5 1/2-1/2
+
+[Event "Synthetic 29"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. g3 d5 1/2-1/2
+
+[Event "Synthetic 30"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1/2-1/2"]
+
+1. g3 Nf6 1/2-1/2
+
+[Event "Synthetic 31"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "0-1"]
+
+1. f3 e5 2. g4 Qh4# 0-1
+
+[Event "Synthetic 32"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1-0"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0
+
+[Event "Synthetic 33"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "1/2-1/2"]
+
+1. e4 {[%clk 0:04:59]} c5 (1... e5) 2. Nf3 d6 1/2-1/2
+
+[Event "Synthetic 34"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1-0"]
+
+1. e5 1-0
+
+[Event "Synthetic 35"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Learner"]
+[Black "Opponent"]
+[Result "*"]
+
+1. e4 e5 *
+
+[Event "Synthetic 36"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "-"]
+[White "Opponent"]
+[Black "Learner"]
+[Result "1-0"]
+[Variant "Crazyhouse"]
+
+1. d4 e6 1-0

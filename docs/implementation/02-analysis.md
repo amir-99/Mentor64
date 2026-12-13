@@ -17,3 +17,7 @@
 Run the manifest twice through Nginx with the external connector disabled. Open a known mistake and compare played and candidate lines. Attach import counts, replay results, engine identity, evidence graph and timings. The instructor receives an authorized position ID, revision, exact history and evidence IDs. It never needs a raw UCI channel.
 
 Also apply [data](../quality/data.md), [contracts](../quality/contracts.md) and [browser](../quality/web.md) standards. Keep external account sync disabled until [source qualification](07-expansion.md).
+
+## Entry fixtures
+
+The [PGN corpus](../../integration/testdata/games.pgn) and [expected rows](../../integration/testdata/manifest.csv) are original synthetic test data authorized for this project. The short draws model agreement. The learner is named `Learner`. Critical plies are one-based decisions, so ply 3 opens the board after two moves. Only record 3 and its repeat include a clock reading.
