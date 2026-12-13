@@ -1,0 +1,45 @@
+# Supply a private RELEASE_SECRETS directory and the exact HTTPS origin.
+x-runtime: &runtime
+  environment:
+    PGUSER: mentor_runtime
+    DB_PASSWORD_FILE: /run/secrets/runtime_password
+    WEB_ORIGIN: "${WEB_ORIGIN:?set the HTTPS origin}"
+  secrets: !override [runtime_password]
+
+services:
+  postgres:
+    secrets: !override [db_password, migration_password, runtime_password]
+    volumes:
+      - ./deploy/roles.sh:/docker-entrypoint-initdb.d/roles.sh:ro
+  migrate:
+    environment:
+      PGUSER: mentor_migration
+      DB_PASSWORD_FILE: /run/secrets/migration_password
+    secrets: !override [migration_password]
+  api:
+    <<: *runtime
+  worker:
+    <<: *runtime
+  web:
+    ports: !override
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-80}:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTPS_PORT:-443}:8443"
+    environment:
+      WEB_ORIGIN: "${WEB_ORIGIN:?set the HTTPS origin}"
+    entrypoint: ["/bin/sh", "/etc/nginx/start-tls.sh"]
+    volumes:
+      - ./deploy/start-tls.sh:/etc/nginx/start-tls.sh:ro
+      - ./deploy/tls.conf:/etc/nginx/listen.conf:ro
+      - "${RELEASE_SECRETS:?set private directory}/tls:/etc/nginx/tls:ro"
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+secrets:
+  db_password:
+    file: "${RELEASE_SECRETS:?set private directory}/bootstrap"
+  migration_password:
+    file: "${RELEASE_SECRETS:?set private directory}/migration"
+  runtime_password:
+    file: "${RELEASE_SECRETS:?set private directory}/runtime"
