@@ -25,7 +25,7 @@ test("local arena connects, receives the opening reply and resumes with a new co
   await page.getByLabel("Username").fill(user);
   await page.getByLabel("Password").fill(password);
   await click("Create account");
-  await page.getByRole("link", { name: "Arena" }).click();
+  await page.getByRole("link", { name: /Play the computer/ }).click();
   await page.getByLabel("Your color").selectOption("b");
   await click("Confirm and start match");
   await expect(page.getByText("Moves played · 1")).toBeVisible({

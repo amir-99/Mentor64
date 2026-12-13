@@ -110,7 +110,7 @@ it("creates, moves, resumes, resigns and signs out", async () => {
     target: { value: "practice-password" },
   });
   await click("Create account");
-  await click("+ New game");
+  await click("Practice both sides");
   await screen.findByText("White to move");
   await click("↻ Flip board");
   fireEvent.click(square("e2"));
@@ -126,6 +126,7 @@ it("creates, moves, resumes, resigns and signs out", async () => {
   await screen.findByText(/White wins · Resignation/);
   await click("Settings");
   await click("Save settings");
+  await click("View last board");
   await waitFor(() => expect(saved).toBe(true));
   await screen.findByText(/White wins · Resignation/);
   await click("Sign out");
@@ -152,6 +153,7 @@ it("handles an outage, retries and recovers from a stale board", async () => {
   await screen.findByText(/Connection unavailable/);
   offline = false;
   await click("Retry");
+  await click("Resume my board");
   await screen.findByText("White to move");
   fireEvent.click(square("e2"));
   fireEvent.click(square("e4"));
@@ -288,7 +290,7 @@ it("imports a file and resumes from a progress snapshot after a gap", async () =
     );
   });
   mount();
-  await click("Library");
+  await click("Games");
   await screen.findByText(/Import a game/);
   const file = screen.getByLabelText("Open PGN file");
   fireEvent.change(file, { target: { files: [{ size: 1048577 }] } });
@@ -411,7 +413,7 @@ it("predicts, previews a saved variation and manages a private note", async () =
     return Response.json({ ...state, display });
   });
   mount();
-  await click("Library");
+  await click("Games");
   await click("Guided review");
   await screen.findByText("Choose a prediction");
   fireEvent.click(square("e2"));
@@ -592,7 +594,7 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
     });
   });
   mount();
-  await click("Academy");
+  await click("Progress");
   await screen.findByText(
     /Unaided recall after at least 24 hours · 1\/1 correct/,
   );
@@ -602,17 +604,9 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   expect(screen.getByText("Review move 5").getAttribute("href")).toBe(
     "/review/sample?ply=5",
   );
+  await click("See review queue");
   await click("Try one position");
   await click("Skip for now");
-  await screen.findByText(
-    /Unaided recall after at least 24 hours · 1\/1 correct/,
-  );
-  expect(screen.getByText("Match move 2").getAttribute("href")).toBe(
-    "/arena/demo",
-  );
-  expect(screen.getByText("Review move 5").getAttribute("href")).toBe(
-    "/review/sample?ply=5",
-  );
   await click("Try one position");
   const move = () => {
     fireEvent.click(square("e2"));
@@ -636,7 +630,7 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   await click("Finish lesson");
   await screen.findByText("Course complete");
   expect(hints).toBe(1);
-  await click("Practice");
+  await click("Practice this idea");
   await click("Start exercise");
   await click("Practice hint (0/2)");
   await screen.findByText("Practice step 2");
@@ -719,7 +713,7 @@ it("starts a timed match and renders authoritative socket revisions", async () =
   }
   vi.stubGlobal("WebSocket", MockSocket);
   mount();
-  await click("Arena");
+  await click("Play the computer");
   await click("Confirm and start match");
   await screen.findByText("Your turn");
   fireEvent.click(square("e2"));
@@ -780,7 +774,7 @@ it.each(["error", "stall"])(
       }
       vi.stubGlobal("WebSocket", FailedSocket);
       mount();
-      await click("Arena");
+      await click("Play the computer");
       await click("Resume match");
       if (failure === "stall") {
         await screen.findByText("Connecting to the arena…");

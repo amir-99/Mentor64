@@ -1,6 +1,6 @@
 # Mentor64
 
-Mentor64 is a self-hosted chessboard for practicing both sides of a game. Try an opening, play out a tricky position, or pause midgame. Mentor64 saves every move so you can pick up where you left off.
+Mentor64 is a self-hosted chess trainer. Review a finished game, try an alternative or play against Stockfish. You can also play both sides on a saved board.
 
 [Run locally](#run-locally) · [Try a checkmate](#try-a-two-move-checkmate) · [Development](#development) · [Roadmap](#roadmap)
 
@@ -10,11 +10,11 @@ Mentor64 is a self-hosted chessboard for practicing both sides of a game. Try an
 
 - **Practice at your own pace.** Start from the standard position, flip the board, and follow the game in algebraic notation.
 - **Play with a mouse, touch, or keyboard.** Drag a piece or select two squares. With the keyboard, press Tab to enter the board, use the arrow keys to move focus, and press Enter to select each square. Escape clears a selection.
-- **Resume a game.** Sign back in to open your latest board, or choose from your 50 most recent games. Each account has its own games and training preferences.
-- **Review completed games.** Open **Library** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
-- **Practice a prediction.** In **Library**, open **Guided review** on a completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
+- **Resume a game.** Choose your latest board on **Today**, or open **Practice** for your 50 most recent boards. Each account has its own games and training preferences.
+- **Review completed games.** Open **Games** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
+- **Practice a prediction.** In **Games**, open **Guided review** on a completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
 - **Play against Stockfish.** Start a timed game in **Arena** or branch from a saved analysis. Independent matches restrict help until the game ends.
-- **Check your progress.** Open **Academy** for evidence and review dates. Open **Settings** to download your data or permanently delete your account.
+- **Check your progress.** Open **Progress** for evidence and **Academy** for review dates. Open **Settings** to download your data or permanently delete your account.
 
 Saved practice works during engine outages. No hosted API keys are needed. Coaching uses saved evidence by default. Hosted generation and unreviewed lessons stay disabled. See the [release hold and test results](docs/quality/rehearsal.md).
 
@@ -35,7 +35,7 @@ docker compose up --build -d
 docker compose ps -a
 ```
 
-Open [Mentor64](http://127.0.0.1:8080), choose **Create an account**, and set a password of at least 12 characters. Choose **New game** to start playing.
+Open [Mentor64](http://127.0.0.1:8080), choose **Create an account**, and set a password of at least 12 characters. Choose **Practice both sides** to start playing.
 
 The migration service should exit with code 0. If the board does not load, check [readiness](http://127.0.0.1:8080/api/ready) and run `docker compose logs migrate api web`.
 
@@ -63,7 +63,7 @@ Play again and try **g2 → g3** on White’s second turn. The pawn now blocks t
 
 ### Review the example
 
-Open **Library**, enter `Learner` as your name in the PGN, and paste the following synthetic game. Confirm processing permission, choose **Import PGN** and open the accepted game. Select **g4 · Critical** to see the position before White's second move. The played line ends in mate. Go checks every legal reply to the alternative before reporting that it avoids immediate mate.
+Open **Games**, enter `Learner` as your name in the PGN, and paste the following synthetic game. Confirm processing permission, choose **Import PGN** and open the accepted game. Select **g4 · Critical** to see the position before White's second move. The played line ends in mate. Go checks every legal reply to the alternative before reporting that it avoids immediate mate.
 
 ```pgn
 [Event "Training fixture"]

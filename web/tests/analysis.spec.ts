@@ -35,7 +35,7 @@ test("import, inspect a critical position and reopen the saved report", async ({
     .fill("a" + randomUUID().replaceAll("-", "").slice(0, 20));
   await page.getByLabel("Password").fill(randomUUID());
   await activate("Create account");
-  await activate("Library");
+  await activate("Games");
   await expect(
     page.getByRole("heading", { name: "Completed games" }),
   ).toBeVisible();
@@ -147,6 +147,7 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await page.goto("/");
   await activate("Academy");
   await expect(page.getByText(/awaiting chess review/)).toBeVisible();
+  await activate("Progress");
   await expect(page.getByText(/1 observation/)).toBeVisible();
   await expect(page.getByText(/low confidence/)).toBeVisible();
   await access();
@@ -168,15 +169,15 @@ test("independent play closes help in another tab until the terminal event", asy
     .fill("i" + randomUUID().replaceAll("-", "").slice(0, 20));
   await page.getByLabel("Password").fill(randomUUID());
   await page.getByText("Create account", { exact: true }).click();
-  await page.getByRole("link", { name: "Arena" }).click();
+  await page.getByRole("link", { name: /Play the computer/ }).click();
   const other = await context.newPage();
-  await other.goto("/academy");
+  await other.goto("/progress");
   await expect(other.getByText("Skill evidence")).toBeVisible();
   await page.getByLabel("Mode").selectOption("exam");
   await page.getByRole("button", { name: "Confirm and start match" }).click();
   for (const tab of [page, other]) {
     await expect(tab.getByText("Your turn")).toBeVisible();
-    await expect(tab.getByRole("link", { name: "Library" })).toHaveCount(0);
+    await expect(tab.getByRole("link", { name: "Games" })).toHaveCount(0);
     await expect(tab.getByText("Skill evidence")).toHaveCount(0);
   }
   expect((await other.request.get("/api/v1/profile/skills")).status()).toBe(

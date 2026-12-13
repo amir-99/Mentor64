@@ -642,3 +642,147 @@ textarea {
 summary {
   cursor: pointer;
 }
+.account {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+nav a {
+  padding: 0.55rem 0.1rem;
+  border-bottom: 3px solid transparent;
+}
+nav a[aria-current] {
+  color: var(--green);
+  border-color: currentColor;
+}
+.home {
+  display: grid;
+  gap: 1.35rem;
+  margin-block: clamp(1.25rem, 5vh, 4rem);
+}
+.spotlight {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #194e41;
+  color: #fff9ed;
+  border-radius: 1.25rem;
+  padding: 2.5rem 5%;
+  overflow: hidden;
+}
+.spotlight h2 {
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+}
+.spotlight p {
+  max-width: 42ch;
+  margin: 0.75rem 0 1.4rem;
+  color: #e2eee8;
+}
+.spotlight .art {
+  width: 32%;
+  margin: 0;
+  flex-shrink: 0;
+}
+a.primary {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: 0.6rem;
+  font-weight: 650;
+}
+.spotlight .primary {
+  color: #172f28;
+  background: #f1bf62;
+}
+.spotlight .primary:hover {
+  background: #ffd68b;
+}
+.spotlight :focus-visible {
+  outline-color: white;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.choices .panel,
+.resume {
+  display: grid;
+  text-decoration: none;
+  padding: 1.3rem;
+  text-align: left;
+  gap: 0.3rem;
+}
+.choices svg,
+.resume svg {
+  width: 3rem;
+  background: #f0edde;
+  border-radius: 50%;
+  padding: 0.22rem;
+  margin-bottom: 0.55rem;
+}
+.choices small,
+.resume small {
+  font-weight: 400;
+  display: block;
+}
+.choices .panel:hover,
+.resume:hover {
+  border-color: var(--green);
+  background: #f3f8f2;
+}
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+.resume svg {
+  margin: 0;
+}
+.resume span:last-child {
+  margin-left: auto;
+  font-size: 1.5rem;
+}
+@media (max-width: 850px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 0;
+    padding: 0.4rem 3% 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .account {
+    gap: 0.7rem;
+    font-size: 0.82rem;
+  }
+  .home {
+    gap: 1rem;
+  }
+  .spotlight {
+    padding: 1.4rem;
+  }
+  .spotlight .art {
+    display: none;
+  }
+  .choices {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  .choices .panel {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    padding: 0.8rem;
+    gap: 0 0.8rem;
+  }
+  .choices svg {
+    grid-row: span 2;
+    margin: 0;
+  }
+}

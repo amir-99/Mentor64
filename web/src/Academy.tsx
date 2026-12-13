@@ -181,10 +181,17 @@ function Player({
   );
 }
 
-export function Academy({ user }: { user: Session }) {
+export function Academy({
+  user,
+  progress = false,
+}: {
+  user: Session;
+  progress?: boolean;
+}) {
   const [drill, setDrill] = useState("");
   const reviews = useQuery({
     queryKey: ["reviews", user.csrf],
+    enabled: !progress,
     refetchInterval: 60000,
     queryFn: async ({ signal }) =>
       read(
@@ -207,6 +214,7 @@ export function Academy({ user }: { user: Session }) {
   });
   const current = useQuery({
     queryKey: ["course", user.csrf],
+    enabled: !progress,
     queryFn: async ({ signal }) => {
       const result = await api.GET("/api/v1/courses/current", { signal });
       return result.response.status === 404 ? null : read(result, course);
@@ -241,197 +249,217 @@ export function Academy({ user }: { user: Session }) {
       await profile.refetch();
     },
   });
-  if (profile.error || current.error)
+  if (profile.error || (!progress && current.error))
     return <p role="alert">{message(profile.error || current.error)}</p>;
-  if (!profile.data || current.isPending) return <p>Loading academy…</p>;
+  if (!profile.data || (!progress && current.isPending))
+    return <p>Loading academy…</p>;
   return (
     <main>
       <div className="row">
-        <h1>Academy</h1>
-        <Link to="/">Practice board</Link>
+        <h1>{progress ? "Progress" : "Academy"}</h1>
+        <Link to={progress ? "/academy" : "/progress"}>
+          {progress ? "See review queue" : "See progress"}
+        </Link>
       </div>
-      {plan && (
-        <Player
-          key={plan.revision}
-          user={user}
-          plan={plan}
-          refresh={() => {
-            void profile.refetch();
-            void current.refetch();
-          }}
-        />
-      )}
-      <section className="panel review">
-        <h2>Review queue</h2>
-        {reviews.error && <p role="alert">{message(reviews.error)}</p>}
-        {reviews.data?.length === 0 && (
-          <p>Complete an exercise to schedule your first review.</p>
-        )}
-        {reviews.data?.map((item) => (
-          <p key={item.concept}>
-            {item.concept} ·{" "}
-            <time dateTime={item.at}>
-              {item.ready
-                ? "Due now"
-                : new Date(item.at).toLocaleString(undefined, {
-                    timeZone: user.timezone,
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-            </time>{" "}
-            {plan?.items.some((i) => i.concept === item.concept) && (
-              <button onClick={() => setDrill(item.concept)}>
-                Open practice
-              </button>
-            )}
-          </p>
-        ))}
-        <h2>Study plan</h2>
-        {plan && (
-          <>
-            <p>
-              Version {plan.revision} · {plan.minutes} of {plan.budget} min
-            </p>
-            <ol>
-              {plan.items.map((i) => (
-                <li key={i.concept}>
-                  {i.objective} · {i.minutes} min · {i.reason}
-                  <button
-                    onClick={() =>
-                      setDrill(drill === i.concept ? "" : i.concept)
-                    }
-                  >
-                    {drill === i.concept ? "Close practice" : "Practice"}
-                  </button>
-                  {drill === i.concept && (
-                    <Drill
-                      key={plan.revision}
-                      user={user}
-                      course={plan.revision}
-                      concept={i.concept}
-                      refresh={() => {
-                        void profile.refetch();
-                        void reviews.refetch();
-                      }}
-                    />
-                  )}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-        {profile.data.available ? (
-          <>
-            <p>
-              Use your <Link to="/settings">study settings</Link> for up to{" "}
-              {user.minutes} minutes.
-            </p>
-            <button
-              disabled={generate.isPending}
-              onClick={() => generate.mutate()}
-            >
-              {plan ? "Confirm replacement plan" : "Create my plan"}
-            </button>
-          </>
-        ) : (
-          <p>
-            The first lessons are awaiting chess review. You can still{" "}
-            <Link to="/library">review your games</Link>.
-          </p>
-        )}
-        {generate.error && (
-          <p role="alert">
-            {generate.error instanceof RequestError &&
-            generate.error.status === 409
-              ? "Check the active plan and your available minutes."
-              : message(generate.error)}
-          </p>
-        )}
-      </section>
-      {d && (
-        <section className="panel">
-          <h2>Optional diagnostic</h2>
-          <button onClick={() => setShow(!show)}>
-            {show ? "Skip for now" : "Try one position"}
-          </button>
-          {show && (
-            <>
-              <p>{d.objective}</p>
-              <Board
-                game={d}
-                flipped={d.turn === "b"}
-                busy={diagnose.isPending}
-                move={(uci) => diagnose.mutate(uci)}
-              />
-            </>
+      {!progress && (
+        <>
+          {plan && (
+            <Player
+              key={plan.revision}
+              user={user}
+              plan={plan}
+              refresh={() => {
+                void profile.refetch();
+                void current.refetch();
+              }}
+            />
           )}
-          {diagnose.error && <p role="alert">{message(diagnose.error)}</p>}
-        </section>
-      )}
-      {diagnose.data && (
-        <p role="status">
-          {diagnose.data.success
-            ? "Objective met."
-            : "Keep practicing this position."}
-        </p>
-      )}
-      <section className="panel review">
-        <h2>Skill evidence</h2>
-        {!profile.data.skills.length && (
-          <p>
-            No scored opportunities yet. You can start without game history.
-          </p>
-        )}
-        {profile.data.skills.map((s) => (
-          <article key={s.concept + "/" + s.control}>
-            <h3>
-              {s.concept} · {s.control}
-            </h3>
-            <p>
-              {s.samples} {s.samples === 1 ? "observation" : "observations"} ·{" "}
-              {s.misses} {s.misses === 1 ? "miss" : "misses"} · {s.assisted}{" "}
-              assisted · {s.independent} independent
-            </p>
-            <p>
-              Evidence score {s.score}% · {s.confidence} confidence
-            </p>
-            <p>
-              Unseen test positions ·{" "}
-              {s.independent
-                ? s.independentCorrect + "/" + s.independent + " correct"
-                : "Insufficient evidence"}
-            </p>
-            {s.control === "exercise" && (
+          <section className="panel review">
+            <h2>Review queue</h2>
+            {reviews.error && <p role="alert">{message(reviews.error)}</p>}
+            {reviews.data?.length === 0 && (
+              <p>Complete an exercise to schedule your first review.</p>
+            )}
+            {reviews.data?.map((item) => (
+              <p key={item.concept}>
+                {item.concept} ·{" "}
+                <time dateTime={item.at}>
+                  {item.ready
+                    ? "Due now"
+                    : new Date(item.at).toLocaleString(undefined, {
+                        timeZone: user.timezone,
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                </time>{" "}
+                {plan?.items.some((i) => i.concept === item.concept) && (
+                  <button onClick={() => setDrill(item.concept)}>
+                    Open practice
+                  </button>
+                )}
+              </p>
+            ))}
+            <h2>Study plan</h2>
+            {plan && (
+              <>
+                <p>
+                  Version {plan.revision} · {plan.minutes} of {plan.budget} min
+                </p>
+                <ol>
+                  {plan.items.map((i) => (
+                    <li key={i.concept}>
+                      {i.objective} · {i.minutes} min · {i.reason}
+                      <button
+                        onClick={() =>
+                          setDrill(drill === i.concept ? "" : i.concept)
+                        }
+                      >
+                        {drill === i.concept
+                          ? "Close practice"
+                          : "Practice this idea"}
+                      </button>
+                      {drill === i.concept && (
+                        <Drill
+                          key={plan.revision}
+                          user={user}
+                          course={plan.revision}
+                          concept={i.concept}
+                          refresh={() => {
+                            void profile.refetch();
+                            void reviews.refetch();
+                          }}
+                        />
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+            {profile.data.available ? (
+              <>
+                <p>
+                  Use your <Link to="/settings">study settings</Link> for up to{" "}
+                  {user.minutes} minutes.
+                </p>
+                <button
+                  disabled={generate.isPending}
+                  onClick={() => generate.mutate()}
+                >
+                  {plan ? "Confirm replacement plan" : "Create my plan"}
+                </button>
+              </>
+            ) : (
               <p>
-                Unaided recall after at least 24 hours ·{" "}
-                {s.delayed
-                  ? s.delayedCorrect + "/" + s.delayed + " correct"
-                  : "Insufficient evidence"}
+                The first lessons are awaiting chess review. You can still{" "}
+                <Link to="/library">review your games</Link>.
               </p>
             )}
-            {s.sources
-              .filter((id) => id.includes("/sf"))
-              .map((id) => {
-                const parts = id.split("/");
-                const match = parts[0] === "match";
-                const ply = parts.at(-1);
-                return (
-                  <p key={id}>
-                    <Link
-                      to={
-                        match
-                          ? "/arena/" + parts[1]
-                          : "/review/" + parts[0] + "?ply=" + ply
-                      }
-                    >
-                      {match ? "Match" : "Review"} move {ply}
-                    </Link>
-                  </p>
-                );
-              })}
-          </article>
-        ))}
-      </section>
+            {generate.error && (
+              <p role="alert">
+                {generate.error instanceof RequestError &&
+                generate.error.status === 409
+                  ? "Check the active plan and your available minutes."
+                  : message(generate.error)}
+              </p>
+            )}
+          </section>
+          {d && (
+            <section className="panel">
+              <h2>Optional diagnostic</h2>
+              <button onClick={() => setShow(!show)}>
+                {show ? "Skip for now" : "Try one position"}
+              </button>
+              {show && (
+                <>
+                  <p>{d.objective}</p>
+                  <Board
+                    game={d}
+                    flipped={d.turn === "b"}
+                    busy={diagnose.isPending}
+                    move={(uci) => diagnose.mutate(uci)}
+                  />
+                </>
+              )}
+              {diagnose.error && <p role="alert">{message(diagnose.error)}</p>}
+            </section>
+          )}
+          {diagnose.data && (
+            <p role="status">
+              {diagnose.data.success
+                ? "Objective met."
+                : "Keep practicing this position."}
+            </p>
+          )}
+        </>
+      )}
+      {progress && (
+        <section className="panel review">
+          <h2>Skill evidence</h2>
+          <p>
+            Practice includes help and repeats. Unseen tests measure what you
+            can do independently. Each time control is tracked separately.
+          </p>
+          {!profile.data.skills.length && (
+            <p>
+              No scored opportunities yet.{" "}
+              <Link to="/library">Review a game</Link> or{" "}
+              <Link to="/practice">start practicing</Link>.
+            </p>
+          )}
+          {profile.data.skills.map((s) => (
+            <article key={s.concept + "/" + s.control}>
+              <h3>
+                {s.concept.replaceAll("-", " ")} · {s.control}
+              </h3>
+              <p>
+                {s.samples} {s.samples === 1 ? "observation" : "observations"} ·{" "}
+                {s.misses} {s.misses === 1 ? "miss" : "misses"} · {s.assisted}{" "}
+                assisted · {s.independent} independent
+              </p>
+              <p>
+                {s.confidence === "low"
+                  ? "Too little evidence for a reliable score"
+                  : "Evidence score " + s.score + "%"}{" "}
+                · {s.confidence} confidence
+              </p>
+              <p>
+                Unseen test positions ·{" "}
+                {s.independent
+                  ? s.independentCorrect + "/" + s.independent + " correct"
+                  : "Insufficient evidence"}
+              </p>
+              {s.control === "exercise" && (
+                <p>
+                  Unaided recall after at least 24 hours ·{" "}
+                  {s.delayed
+                    ? s.delayedCorrect + "/" + s.delayed + " correct"
+                    : "Insufficient evidence"}
+                </p>
+              )}
+              {s.sources
+                .filter((id) => id.includes("/sf"))
+                .map((id) => {
+                  const parts = id.split("/");
+                  const match = parts[0] === "match";
+                  const ply = parts.at(-1);
+                  return (
+                    <p key={id}>
+                      <Link
+                        to={
+                          match
+                            ? "/arena/" + parts[1]
+                            : "/review/" + parts[0] + "?ply=" + ply
+                        }
+                      >
+                        {match ? "Match" : "Review"} move {ply}
+                      </Link>
+                    </p>
+                  );
+                })}
+            </article>
+          ))}
+        </section>
+      )}
     </main>
   );
 }

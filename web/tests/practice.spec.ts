@@ -44,7 +44,13 @@ test("saved practice through the gateway", async ({ page }, info) => {
   };
   await credentials();
   await activate("Create account");
-  await activate("+ New game");
+  await expect(
+    page.getByRole("link", { name: "Practice", exact: true }),
+  ).toBeInViewport();
+  await access();
+  const practice = page.getByRole("button", { name: /Practice both sides/ });
+  if (touch) await practice.tap();
+  else await practice.press("Enter");
   await expect(page.getByText("White to move")).toBeVisible();
   await access();
   await page.screenshot({ path: info.outputPath("board.png"), fullPage: true });
@@ -93,10 +99,12 @@ test("saved practice through the gateway", async ({ page }, info) => {
   await page.getByLabel("Training goal").fill("King safety");
   await access();
   await activate("Save settings");
+  await page.getByText("View last board").click();
   await expect(page.getByText(/Black wins · Checkmate/)).toBeVisible();
   await activate("Sign out");
   await credentials();
   await activate("Sign in");
+  await page.getByText("View last board").click();
   await expect(page.getByText(/Black wins · Checkmate/)).toBeVisible();
   await activate("+ New game");
   await expect(page.getByText("White to move")).toBeVisible();

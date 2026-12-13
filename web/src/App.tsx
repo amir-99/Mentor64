@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Link,
   Navigate,
+  useLocation,
   Route,
   Routes,
   useNavigate,
@@ -60,8 +61,10 @@ function Login({ refresh }: { refresh: () => void }) {
           <Piece code="N" />
           <Piece code="p" />
         </div>
-        <h1>Play both sides.</h1>
-        <p>Practice a line, explore a reply, and pick up where you left off.</p>
+        <h1>Learn from your games.</h1>
+        <p>
+          Review a finished game, try a better move, or play at your own pace.
+        </p>
       </section>
       <form
         onSubmit={(e) => {
@@ -295,7 +298,7 @@ function Settings({ user }: { user: Session }) {
         <button className="primary" disabled={save.isPending}>
           Save settings
         </button>
-        <Link to="/">Back to practice</Link>
+        <Link to="/">Back to Today</Link>
       </form>
       <Privacy user={user} />
     </main>
@@ -471,7 +474,13 @@ function Game({ user, id }: { user: Session; id: string }) {
   );
 }
 
-function Workspace({ user }: { user: Session }) {
+function Workspace({
+  user,
+  today = false,
+}: {
+  user: Session;
+  today?: boolean;
+}) {
   const client = useQueryClient();
   const nav = useNavigate();
   const { id } = useParams();
@@ -499,18 +508,79 @@ function Workspace({ user }: { user: Session }) {
   });
   if (recent.isError) return <Retry retry={() => recent.refetch()} />;
   if (!recent.data) return <p>Loading games…</p>;
-  const selected = id ?? recent.data[0]?.id;
+  const latest = recent.data[0];
+  const selected = id;
+  if (!selected)
+    return (
+      <main className="home">
+        <h1>{today ? "Today" : "Practice"}</h1>
+        {today && (
+          <section className="spotlight">
+            <div>
+              <h2>Review a finished game</h2>
+              <p>Bring a game file and try a move before seeing the reply.</p>
+              <Link className="primary" to="/library">
+                Review a game
+              </Link>
+            </div>
+            <div className="art">
+              <Piece code="N" />
+              <Piece code="p" />
+            </div>
+          </section>
+        )}
+        {latest && (
+          <Link className="resume panel" to={"/games/" + latest.id}>
+            <Piece code="R" />
+            <span>
+              <strong>
+                {latest.result === "*" ? "Resume my board" : "View last board"}
+              </strong>
+              <small>
+                {results[latest.result]} · {latest.revision} half-moves
+              </small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
+        <h2>{today ? "More ways to practice" : "Choose an activity"}</h2>
+        <section className="choices">
+          <button
+            className="panel"
+            disabled={create.isPending}
+            onClick={() => create.mutate()}
+          >
+            <Piece code="P" />
+            <strong>Practice both sides</strong>
+            <small>New board · No clock</small>
+          </button>
+          <Link className="panel" to="/arena">
+            <Piece code="n" />
+            <strong>Play the computer</strong>
+            <small>Arena · Timed match</small>
+          </Link>
+          <Link className="panel" to="/academy">
+            <Piece code="B" />
+            <strong>Academy</strong>
+            <small>Lessons and due reviews</small>
+          </Link>
+        </section>
+        {create.error && <p role="alert">{message(create.error)}</p>}
+        {!today && recent.data.length > 0 && (
+          <section className="panel library">
+            <h2>Saved boards</h2>
+            {recent.data.map((g, i) => (
+              <Link className="entry" key={g.id} to={"/games/" + g.id}>
+                {i + 1}. {results[g.result]} · {g.revision} half-moves
+              </Link>
+            ))}
+          </section>
+        )}
+      </main>
+    );
   return (
     <main>
-      {selected ? (
-        <Game key={selected} id={selected} user={user} />
-      ) : (
-        <section className="panel intro">
-          <Piece code="N" />
-          <h1>Your practice board</h1>
-          <p>Play White and Black at your own pace. Every move is saved.</p>
-        </section>
-      )}
+      <Game key={selected} id={selected} user={user} />
       <div className="toolbar">
         <Link to="/academy">Academy</Link>
         <Link to="/arena">Arena</Link>
@@ -539,6 +609,29 @@ function Workspace({ user }: { user: Session }) {
       </div>
       {create.error && <p role="alert">{message(create.error)}</p>}
     </main>
+  );
+}
+
+function Navigation() {
+  const section = useLocation().pathname.split("/")[1];
+  const items = [
+    ["Today", "/", [""]],
+    ["Games", "/library", ["library", "review", "guided"]],
+    ["Practice", "/practice", ["practice", "academy", "arena", "games", "lab"]],
+    ["Progress", "/progress", ["progress"]],
+  ] as const;
+  return (
+    <nav aria-label="Main">
+      {items.map(([name, path, routes]) => (
+        <Link
+          key={name}
+          to={path}
+          aria-current={routes.some((r) => r === section) ? "page" : undefined}
+        >
+          {name}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -595,17 +688,15 @@ export function App() {
           Mentor64
         </Link>
         {user && (
-          <nav>
-            {!user.exam && (
-              <>
-                <Link to="/library">Library</Link>
-                <Link to="/settings">Settings</Link>
-              </>
-            )}
-            <button className="plain" onClick={() => logout.mutate(user)}>
-              Sign out
-            </button>
-          </nav>
+          <>
+            {!user.exam && <Navigation />}
+            <div className="account">
+              {!user.exam && <Link to="/settings">Settings</Link>}
+              <button className="plain" onClick={() => logout.mutate(user)}>
+                Sign out
+              </button>
+            </div>
+          </>
         )}
       </header>
       {logout.error && <p role="alert">{message(logout.error)}</p>}
@@ -632,7 +723,9 @@ export function App() {
         </Routes>
       ) : (
         <Routes key={user.csrf}>
-          <Route path="/" element={<Workspace user={user} />} />
+          <Route path="/" element={<Workspace user={user} today />} />
+          <Route path="/practice" element={<Workspace user={user} />} />
+          <Route path="/progress" element={<Academy user={user} progress />} />
           <Route path="/games/:id" element={<Workspace user={user} />} />
           <Route path="/guided/:id" element={<Walkthrough user={user} />} />
           <Route path="/library" element={<Library user={user} />} />
