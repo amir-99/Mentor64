@@ -28,3 +28,14 @@ Renew before 30 days remain. Verify the replacement hostname, chain, expiry and 
 ## Recovery targets for the drill
 
 Use a 15-minute checkpoint interval and a 10-minute service recovery deadline. Timestamp the checkpoint before dumping. The on-call operator keeps encrypted checkpoints off-host for 30 days with keys managed independently. Replicate deletion records separately through the last acknowledged deletion. Stop traffic, workers and external calls during restore. Reconcile all later deletions, consent changes, outstanding provider reservations and later writes before reopening. If the journal is incomplete, keep reads and jobs disabled. The rehearsal uses only disposable synthetic fixtures. A live backup location, encryption keys, replication and operator sign-off are outstanding.
+
+## Monitoring
+
+Run `CHECKPOINT_FILE=/private/path/to/last-verified-backup node scripts/health.mjs` on the restricted Compose host every 30 seconds. Supply the timestamp of a successfully completed, verified checkpoint. The on-call operator investigates any nonzero exit. The probe checks the database, running services, oldest queued job, stuck jobs, retries, provider uncertainty, usage and checkpoint age. Treat unreadable metrics as failures. Keep Docker access private. Use `docker compose stats --no-stream` for CPU and memory. Investigate sustained utilization above 85% of each container limit over five minutes. Never include request bodies or raw provider errors in incident reports.
+
+- A provider warning indicates an uncertain charge or a reservation older than 90 seconds. Disable outbound generation and reconcile the ledger before resuming. Never retry a possibly billed call.
+- On engine failure, inspect health, saturation and discard counts. Recreate only the engine, wait for the UCI handshake and check a known legal fixture. Saved practice stays available.
+- On queue age above 60 seconds, five retries or work running for 16 minutes, check worker, engine and database health. Recover the dependency before restarting a worker. Compare durable effect IDs before replay.
+- On an unreadable or stale checkpoint, pause promotion and verify storage, journal replication and a fresh restore.
+
+The Go services emit structured request summaries and local OpenTelemetry operation spans with elapsed time, random trace ID and bounded status. Engine clients share the parent trace. Queued work starts a separate trace. The exporter omits payloads, job arguments, span events and arbitrary attributes. No external collector is enabled.

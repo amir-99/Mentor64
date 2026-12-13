@@ -2,6 +2,7 @@ package transport
 
 import (
 	"bytes"
+	"chess-instructor/internal/observe"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -146,6 +147,8 @@ func New(pool *pgxpool.Pool) http.Handler {
 	r := chi.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx, span := observe.Begin(r.Context(), "request")
+			r = r.WithContext(ctx)
 			start := time.Now()
 			id := rand.Text()
 			w.Header().Set("X-Request-ID", id)
@@ -156,7 +159,8 @@ func New(pool *pgxpool.Pool) http.Handler {
 			} else {
 				next.ServeHTTP(ww, r)
 			}
-			slog.Info("request", "id", id, "route", chi.RouteContext(r.Context()).RoutePattern(), "status", ww.Status(), "duration", time.Since(start))
+			observe.Finish(span, ww.Status() >= 400)
+			slog.Info("request", "trace", span.SpanContext().TraceID().String(), "id", id, "route", chi.RouteContext(r.Context()).RoutePattern(), "status", ww.Status(), "duration", time.Since(start))
 		})
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) { fail(w, 404, "not_found") })

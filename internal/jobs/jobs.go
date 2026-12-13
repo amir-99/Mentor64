@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"chess-instructor/internal/observe"
 	"chess-instructor/internal/revision"
 	"context"
 	"errors"
@@ -16,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivertype"
 )
 
 // Probe exercises transactional delivery without exposing a public job endpoint.
@@ -53,6 +55,12 @@ func Client(pool *pgxpool.Pool, search analysis.Searcher) (*river.Client[pgx.Tx]
 	}
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers, Queues: queues,
+		Middleware: []rivertype.Middleware{river.WorkerMiddlewareFunc(func(ctx context.Context, _ *rivertype.JobRow, work func(context.Context) error) error {
+			ctx, span := observe.Begin(ctx, "worker")
+			err := work(ctx)
+			observe.Finish(span, err != nil)
+			return err
+		})},
 		JobTimeout: 10 * time.Second,
 	})
 }

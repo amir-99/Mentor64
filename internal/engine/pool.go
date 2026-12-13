@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"os/exec"
 	"strings"
 	"sync"
@@ -214,6 +215,7 @@ func (p *Pool) use(ctx context.Context, index int, out *Result) error {
 		if out != nil && ctx.Err() != nil && s.child.stop() {
 			return ctx.Err()
 		}
+		slog.Warn("engine process discarded", "pool", index)
 		s.child.close()
 		s.child = nil
 	}
@@ -239,6 +241,7 @@ func (p *Pool) Search(ctx context.Context, req Request) (Result, error) {
 	select {
 	case p.queue[index] <- struct{}{}:
 	default:
+		slog.Warn("engine saturated", "pool", index)
 		return Result{}, ErrBusy
 	}
 	defer func() { <-p.queue[index] }()

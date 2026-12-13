@@ -3,6 +3,7 @@ package llm
 
 import (
 	"bytes"
+	"chess-instructor/internal/observe"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -216,7 +217,7 @@ func (c *Client) reserve(ctx context.Context, r Request, amount int64) error {
 	})
 }
 
-func (c *Client) Generate(ctx context.Context, r Request) (string, error) {
+func (c *Client) Generate(ctx context.Context, r Request) (text string, err error) {
 	if !c.Enabled() {
 		return "", ErrDisabled
 	}
@@ -226,6 +227,8 @@ func (c *Client) Generate(ctx context.Context, r Request) (string, error) {
 	default:
 		return "", ErrBudget
 	}
+	ctx, span := observe.Begin(ctx, "provider")
+	defer func() { observe.Finish(span, err != nil) }()
 	ctx, cancel := context.WithTimeout(ctx, c.http.Timeout+2*time.Second)
 	defer cancel()
 	body, err := c.payload(ctx, r)

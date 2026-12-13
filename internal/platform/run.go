@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"chess-instructor/internal/observe"
 	"context"
 	"errors"
 	"log/slog"
@@ -16,6 +17,7 @@ import (
 
 func Run(run func(context.Context, *pgxpool.Pool) error) {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	defer observe.Install()()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	if err := connect(ctx, run); err != nil {

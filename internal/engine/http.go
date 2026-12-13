@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"chess-instructor/internal/observe"
 	"context"
 	"encoding/json"
 	"errors"
@@ -43,7 +44,9 @@ func (p *Pool) Handler() http.Handler {
 
 type Client struct{ URL string }
 
-func (c Client) call(ctx context.Context, method, path string, b []byte, out *Result) error {
+func (c Client) call(ctx context.Context, method, path string, b []byte, out *Result) (err error) {
+	ctx, span := observe.Begin(ctx, "engine")
+	defer func() { observe.Finish(span, err != nil) }()
 	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, method, c.URL+path, bytes.NewReader(b))
