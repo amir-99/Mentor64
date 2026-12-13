@@ -27,3 +27,5 @@ Account coverage initially measured 88.57% against the 90% gate. Added audit and
 ## 6.3 Deployment
 
 The [runbook](runbook.md) defines the isolated setup and drill targets. Fresh HTTPS installation reached readiness on loopback. Migration exited zero. Only web published ports. The [staging probes](../../scripts/staging.mjs) passed before and after certificate rotation with a different served serial. A forged Host could not alter the redirect. Secure cookies, admin denial, 401/404/413, role separation, synthetic registration and erasure passed. The test certificate verifies loopback only. Public DNS, external trust and automated renewal remain operator tasks.
+
+The initial `govulncheck ./cmd/...` run with scanner v1.8.0 found seven reachable standard library advisories on Go 1.27.3. Upgraded the module and pinned builder to 1.27.5. The same scan found zero vulnerabilities. The rebuilt services passed the staging probes. The production-only npm audit found zero vulnerabilities.

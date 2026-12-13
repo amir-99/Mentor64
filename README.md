@@ -82,7 +82,7 @@ Nginx serves the React and TypeScript app and forwards [API requests](api/openap
 
 ## Development
 
-For local development, use Go 1.27.3 and Node.js 24.22.3. To run the chess rules and browser component tests without starting the services, use the following commands from the repository root.
+For local development, use Go 1.27.5 and Node.js 24.22.3. To run the chess rules and browser component tests without starting the services, use the following commands from the repository root.
 
 ```sh
 go test ./internal/chess

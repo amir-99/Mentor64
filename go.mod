@@ -1,6 +1,6 @@
 module chess-instructor
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/corentings/chess/v2 v2.6.1
