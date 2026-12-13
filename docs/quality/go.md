@@ -12,7 +12,7 @@
 
 ## Pull request gate
 
-Pin Staticcheck and the Go toolchain. From the repository root, require every command to succeed.
+Run [the Go check script](../../scripts/check-go.sh) for phase 1 with Docker available. It includes the integration suite in race and coverage checks. The [coverage gate](../../scripts/coverage.awk) counts each block once across test binaries and excludes sqlc output. Pin Staticcheck and the Go toolchain. From the repository root, require every command to succeed.
 
 ```sh
 test -z "$(gofmt -l cmd internal)"
