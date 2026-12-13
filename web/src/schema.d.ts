@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/lessons/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recover the active lesson cursor */
+        get: operations["currentLesson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/advance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit the required lesson action */
+        post: operations["advanceLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses/generate": {
         parameters: {
             query?: never;
@@ -489,6 +523,7 @@ export interface components {
             success: boolean;
         };
         Skills: {
+            available: boolean;
             policy: string;
             diagnostic?: components["schemas"]["Board"] & {
                 objective: string;
@@ -528,6 +563,26 @@ export interface components {
                 reason: "starter" | "goal" | "prerequisite" | "review";
                 evidence: string[];
             }[];
+        };
+        LessonCommand: components["schemas"]["Command"] & {
+            course: number;
+            /** @enum {string} */
+            action: "next" | "predict" | "move" | "hint";
+            uci?: string;
+        };
+        Lesson: {
+            course: number;
+            revision: number;
+            index: number;
+            /** @enum {string} */
+            step: "explain" | "demonstrate" | "predict" | "move" | "compare" | "complete";
+            text: string;
+            prediction: string;
+            played: string;
+            hints: number;
+            board?: components["schemas"]["Board"] & {
+                objective: string;
+            };
         };
         Command: {
             commandId: string;
@@ -590,6 +645,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    currentLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lesson"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    advanceLesson: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonCommand"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lesson"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     generateCourse: {
         parameters: {
             query?: never;

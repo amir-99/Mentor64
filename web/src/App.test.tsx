@@ -461,3 +461,99 @@ it("predicts, previews a saved variation and manages a private note", async () =
   await click("Previous");
   await screen.findByText("Ply 1 of 2");
 });
+
+it("offers an optional diagnostic and completes a lesson with help", async () => {
+  const position = { ...start, objective: "Choose a central move" };
+  const profile = { policy: "skills-v1", available: true, skills: [] };
+  const steps = [
+    "explain",
+    "demonstrate",
+    "predict",
+    "move",
+    "compare",
+    "complete",
+  ];
+  let done = false;
+  let saved = false;
+  let hints = 0;
+  let revision = 0;
+  let i = 0;
+  const course = {
+    revision: 1,
+    goal: "",
+    budget: 15,
+    minutes: 3,
+    policy: "course-v1",
+    baseline: profile,
+    items: [
+      {
+        concept: "open-white",
+        version: 1,
+        objective: position.objective,
+        minutes: 3,
+        reason: "starter",
+        evidence: [],
+      },
+    ],
+  };
+  vi.stubGlobal("fetch", async (r: Request) => {
+    const path = new URL(r.url).pathname;
+    if (path.endsWith("session")) return Response.json(user);
+    if (path.endsWith("games")) return Response.json([]);
+    if (path.endsWith("skills"))
+      return Response.json(
+        done ? profile : { ...profile, diagnostic: position },
+      );
+    if (path.endsWith("diagnostic")) {
+      done = true;
+      return Response.json({ success: true });
+    }
+    if (path.endsWith("generate")) saved = true;
+    if (path.includes("courses/"))
+      return saved ? Response.json(course) : Response.json({}, { status: 404 });
+    if (path.endsWith("advance")) {
+      const body = await r.json();
+      expect(body.revision).toBe(revision++);
+      if (body.action === "hint") hints++;
+      else i++;
+    }
+    return Response.json({
+      course: 1,
+      revision,
+      index: i === 5 ? 1 : 0,
+      step: steps[i],
+      text: "Stage " + steps[i],
+      prediction: i >= 3 ? "e2e4" : "",
+      played: "",
+      hints,
+      board: i === 5 ? undefined : { ...position, revision },
+    });
+  });
+  mount();
+  await click("Academy");
+  await click("Try one position");
+  await click("Skip for now");
+  await click("Try one position");
+  const move = () => {
+    fireEvent.click(square("e2"));
+    fireEvent.click(square("e4"));
+  };
+  move();
+  await screen.findByText("Objective met.");
+  await click("Create my plan");
+  await click("Continue");
+  await screen.findByText("Stage demonstrate");
+  await waitFor(() =>
+    expect(screen.getByText("Continue").hasAttribute("disabled")).toBe(false),
+  );
+  await click("Continue");
+  await screen.findByText("Stage predict");
+  await click("Hint (0/2)");
+  await screen.findByText("Hint (1/2)");
+  move();
+  await screen.findByText("Stage move");
+  move();
+  await click("Finish lesson");
+  await screen.findByText("Course complete");
+  expect(hints).toBe(1);
+});

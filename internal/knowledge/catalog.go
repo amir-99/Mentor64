@@ -63,23 +63,11 @@ func (c Concept) valid() bool {
 	}
 	seen := map[chess.Move]bool{}
 	for _, move := range c.Examples {
-		g, err := c.Position()
-		if err != nil || seen[move] || g.Apply("move", move) != nil {
+		ok, err := c.Outcome(move)
+		if err != nil || !ok || seen[move] {
 			return false
 		}
 		seen[move] = true
-		pos := g.Snapshot()
-		if c.Task == "mate" && pos.Reason != "Checkmate" {
-			return false
-		}
-		if c.Task == "avoid-mate" {
-			for _, reply := range pos.Legal {
-				line, _ := c.Position()
-				if line.Apply("move", move) != nil || line.Apply("move", reply) != nil || line.Snapshot().Reason == "Checkmate" {
-					return false
-				}
-			}
-		}
 	}
 	return true
 }

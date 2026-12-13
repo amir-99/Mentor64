@@ -88,6 +88,24 @@ func (q *Queries) ReadCourse(ctx context.Context, arg ReadCourseParams) ([]byte,
 	return plan, err
 }
 
+const readLesson = `-- name: ReadLesson :one
+SELECT cursor_state FROM lesson_events WHERE owner=$1 AND course=$2
+AND (revision=$3 OR $3=0) ORDER BY revision DESC LIMIT 1
+`
+
+type ReadLessonParams struct {
+	Owner    int64
+	Course   int32
+	Revision int32
+}
+
+func (q *Queries) ReadLesson(ctx context.Context, arg ReadLessonParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, readLesson, arg.Owner, arg.Course, arg.Revision)
+	var cursor_state []byte
+	err := row.Scan(&cursor_state)
+	return cursor_state, err
+}
+
 const recordLearning = `-- name: RecordLearning :execrows
 INSERT INTO learning_events(owner,source_id,concept,control,mode,success)
 VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING
@@ -129,5 +147,28 @@ type SaveCourseParams struct {
 
 func (q *Queries) SaveCourse(ctx context.Context, arg SaveCourseParams) error {
 	_, err := q.db.Exec(ctx, saveCourse, arg.Owner, arg.Revision, arg.Plan)
+	return err
+}
+
+const saveLesson = `-- name: SaveLesson :exec
+INSERT INTO lesson_events(owner,course,revision,cursor_state,completed) VALUES ($1,$2,$3,$4,$5)
+`
+
+type SaveLessonParams struct {
+	Owner       int64
+	Course      int32
+	Revision    int32
+	CursorState []byte
+	Completed   string
+}
+
+func (q *Queries) SaveLesson(ctx context.Context, arg SaveLessonParams) error {
+	_, err := q.db.Exec(ctx, saveLesson,
+		arg.Owner,
+		arg.Course,
+		arg.Revision,
+		arg.CursorState,
+		arg.Completed,
+	)
 	return err
 }

@@ -31,7 +31,7 @@ type Result struct {
 
 func (s Service) Profile(ctx context.Context, owner int64) (Profile, error) {
 	skills, err := Skills(ctx, store.New(s.Pool), owner)
-	p := Profile{Policy: Policy, Skills: skills}
+	p := Profile{Available: len(s.Catalog) > 0, Policy: Policy, Skills: skills}
 	c, ok := s.Catalog["queen-mate"]
 	if err != nil || !ok {
 		return p, err

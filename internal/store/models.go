@@ -109,6 +109,15 @@ type LearningEvent struct {
 	OccurredAt pgtype.Timestamptz
 }
 
+type LessonEvent struct {
+	Owner       int64
+	Course      int32
+	Revision    int32
+	CursorState []byte
+	Completed   string
+	CreatedAt   pgtype.Timestamptz
+}
+
 type Position struct {
 	GameID   string
 	Revision int32

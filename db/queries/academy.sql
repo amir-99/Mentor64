@@ -23,3 +23,10 @@ SELECT coalesce(max(revision),0)::integer FROM courses WHERE owner=$1;
 
 -- name: ReadCourse :one
 SELECT plan FROM courses WHERE owner=$1 AND revision=$2;
+
+-- name: SaveLesson :exec
+INSERT INTO lesson_events(owner,course,revision,cursor_state,completed) VALUES ($1,$2,$3,$4,$5);
+
+-- name: ReadLesson :one
+SELECT cursor_state FROM lesson_events WHERE owner=$1 AND course=$2
+AND (revision=$3 OR $3=0) ORDER BY revision DESC LIMIT 1;

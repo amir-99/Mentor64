@@ -1,0 +1,339 @@
+import { useState } from "react";
+import { Link } from "react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import {
+  api,
+  board,
+  command,
+  header,
+  message,
+  read,
+  RequestError,
+  type Session,
+} from "./api";
+import { Board } from "./Board";
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+const task = board.extend({ objective: z.string() });
+const skills = z.object({
+  policy: z.string(),
+  available: z.boolean(),
+  diagnostic: task.optional(),
+  skills: z.array(
+    z.object({
+      concept: z.string(),
+      control: z.string(),
+      sources: z.array(z.string()),
+      last: z.string(),
+      score: z.number(),
+      samples: z.number(),
+      assisted: z.number(),
+      independent: z.number(),
+      misses: z.number(),
+      confidence: z.enum(["low", "medium", "high"]),
+      mastery: z.boolean(),
+    }),
+  ),
+}) satisfies z.ZodType<Schemas["Skills"]>;
+const course = z.object({
+  revision: z.number(),
+  goal: z.string(),
+  budget: z.number(),
+  minutes: z.number(),
+  policy: z.string(),
+  baseline: skills,
+  items: z.array(
+    z.object({
+      concept: z.string(),
+      version: z.number(),
+      objective: z.string(),
+      minutes: z.number(),
+      reason: z.enum(["starter", "goal", "prerequisite", "review"]),
+      evidence: z.array(z.string()),
+    }),
+  ),
+}) satisfies z.ZodType<Schemas["Course"]>;
+const lesson = z.object({
+  course: z.number(),
+  revision: z.number(),
+  index: z.number(),
+  step: z.enum([
+    "explain",
+    "demonstrate",
+    "predict",
+    "move",
+    "compare",
+    "complete",
+  ]),
+  text: z.string(),
+  prediction: z.string(),
+  played: z.string(),
+  hints: z.number(),
+  board: task.optional(),
+}) satisfies z.ZodType<Schemas["Lesson"]>;
+
+function Player({
+  user,
+  plan,
+  refresh,
+}: {
+  user: Session;
+  plan: Schemas["Course"];
+  refresh: () => void;
+}) {
+  const cursor = useQuery({
+    queryKey: ["lesson", user.csrf, plan.revision],
+    queryFn: async ({ signal }) =>
+      read(await api.GET("/api/v1/lessons/current", { signal }), lesson),
+  });
+  const v = cursor.data;
+  const submit = useMutation({
+    mutationFn: async (
+      input: Pick<Schemas["LessonCommand"], "action" | "uci">,
+    ) => {
+      if (!v || v.course !== plan.revision) throw new RequestError(409);
+      return read(
+        await api.POST("/api/v1/lessons/advance", {
+          params: { header: header(user) },
+          body: { ...command(v.revision), course: v.course, ...input },
+        }),
+        lesson,
+      );
+    },
+    onSettled: async () => {
+      await cursor.refetch();
+      refresh();
+    },
+  });
+  if (cursor.error) return <p role="alert">{message(cursor.error)}</p>;
+  if (!v) return <p>Loading lesson…</p>;
+  const interactive = v.step === "predict" || v.step === "move";
+  return (
+    <div className="practice">
+      {v.board && (
+        <section>
+          <Board
+            key={v.revision}
+            game={v.board}
+            flipped={
+              v.step === "demonstrate" || v.step === "compare"
+                ? v.board.turn === "w"
+                : v.board.turn === "b"
+            }
+            busy={submit.isPending}
+            readOnly={!interactive}
+            move={(uci) =>
+              submit.mutate({
+                action: v.step === "predict" ? "predict" : "move",
+                uci,
+              })
+            }
+          />
+        </section>
+      )}
+      <section className="panel review coach">
+        <small>
+          Lesson {Math.min(v.index + 1, plan.items.length)} of{" "}
+          {plan.items.length} · {v.step}
+        </small>
+        <h2>{v.board?.objective ?? "Course complete"}</h2>
+        <div role="status">
+          {v.text.split("\n\n").map((line) => (
+            <p key={line}>{line.replace(/^# /, "")}</p>
+          ))}
+        </div>
+        {v.prediction && v.step === "move" && (
+          <p>Prediction · {v.prediction}</p>
+        )}
+        {interactive ? (
+          <button
+            disabled={v.hints >= 2 || submit.isPending}
+            onClick={() => submit.mutate({ action: "hint" })}
+          >
+            Hint ({v.hints}/2)
+          </button>
+        ) : (
+          v.board && (
+            <button
+              disabled={submit.isPending}
+              onClick={() => submit.mutate({ action: "next" })}
+            >
+              {v.step === "compare" ? "Finish lesson" : "Continue"}
+            </button>
+          )
+        )}
+        {submit.error && <p role="alert">{message(submit.error)}</p>}
+      </section>
+    </div>
+  );
+}
+
+export function Academy({ user }: { user: Session }) {
+  const [show, setShow] = useState(false);
+  const profile = useQuery({
+    queryKey: ["skills", user.csrf],
+    queryFn: async ({ signal }) =>
+      read(await api.GET("/api/v1/profile/skills", { signal }), skills),
+  });
+  const current = useQuery({
+    queryKey: ["course", user.csrf],
+    queryFn: async ({ signal }) => {
+      const result = await api.GET("/api/v1/courses/current", { signal });
+      return result.response.status === 404 ? null : read(result, course);
+    },
+  });
+  const plan = current.data;
+  const generate = useMutation({
+    mutationFn: async () =>
+      read(
+        await api.POST("/api/v1/courses/generate", {
+          params: { header: header(user) },
+          body: { ...command(plan?.revision), confirm: true },
+        }),
+        course,
+      ),
+    onSettled: async () => {
+      await current.refetch();
+    },
+  });
+  const d = profile.data?.diagnostic;
+  const diagnose = useMutation({
+    mutationFn: async (uci: string) =>
+      read(
+        await api.POST("/api/v1/profile/diagnostic", {
+          params: { header: header(user) },
+          body: { ...command(d?.revision), uci },
+        }),
+        z.object({ success: z.boolean() }),
+      ),
+    onSuccess: async () => {
+      setShow(false);
+      await profile.refetch();
+    },
+  });
+  if (profile.error || current.error)
+    return <p role="alert">{message(profile.error || current.error)}</p>;
+  if (!profile.data || current.isPending) return <p>Loading academy…</p>;
+  return (
+    <main>
+      <div className="row">
+        <h1>Academy</h1>
+        <Link to="/">Practice board</Link>
+      </div>
+      {plan && (
+        <Player
+          key={plan.revision}
+          user={user}
+          plan={plan}
+          refresh={() => {
+            void profile.refetch();
+            void current.refetch();
+          }}
+        />
+      )}
+      <section className="panel review">
+        <h2>Study plan</h2>
+        {plan && (
+          <>
+            <p>
+              Version {plan.revision} · {plan.minutes} of {plan.budget} min
+            </p>
+            <ol>
+              {plan.items.map((i) => (
+                <li key={i.concept}>
+                  {i.objective} · {i.minutes} min · {i.reason}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+        {profile.data.available ? (
+          <>
+            <p>
+              Use your <Link to="/settings">study settings</Link> for up to{" "}
+              {user.minutes} minutes.
+            </p>
+            <button
+              disabled={generate.isPending}
+              onClick={() => generate.mutate()}
+            >
+              {plan ? "Confirm replacement plan" : "Create my plan"}
+            </button>
+          </>
+        ) : (
+          <p>
+            The first lessons are awaiting chess review. You can still{" "}
+            <Link to="/library">review your games</Link>.
+          </p>
+        )}
+        {generate.error && (
+          <p role="alert">
+            {generate.error instanceof RequestError &&
+            generate.error.status === 409
+              ? "Check the active plan and your available minutes."
+              : message(generate.error)}
+          </p>
+        )}
+      </section>
+      {d && (
+        <section className="panel">
+          <h2>Optional diagnostic</h2>
+          <button onClick={() => setShow(!show)}>
+            {show ? "Skip for now" : "Try one position"}
+          </button>
+          {show && (
+            <>
+              <p>{d.objective}</p>
+              <Board
+                game={d}
+                flipped={d.turn === "b"}
+                busy={diagnose.isPending}
+                move={(uci) => diagnose.mutate(uci)}
+              />
+            </>
+          )}
+          {diagnose.error && <p role="alert">{message(diagnose.error)}</p>}
+        </section>
+      )}
+      {diagnose.data && (
+        <p role="status">
+          {diagnose.data.success
+            ? "Objective met."
+            : "Keep practicing this position."}
+        </p>
+      )}
+      <section className="panel review">
+        <h2>Skill evidence</h2>
+        {!profile.data.skills.length && (
+          <p>
+            No scored opportunities yet. You can start without game history.
+          </p>
+        )}
+        {profile.data.skills.map((s) => (
+          <article key={s.concept + "/" + s.control}>
+            <h3>
+              {s.concept} · {s.control}
+            </h3>
+            <p>
+              {s.samples} {s.samples === 1 ? "observation" : "observations"} ·{" "}
+              {s.misses} {s.misses === 1 ? "miss" : "misses"} · {s.assisted}{" "}
+              assisted · {s.independent} independent
+            </p>
+            <p>
+              Evidence score {s.score}% · {s.confidence} confidence
+            </p>
+            {s.sources
+              .filter((id) => id.includes("/sf"))
+              .map((id) => (
+                <Link key={id} to={"/review/" + id.split("/")[0]}>
+                  Review move {id.split("/")[2]}
+                </Link>
+              ))}
+          </article>
+        ))}
+      </section>
+    </main>
+  );
+}

@@ -7,6 +7,35 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/lessons/current:
+    get:
+      operationId: currentLesson
+      summary: Recover the active lesson cursor
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Lesson'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/lessons/advance:
+    post:
+      operationId: advanceLesson
+      summary: Submit the required lesson action
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LessonCommand'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Lesson'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/courses/generate:
     post:
       operationId: generateCourse
@@ -545,8 +574,9 @@ components:
         success: {type: boolean}
     Skills:
       type: object
-      required: [policy, skills]
+      required: [policy, skills, available]
       properties:
+        available: {type: boolean}
         policy: {type: string}
         diagnostic:
           allOf:
@@ -601,6 +631,34 @@ components:
               minutes: {type: integer}
               reason: {type: string, enum: [starter, goal, prerequisite, review]}
               evidence: {type: array, items: {type: string}}
+    LessonCommand:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - type: object
+          required: [course, action]
+          properties:
+            course: {type: integer, minimum: 1}
+            action: {type: string, enum: [next, predict, move, hint]}
+            uci: {type: string}
+    Lesson:
+      type: object
+      required: [course, revision, index, step, text, prediction, played, hints]
+      properties:
+        course: {type: integer}
+        revision: {type: integer}
+        index: {type: integer}
+        step: {type: string, enum: [explain, demonstrate, predict, move, compare, complete]}
+        text: {type: string}
+        prediction: {type: string}
+        played: {type: string}
+        hints: {type: integer}
+        board:
+          allOf:
+            - {$ref: '#/components/schemas/Board'}
+            - type: object
+              required: [objective]
+              properties:
+                objective: {type: string}
     Command:
       type: object
       required: [commandId, revision]

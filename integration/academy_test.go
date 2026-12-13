@@ -16,6 +16,7 @@ import (
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/curriculum"
 	"chess-instructor/internal/knowledge"
+	"chess-instructor/internal/lesson"
 	"chess-instructor/internal/store"
 	"chess-instructor/internal/student"
 	"chess-instructor/internal/transport"
@@ -118,6 +119,7 @@ func courseChecks(t *testing.T, p *pgxpool.Pool, owner int64) {
 	if first.Revision != 1 || first.Minutes > first.Budget || first.Items[0].Reason != "review" || len(first.Items[0].Evidence) == 0 {
 		t.Fatal(first)
 	}
+	t.Run("lesson", func(t *testing.T) { lessonChecks(t, p, owner, first) })
 	next := cmd
 	next.CommandID = rand.Text()
 	if _, err = s.Generate(ctx, owner, next); !errors.Is(err, store.ErrConflict) {
@@ -187,5 +189,70 @@ func TestCourseBudgets(t *testing.T) {
 				t.Fatal(plan)
 			}
 		}
+	}
+}
+
+func lessonChecks(t *testing.T, p *pgxpool.Pool, owner int64, plan curriculum.Plan) {
+	ctx := t.Context()
+	s := lesson.Service{Pool: p, Catalog: fixtureCatalog(t)}
+	v, err := s.Current(ctx, owner)
+	check(t, err)
+	submit := func(action string, uci chess.Move, want error) {
+		t.Helper()
+		c := lesson.Command{CommandMeta: store.CommandMeta{CommandID: rand.Text(), Revision: v.Revision}, Action: action, Move: uci, Course: plan.Revision}
+		after, err := s.Submit(ctx, owner, c)
+		if !errors.Is(err, want) {
+			t.Fatalf("%s %s got %v want %v", v.Step, action, err, want)
+		}
+		if want == nil {
+			replay, err := s.Submit(ctx, owner, c)
+			check(t, err)
+			if !reflect.DeepEqual(replay, after) {
+				t.Fatal("replay")
+			}
+			v = after
+			c.CommandID = rand.Text()
+			if _, err = s.Submit(ctx, owner, c); !errors.Is(err, store.ErrConflict) {
+				t.Fatal("stale", err)
+			}
+		}
+		saved, err := s.Current(ctx, owner)
+		check(t, err)
+		if !reflect.DeepEqual(v, saved) {
+			t.Fatal("reload")
+		}
+	}
+	for _, item := range plan.Items {
+		move := s.Catalog[item.Concept].Examples[0]
+		if v.Step != "explain" || v.Board.ID != item.Concept {
+			t.Fatal(v)
+		}
+		submit("move", move, store.ErrInvalid)
+		submit("next", "", nil)
+		submit("next", "", nil)
+		submit("next", "", store.ErrInvalid)
+		submit("predict", "a1a1", chess.ErrIllegal)
+		submit("hint", "", nil)
+		submit("predict", move, nil)
+		submit("hint", "", nil)
+		submit("hint", "", store.ErrInvalid)
+		if item.Concept == "king-safety" {
+			submit("move", "g2g4", nil)
+			move = "e2e4"
+		}
+		submit("move", move, nil)
+		if v.Step != "compare" || v.Hints != 2 || v.Played != move {
+			t.Fatal(v)
+		}
+		submit("next", "", nil)
+	}
+	if v.Step != "complete" || v.Board != nil {
+		t.Fatal(v)
+	}
+	submit("next", "", store.ErrConflict)
+	var count int
+	check(t, p.QueryRow(ctx, "SELECT count(*) FROM lesson_events WHERE owner=$1 AND completed<>''", owner).Scan(&count))
+	if count != len(plan.Items) {
+		t.Fatal(count)
 	}
 }

@@ -26,3 +26,5 @@ See [4.1 catalog validation](../quality/academy.md#41-catalog). All initial mate
 See [4.2 skill replay and diagnostic checks](../quality/academy.md#42-baseline).
 
 See [4.3 course versions and budget checks](../quality/academy.md#43-planner).
+
+See [4.4 lesson state and board checks](../quality/academy.md#44-lesson-player).

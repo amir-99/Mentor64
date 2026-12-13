@@ -27,3 +27,13 @@ The full Go check passed with 84.44% total and 95.35% student coverage. OpenAPI 
 The [fixture suite](../../integration/academy_test.go) checks three learner histories for budgets of 1–15 minutes, including budgets too short for a lesson. It replays the original command after a goal change and rejects missing confirmation, stale revisions and foreign reads. AI sharing was disabled for generation. The real catalog still needs review.
 
 Full Go gate passed with 84.47% coverage. OpenAPI lint, TypeScript generation and type checking passed.
+
+## 4.4 Lesson player
+
+[Migration 10](../../db/migrations/00010_lessons.sql) stores a versioned cursor after each accepted step. Completion is unique by owner, course version and concept. Rollback retains history and disables writes. [Go](../../internal/lesson/player.go) requires an explanation, demonstration, legal prediction, successful move and comparison. A failed legal move stays at the same requirement. Two hint levels persist across reloads. Every lesson completion is assisted because an example was shown.
+
+[The integration test](../../integration/academy_test.go) reads back every cursor, retries every command, checks stale and invalid actions, and counts the four unique completions in its test course. The [React test](../../web/src/App.test.tsx) covers skipping and taking a diagnostic, generating a course, hints and completing a lesson. Production content remains gated. [Browser coverage](../../web/tests/analysis.spec.ts) exercises the draft notice and personal evidence through Nginx.
+
+The complete Go check passed at 84.32%. OpenAPI lint, TypeScript, ESLint, production build and seven component tests passed. Web coverage measured 90.11% of statements and 81.64% of branches.
+
+All eight Playwright journeys passed through the isolated stack in 53.6 seconds across Chromium and Firefox keyboard and touch projects.

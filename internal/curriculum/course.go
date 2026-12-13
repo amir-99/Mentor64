@@ -46,7 +46,7 @@ type candidate struct {
 }
 
 func Build(catalog knowledge.Catalog, skills []student.Skill, goal string, minutes int) Plan {
-	plan := Plan{Goal: goal, Budget: minutes, Policy: "course-v1", Skills: student.Profile{Policy: student.Policy, Skills: skills}, Items: []Item{}}
+	plan := Plan{Goal: goal, Budget: minutes, Policy: "course-v1", Skills: student.Profile{Available: len(catalog) > 0, Policy: student.Policy, Skills: skills}, Items: []Item{}}
 	candidates := map[string]candidate{}
 	for id, c := range catalog {
 		item := Item{id, c.Version, c.Objective, c.Minutes, "starter", []string{}}

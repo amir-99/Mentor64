@@ -6,6 +6,7 @@ import (
 	"chess-instructor/content"
 	"chess-instructor/internal/curriculum"
 	"chess-instructor/internal/knowledge"
+	"chess-instructor/internal/lesson"
 	"chess-instructor/internal/store"
 	"chess-instructor/internal/student"
 	"github.com/go-chi/chi/v5"
@@ -43,5 +44,19 @@ func academy(r chi.Router, pool *pgxpool.Pool) {
 		}
 		plan, err := planner.Generate(r.Context(), actor(r).ID, c)
 		respond(w, plan, err)
+	})
+
+	player := lesson.Service{Pool: pool, Catalog: catalog}
+	r.Get("/api/v1/lessons/current", func(w http.ResponseWriter, r *http.Request) {
+		v, err := player.Current(r.Context(), actor(r).ID)
+		respond(w, v, err)
+	})
+	r.Post("/api/v1/lessons/advance", func(w http.ResponseWriter, r *http.Request) {
+		var c lesson.Command
+		if !decode(w, r, &c, "commandId", "revision", "course", "action") {
+			return
+		}
+		v, err := player.Submit(r.Context(), actor(r).ID, c)
+		respond(w, v, err)
 	})
 }

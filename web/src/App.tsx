@@ -1,3 +1,4 @@
+import { Academy } from "./Academy";
 import { useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -426,6 +427,7 @@ function Workspace({ user }: { user: Session }) {
         </section>
       )}
       <div className="toolbar">
+        <Link to="/academy">Academy</Link>
         {recent.data.length > 0 && (
           <label>
             Recent games{" "}
@@ -511,6 +513,7 @@ export function App() {
           <Route path="/games/:id" element={<Workspace user={user} />} />
           <Route path="/guided/:id" element={<Walkthrough user={user} />} />
           <Route path="/library" element={<Library user={user} />} />
+          <Route path="/academy" element={<Academy user={user} />} />
           <Route path="/review/:id" element={<Review user={user} />} />
           <Route path="/settings" element={<Settings user={user} />} />
           <Route path="*" element={<Navigate to="/" replace />} />

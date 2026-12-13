@@ -34,6 +34,7 @@ type Skill struct {
 	Mastery     bool      `json:"mastery"`
 }
 type Profile struct {
+	Available  bool    `json:"available"`
 	Policy     string  `json:"policy"`
 	Skills     []Skill `json:"skills"`
 	Diagnostic *Task   `json:"diagnostic,omitempty"`

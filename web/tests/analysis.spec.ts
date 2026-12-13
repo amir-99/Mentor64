@@ -112,5 +112,11 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByText(/does not prove a unique/)).toBeVisible();
   await activate("Full analysis");
   await expect(page.getByText("Before 2. g4")).toBeVisible();
+  await page.goto("/");
+  await activate("Academy");
+  await expect(page.getByText(/awaiting chess review/)).toBeVisible();
+  await expect(page.getByText(/1 observation/)).toBeVisible();
+  await expect(page.getByText(/low confidence/)).toBeVisible();
+  await access();
   expect(errors).toEqual([]);
 });
