@@ -2,7 +2,7 @@
 
 [Product specification](PRODUCT_DESCRIPTION.md) · [Phase order](../README.md) · [Passing gates](quality/README.md) · [Evidence template](quality/evidence.md)
 
-For the proposed learner experience, see the [comparison research](learner-research.md) and [redesign plan with feature priorities and validation tasks](implementation/learner-redesign.md).
+For the learner experience, see the [comparison research](learner-research.md), [redesign and implementation status](implementation/learner-redesign.md) and [test results](quality/learner.md).
 
 Use the product module ID to find the work that implements it. Start with the linked phase and read the gate for each numbered step. The code locations below are proposed paths under `internal/` unless shown from the repository root.
 

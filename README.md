@@ -102,7 +102,7 @@ The [test guide and results](docs/quality/foundation.md) cover PostgreSQL integr
 
 ## Roadmap
 
-The [learner redesign](docs/implementation/learner-redesign.md) prioritizes a short review of one decision from a finished game. The [research notes](docs/learner-research.md) compare eight chess tools and document the current mobile experience.
+The [learner redesign](docs/implementation/learner-redesign.md) prioritizes a short review of one decision from a finished game. The [research notes](docs/learner-research.md) compare eight chess tools and document the mobile experience before the redesign.
 
 The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). The [guided review](docs/implementation/03-instructor.md) uses saved evidence with hosted coaching disabled. The [academy](docs/implementation/04-academy.md) needs reviewed content before publishing courses. [Practice matches and assessments](docs/implementation/05-arena.md) support computer opponents. Independent transfer scoring requires approved unseen positions.
 
