@@ -257,7 +257,8 @@ it("imports a file and resumes from a progress snapshot after a gap", async () =
   );
   vi.stubGlobal("fetch", async (r: Request) => {
     if (r.url.endsWith("/session")) return Response.json(user);
-    if (r.url.endsWith("/games")) return Response.json([]);
+    if (r.url.endsWith("/games") || r.url.endsWith("/matches"))
+      return Response.json([]);
     if (r.url.endsWith("/imports")) {
       expect(await r.json()).toMatchObject({
         pgn: "example",
@@ -368,7 +369,8 @@ it("predicts, previews a saved variation and manages a private note", async () =
   );
   vi.stubGlobal("fetch", async (r: Request) => {
     if (r.url.endsWith("/session")) return Response.json(user);
-    if (r.url.endsWith("/games")) return Response.json([]);
+    if (r.url.endsWith("/games") || r.url.endsWith("/matches"))
+      return Response.json([]);
     if (r.url.endsWith("/library"))
       return Response.json([
         {
@@ -600,7 +602,7 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
     /Unaided recall after at least 24 hours · 1\/1 correct/,
   );
   expect(screen.getByText("Match move 2").getAttribute("href")).toBe(
-    "/arena/demo",
+    "/arena/demo?ply=2",
   );
   expect(screen.getByText("Review move 5").getAttribute("href")).toBe(
     "/review/sample?ply=5",
@@ -660,6 +662,22 @@ it("starts a timed match and renders authoritative socket revisions", async () =
     if (path.endsWith("session")) return Response.json(user);
     if (path.endsWith("games")) return Response.json([]);
     if (path.endsWith("current")) return Response.json({}, { status: 404 });
+    if (path.includes("/simulations")) {
+      if (r.method === "POST")
+        expect(await r.json()).toMatchObject({
+          match: "practice",
+          ply: 0,
+          revision: 3,
+        });
+      return Response.json({
+        board: start,
+        original: "g2g4",
+        root: "practice",
+        parent: "",
+        children: [],
+        hypothetical: true,
+      });
+    }
     if (path.endsWith("/report"))
       return Response.json({
         policy: "match-v1",
@@ -726,6 +744,9 @@ it("starts a timed match and renders authoritative socket revisions", async () =
   await screen.findByText("Result · 0-1");
   await screen.findByText("Post-game review");
   expect(sent).toBe(2);
+  await click("Play from here");
+  await screen.findByText("Hypothetical play");
+  await screen.findByText("Play this position");
 });
 
 it.each(["error", "stall"])(

@@ -10,6 +10,7 @@ import (
 	"chess-instructor/internal/curriculum"
 	"chess-instructor/internal/engine"
 	"chess-instructor/internal/knowledge"
+	"chess-instructor/internal/match"
 	"chess-instructor/internal/practice"
 	"chess-instructor/internal/store"
 	"chess-instructor/internal/student"
@@ -28,12 +29,14 @@ type Command struct {
 	Game   string     `json:"game,omitempty"`
 	Ply    int        `json:"ply,omitempty"`
 	Lesson string     `json:"lesson,omitempty"`
+	Match  string     `json:"match,omitempty"`
 }
 type Position struct {
 	FEN      string       `json:"fen"`
 	Root     string       `json:"root"`
 	Parent   string       `json:"parent"`
 	Game     string       `json:"game"`
+	Match    string       `json:"match,omitempty"`
 	Course   int32        `json:"course"`
 	Start    string       `json:"start"`
 	History  []chess.Move `json:"history"`
@@ -83,6 +86,47 @@ func (s Service) branch(ctx context.Context, q *store.Queries, owner int64, c Co
 		return v, err
 	}
 	switch {
+	case c.Match != "":
+		if c.Parent != "" || c.Move != "" || c.Game != "" || c.Lesson != "" || c.Ply < 0 || c.Ply >= 512 {
+			return v, store.ErrInvalid
+		}
+		// Only the owner's finalized report can identify a replayable decision.
+		data, err := q.ReadReport(ctx, store.ReadReportParams{Owner: owner, MatchID: c.Match})
+		if err != nil {
+			return v, err
+		}
+		var report struct {
+			Findings []struct {
+				Ply    int        `json:"ply"`
+				Played chess.Move `json:"played"`
+			} `json:"findings"`
+		}
+		if err = json.Unmarshal(data, &report); err != nil {
+			return v, err
+		}
+		row, err := q.MatchEvent(ctx, store.MatchEventParams{Owner: owner, MatchID: c.Match, Revision: -1})
+		if err != nil {
+			return v, err
+		}
+		var final match.State
+		if err = json.Unmarshal(row.Snapshot, &final); err != nil {
+			return v, err
+		}
+		if final.Active() || final.Suspended || c.Revision != final.Board.Revision || c.Ply >= len(final.Board.History) {
+			return v, store.ErrConflict
+		}
+		for _, f := range report.Findings {
+			if f.Ply == c.Ply+1 && f.Played == final.Board.History[c.Ply].UCI {
+				v.Start = row.StartFen
+				v.Match = c.Match
+				v.Original = f.Played
+				v.History = final.History()[:c.Ply]
+				break
+			}
+		}
+		if v.Match == "" {
+			return v, store.ErrInvalid
+		}
 	case c.Parent != "" && c.Move != "" && c.Game == "" && c.Lesson == "" && c.Ply == 0:
 		parent, err := Load(ctx, q, owner, c.Parent)
 		if err != nil {
@@ -154,7 +198,7 @@ func (s Service) Create(ctx context.Context, owner int64, c Command) (Display, e
 		if err != nil {
 			return "", 0, err
 		}
-		return "", int32(len(v.History)), q.AddVariation(ctx, store.AddVariationParams{Owner: owner, ID: c.CommandID, Root: v.Root, ParentID: v.Parent, Game: v.Game, Course: v.Course, Position: b})
+		return "", int32(len(v.History)), q.AddVariation(ctx, store.AddVariationParams{Owner: owner, ID: c.CommandID, Root: v.Root, ParentID: v.Parent, Game: v.Game, Course: v.Course, MatchID: v.Match, Position: b})
 	})
 	if err != nil {
 		return Display{}, err

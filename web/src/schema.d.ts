@@ -62,7 +62,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List the latest 50 completed matches with reports */
+        get: operations["completedMatches"];
         put?: never;
         /** Confirm and start a timed match */
         post: operations["startMatch"];
@@ -825,6 +826,7 @@ export interface components {
         }[];
         Branch: components["schemas"]["Command"] & {
             game?: string;
+            match?: string;
             parent?: string;
             uci?: string;
             lesson?: string;
@@ -1024,6 +1026,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchReport"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    completedMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recent matches for the current learner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @enum {string} */
+                        color: "w" | "b";
+                        /** @enum {string} */
+                        mode: "guided" | "exam";
+                        seconds: number;
+                        difficulty: string;
+                        result: string;
+                        /** Format: date-time */
+                        started: string;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

@@ -13,7 +13,7 @@ Mentor64 is a self-hosted chess trainer. Review a finished game, try an alternat
 - **Resume a game.** Choose your latest board on **Today**, or open **Practice** for your 50 most recent boards. Each account has its own games and training preferences.
 - **Review completed games.** Open **Games** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
 - **Practice a prediction.** In **Games**, choose **Try one move** on a critical game or **Guided review** on another completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
-- **Play against Stockfish.** Start a timed game in **Arena** or branch from a saved analysis. Independent matches restrict help until the game ends.
+- **Play against Stockfish.** Start a timed game in **Arena** or branch from a saved analysis. Independent matches restrict help until the game ends. Open a finished match in **Games**, choose a decision and use **Play from here** to explore a separate line.
 - **Check your progress.** Open **Progress** for evidence and **Academy** for review dates. Open **Settings** to download your data or permanently delete your account.
 
 Saved practice works during engine outages. No hosted API keys are needed. Coaching uses saved evidence by default. Hosted generation and unreviewed lessons stay disabled. See the [release hold and test results](docs/quality/rehearsal.md).

@@ -260,4 +260,5 @@ type Variation struct {
 	SourceGame   pgtype.Text
 	SourceCourse pgtype.Int4
 	Position     []byte
+	SourceMatch  pgtype.Text
 }

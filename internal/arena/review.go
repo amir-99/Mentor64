@@ -18,6 +18,29 @@ import (
 	"github.com/riverqueue/river"
 )
 
+type Summary struct {
+	ID         string    `json:"id"`
+	Color      string    `json:"color"`
+	Mode       string    `json:"mode"`
+	Seconds    int32     `json:"seconds"`
+	Difficulty string    `json:"difficulty"`
+	Result     string    `json:"result"`
+	Started    time.Time `json:"started"`
+}
+
+func (s Service) Completed(ctx context.Context, owner int64) ([]Summary, error) {
+	q := store.New(s.Pool)
+	if err := student.Allowed(ctx, q, owner); err != nil {
+		return nil, err
+	}
+	rows, err := q.FinishedMatches(ctx, owner)
+	list := make([]Summary, len(rows))
+	for i, r := range rows {
+		list[i] = Summary{r.ID, r.Color, r.Mode, r.Seconds, r.Difficulty, r.Result, r.CreatedAt.Time}
+	}
+	return list, err
+}
+
 type Review struct {
 	Owner   int64  `json:"owner"`
 	Match   string `json:"match"`

@@ -31,6 +31,10 @@ func arena(r chi.Router, pool *pgxpool.Pool, catalog knowledge.Catalog) {
 
 	m := matches.Service{Pool: pool}
 	r.Get("/api/v1/matches/{id}/ws", matchSocket(m))
+	r.Get("/api/v1/matches", func(w http.ResponseWriter, r *http.Request) {
+		rows, err := m.Completed(r.Context(), actor(r).ID)
+		respond(w, rows, err)
+	})
 	r.Post("/api/v1/matches", func(w http.ResponseWriter, r *http.Request) {
 		var c matches.Start
 		if !decode(w, r, &c, "commandId", "revision", "color", "mode", "seconds", "difficulty", "confirm") {

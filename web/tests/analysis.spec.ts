@@ -158,6 +158,12 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByText("Post-game review")).toBeVisible({
     timeout: 15000,
   });
+  await activate("Games");
+  await expect(page.getByText("Computer matches")).toBeVisible();
+  await page.getByText(/White vs easy/).click();
+  await activate("Play from here");
+  await expect(page.getByText("Hypothetical play")).toBeVisible();
+  await expect(page.getByText("Play this position")).toBeVisible();
   await page.goto("/");
   await activate("Academy");
   await expect(page.getByText(/awaiting chess review/)).toBeVisible();

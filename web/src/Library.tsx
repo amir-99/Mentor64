@@ -123,6 +123,48 @@ function RetryAnalysis({
     </div>
   );
 }
+const matches = z.array(
+  z.object({
+    id: z.string(),
+    color: z.enum(["w", "b"]),
+    mode: z.enum(["guided", "exam"]),
+    seconds: z.number(),
+    difficulty: z.string(),
+    result: z.string(),
+    started: z.iso.datetime({ offset: true }),
+  }),
+);
+function FinishedMatches({ user }: { user: Session }) {
+  const recent = useQuery({
+    queryKey: ["finished", user.csrf],
+    queryFn: async ({ signal }) =>
+      read(await api.GET("/api/v1/matches", { signal }), matches),
+  });
+  if (recent.error)
+    return (
+      <button onClick={() => recent.refetch()}>Retry match history</button>
+    );
+  if (!recent.data?.length) return null;
+  return (
+    <section>
+      <h2>Computer matches</h2>
+      {recent.data.map((m) => (
+        <Link className="entry" to={"/arena/" + m.id} key={m.id}>
+          <strong>
+            {m.color === "w" ? "White" : "Black"} vs {m.difficulty} · {m.result}
+          </strong>
+          <span>
+            {m.mode === "exam" ? "Independent" : "Guided"} · {m.seconds / 60}{" "}
+            min ·{" "}
+            {new Date(m.started).toLocaleString(undefined, {
+              timeZone: user.timezone,
+            })}
+          </span>
+        </Link>
+      ))}
+    </section>
+  );
+}
 export function Library({ user }: { user: Session }) {
   const [side, setSide] = useState("");
   const [result, setResult] = useState("");
@@ -261,6 +303,7 @@ export function Library({ user }: { user: Session }) {
               </div>
             ))
           )}
+          <FinishedMatches user={user} />
         </section>
         <div>
           <form

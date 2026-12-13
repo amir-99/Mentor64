@@ -50,6 +50,28 @@ paths:
               schema: {$ref: '#/components/schemas/MatchReport'}
         default: {$ref: '#/components/responses/Error'}
   /api/v1/matches:
+    get:
+      operationId: completedMatches
+      summary: List the latest 50 completed matches with reports
+      responses:
+        '200':
+          description: Recent matches for the current learner
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, color, mode, seconds, difficulty, result, started]
+                  properties:
+                    id: {type: string}
+                    color: {type: string, enum: [w, b]}
+                    mode: {type: string, enum: [guided, exam]}
+                    seconds: {type: integer}
+                    difficulty: {type: string}
+                    result: {type: string}
+                    started: {type: string, format: date-time}
+        default: {$ref: '#/components/responses/Error'}
     post:
       operationId: startMatch
       summary: Confirm and start a timed match
@@ -895,6 +917,7 @@ components:
         - type: object
           properties:
             game: {type: string}
+            match: {type: string}
             parent: {type: string}
             uci: {type: string}
             lesson: {type: string}

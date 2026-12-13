@@ -14,6 +14,7 @@ import (
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/engine"
 	"chess-instructor/internal/match"
+	"chess-instructor/internal/simulation"
 	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -69,6 +70,31 @@ func reassess(t *testing.T, p *pgxpool.Pool, owner int64) {
 		check(t, err)
 		if !reflect.DeepEqual(a, b) {
 			t.Fatal("replayed report changed")
+		}
+		recent, err := s.Completed(ctx, owner)
+		check(t, err)
+		if len(recent) == 0 || recent[0].ID != id {
+			t.Fatal(recent)
+		}
+		sim := simulation.Service{Pool: p}
+		cmd := simulation.Command{CommandMeta: store.CommandMeta{CommandID: rand.Text(), Revision: state.Board.Revision}, Match: id, Ply: int(a.Findings[1].Ply) - 1}
+		if _, err = sim.Create(ctx, owner+1, cmd); err == nil {
+			t.Fatal("foreign branch")
+		}
+		invalid := cmd
+		invalid.Revision--
+		if _, err = sim.Create(ctx, owner, invalid); err == nil {
+			t.Fatal("stale branch")
+		}
+		invalid = cmd
+		invalid.Ply--
+		if _, err = sim.Create(ctx, owner, invalid); err == nil {
+			t.Fatal("opponent branch")
+		}
+		v, err := sim.Create(ctx, owner, cmd)
+		check(t, err)
+		if v.Board.Turn != state.Color || len(v.Board.History) != cmd.Ply || v.Original != a.Findings[1].Played {
+			t.Fatal(v)
 		}
 		var count int
 		check(t, p.QueryRow(ctx, "SELECT count(*) FROM learning_events WHERE owner=$1 AND source_id=$2", owner, a.Findings[1].Evidence).Scan(&count))

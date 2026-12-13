@@ -1,3 +1,4 @@
+import { Branch } from "./Simulation";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -405,7 +406,9 @@ function Live({ id, user }: { id: string; user: Session }) {
         {done ? (
           <>
             <p>Result · {b.result}</p>
-            <Findings user={user} id={id} />
+            {!v.suspended && (
+              <Findings user={user} id={id} revision={b.revision} />
+            )}
             <a href="/arena">Return to arena</a>
           </>
         ) : (
@@ -454,7 +457,16 @@ const report = z.object({
     }),
   ),
 }) satisfies z.ZodType<components["schemas"]["MatchReport"]>;
-function Findings({ user, id }: { user: Session; id: string }) {
+function Findings({
+  user,
+  id,
+  revision,
+}: {
+  user: Session;
+  id: string;
+  revision: number;
+}) {
+  const [params, setParams] = useSearchParams();
   const query = useQuery({
     queryKey: ["match-report", user.csrf, id],
     queryFn: async ({ signal }) => {
@@ -476,16 +488,51 @@ function Findings({ user, id }: { user: Session; id: string }) {
         <button onClick={() => query.refetch()}>Check again</button>
       </p>
     );
+  const findings = query.data.findings;
+  const selected =
+    findings.find((f) => f.ply === Number(params.get("ply"))) ??
+    findings.find((f) => f.grade.concept && !f.grade.success) ??
+    findings.find((f) => f.played !== f.candidate) ??
+    findings[0];
   return (
     <>
       <h2>Post-game review</h2>
+      {selected && (
+        <>
+          <label>
+            Revisit a decision
+            <select
+              value={selected.ply}
+              onChange={(e) => setParams({ ply: e.target.value })}
+            >
+              {findings.map((f) => (
+                <option key={f.evidence} value={f.ply}>
+                  Move {Math.ceil(f.ply / 2)} · {f.played}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selected.grade.concept && (
+            <p>
+              {selected.grade.concept.replaceAll("-", " ")} ·{" "}
+              {selected.grade.mode}
+            </p>
+          )}
+          <Branch
+            user={user}
+            source={{ match: id, revision, ply: selected.ply - 1 }}
+            label="Play from here"
+          />
+          <details>
+            <summary>Engine comparison</summary>
+            <p>
+              You played {selected.played}. Engine candidate ·{" "}
+              {selected.candidate}
+            </p>
+          </details>
+        </>
+      )}
       {!query.data.findings.length && <p>No learner moves to analyze.</p>}
-      {query.data.findings.map((f) => (
-        <p key={f.evidence}>
-          Ply {f.ply} · {f.played} · Candidate {f.candidate}
-          {f.grade.concept && " · " + f.grade.concept + " · " + f.grade.mode}
-        </p>
-      ))}
       {query.data.proposed && (
         <a href="/academy">Review {query.data.proposed} in the academy</a>
       )}

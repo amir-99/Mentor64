@@ -37,12 +37,20 @@ function useBranch(user: Session) {
     onSuccess: (d) => nav(path(d.board.id)),
   });
 }
-export function Branch({ user, source }: { user: Session; source: Source }) {
+export function Branch({
+  user,
+  source,
+  label = "Explore variation",
+}: {
+  user: Session;
+  source: Source;
+  label?: string;
+}) {
   const create = useBranch(user);
   return (
     <>
       <button disabled={create.isPending} onClick={() => create.mutate(source)}>
-        Explore variation
+        {label}
       </button>
       {create.error && <p role="alert">{message(create.error)}</p>}
     </>

@@ -9,3 +9,7 @@ On 13 December 2026 the Node 24.22.3 web build, type check, ESLint and ten compo
 ## 2.2, 2.5 and 3.5 • Import and guided review
 
 The full Go check with Stockfish 19 passed including race, integration, recovery, idempotent retry, foreign access, both critical plies and the original reply. Coverage was 2,675/3,238 statements (82.61%). Redocly minimal lint returned zero findings. TypeScript first caught a missing query client import. After correction the web build, lint and 11 component tests passed with 83.99% statement and 76.69% branch coverage. Both Chromium touch analysis journeys passed, including switching to Black's second move, the hint viewport check, White's prediction, replay of the actual mating reply, comparison, notes and assessment denial.
+
+## 5.1 and 5.5 • Finished matches
+
+Migration 18 applied on the isolated stack. Keep the new column and one-source constraint when rolling the UI back so saved variations retain their source. PostgreSQL integration checks passed for replay, foreign access, stale revisions and invalid decisions. The contract lint, web build, ESLint and 11 component tests passed with 85.64% statement and 79.09% branch coverage. Both Chromium touch analysis journeys passed, including returning via Games to replay a decision from a branch-start match. No independent transfer result was inferred.

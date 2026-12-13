@@ -8,11 +8,11 @@
 
 | Step | Implementation | Passing gate |
 | --- | --- | --- |
-| 5.1 Branch a position | Add `POST /api/v1/simulations`, parent-linked variation nodes, undo, reset, comparison and lesson entry. Label hypothetical play. | Create two sibling branches and reset one. The other branch, parent history, repetition state and original PGN are unchanged. Cross-owner branch creation fails. |
+| 5.1 Branch a position | Add `POST /api/v1/simulations`, parent-linked variation nodes, undo, reset, comparison and entry from lessons or a finished match report. Label hypothetical play. | Create two sibling branches and reset one. The other branch, parent history, repetition state and original PGN are unchanged. Reject stale revisions, active matches, unreported moves and cross-owner sources. |
 | 5.2 Start a match | Create matches from standard setup or authorized branches. Freeze color, mode, time control and difficulty. Confirm instructor-proposed starts. Use full-strength analysis separately from bounded opponent settings. | Every opponent reply in the [engine suite](../quality/engine.md) is legal. Switching difficulty leaves evaluation options unchanged. Failed or late replies cannot advance the wrong turn. |
 | 5.3 Commit play | Authorize WebSocket commands, check revision and command ID, debit time and commit move, clock, outcome and event atomically. Support resignation, draws, timeout and reconnect snapshots. | Race two commands, retry an accepted ID and disconnect during each side's turn. No double move or double debit. Boundary-time, checkmate, draw and restart cases match the clock fixtures. |
 | 5.4 Enforce assessment | In Go, deny hints, analysis, comparison, instructor and solution access during independent play. Gate related routes, other tabs, tools, caches and replay. Permit only the private opponent search needed for the match. | [Access matrix](../quality/operations.md) shows zero assistance across REST, SSE, socket, job and tool paths. No answer or evaluation enters the student payload before completion. Guided play remains marked assisted. |
-| 5.5 Reassess | On terminal commit enqueue post-game analysis once. Link move evidence to held-out results, update skills and propose the next course version. | Duplicate terminal events and worker retries produce one result and one contribution per observation. Assisted or previously exposed questions never count as independent transfer. Mixed-load [timing gates](../quality/README.md) pass. |
+| 5.5 Reassess | On terminal commit enqueue post-game analysis once. List the owner's latest 50 reported matches in Games and open a selected decision. Link move evidence to held-out results, update skills and propose the next course version. | Duplicate terminal events and worker retries produce one result and one contribution per observation. Assisted or previously exposed questions never count as independent transfer. Mixed-load [timing gates](../quality/README.md) pass. |
 
 ## Exit demonstration
 
@@ -22,7 +22,7 @@ Apply [contracts](../quality/contracts.md), [Go](../quality/go.md), [data](../qu
 
 ## Implementation evidence
 
-See [5.1 variation checks](../quality/arena.md#51-variations).
+See [learner checks](../quality/learner.md) and [5.1 variation checks](../quality/arena.md#51-variations).
 
 See [5.2 match and opponent tests](../quality/arena.md#52-match-setup-and-opponent).
 

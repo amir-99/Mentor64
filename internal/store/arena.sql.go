@@ -7,6 +7,8 @@ package store
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const activeMatch = `-- name: ActiveMatch :one
@@ -21,8 +23,8 @@ func (q *Queries) ActiveMatch(ctx context.Context, owner int64) (string, error) 
 }
 
 const addVariation = `-- name: AddVariation :exec
-INSERT INTO variations(owner,id,parent,root,source_game,source_course,position)
-VALUES ($1,$2,nullif($5::text,''),$3,nullif($6::text,''),nullif($7::integer,0),$4)
+INSERT INTO variations(owner,id,parent,root,source_game,source_course,source_match,position)
+VALUES ($1,$2,nullif($5::text,''),$3,nullif($6::text,''),nullif($7::integer,0),nullif($8::text,''),$4)
 `
 
 type AddVariationParams struct {
@@ -33,6 +35,7 @@ type AddVariationParams struct {
 	ParentID string
 	Game     string
 	Course   int32
+	MatchID  string
 }
 
 func (q *Queries) AddVariation(ctx context.Context, arg AddVariationParams) error {
@@ -44,6 +47,7 @@ func (q *Queries) AddVariation(ctx context.Context, arg AddVariationParams) erro
 		arg.ParentID,
 		arg.Game,
 		arg.Course,
+		arg.MatchID,
 	)
 	return err
 }
@@ -95,6 +99,54 @@ type EndMatchParams struct {
 func (q *Queries) EndMatch(ctx context.Context, arg EndMatchParams) error {
 	_, err := q.db.Exec(ctx, endMatch, arg.Owner, arg.ID)
 	return err
+}
+
+const finishedMatches = `-- name: FinishedMatches :many
+SELECT m.id,m.color,m.mode,m.seconds,m.difficulty,
+    (r.summary->>'result')::text AS result, e.created_at
+FROM matches m JOIN match_reports r ON r.owner=m.owner AND r.match_id=m.id
+JOIN match_events e ON e.owner=m.owner AND e.match_id=m.id AND e.revision=0
+JOIN users u ON u.id=m.owner
+WHERE m.owner=$1 AND m.finished AND NOT u.independent
+ORDER BY e.created_at DESC,m.id LIMIT 50
+`
+
+type FinishedMatchesRow struct {
+	ID         string
+	Color      string
+	Mode       string
+	Seconds    int32
+	Difficulty string
+	Result     string
+	CreatedAt  pgtype.Timestamptz
+}
+
+func (q *Queries) FinishedMatches(ctx context.Context, owner int64) ([]FinishedMatchesRow, error) {
+	rows, err := q.db.Query(ctx, finishedMatches, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FinishedMatchesRow{}
+	for rows.Next() {
+		var i FinishedMatchesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Color,
+			&i.Mode,
+			&i.Seconds,
+			&i.Difficulty,
+			&i.Result,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const holdPosition = `-- name: HoldPosition :execrows

@@ -1,6 +1,6 @@
 -- name: AddVariation :exec
-INSERT INTO variations(owner,id,parent,root,source_game,source_course,position)
-VALUES ($1,$2,nullif(sqlc.arg(parent_id)::text,''),$3,nullif(sqlc.arg(game)::text,''),nullif(sqlc.arg(course)::integer,0),$4);
+INSERT INTO variations(owner,id,parent,root,source_game,source_course,source_match,position)
+VALUES ($1,$2,nullif(sqlc.arg(parent_id)::text,''),$3,nullif(sqlc.arg(game)::text,''),nullif(sqlc.arg(course)::integer,0),nullif(sqlc.arg(match_id)::text,''),$4);
 
 -- name: Variation :one
 SELECT position FROM variations WHERE owner=$1 AND id=$2;
@@ -53,3 +53,12 @@ WHERE NOT EXISTS (
  (v.position->>'fen' IS NULL OR starts_with(v.position->>'fen',sqlc.arg(prefix)))
 )
 ON CONFLICT DO NOTHING;
+
+-- name: FinishedMatches :many
+SELECT m.id,m.color,m.mode,m.seconds,m.difficulty,
+    (r.summary->>'result')::text AS result, e.created_at
+FROM matches m JOIN match_reports r ON r.owner=m.owner AND r.match_id=m.id
+JOIN match_events e ON e.owner=m.owner AND e.match_id=m.id AND e.revision=0
+JOIN users u ON u.id=m.owner
+WHERE m.owner=$1 AND m.finished AND NOT u.independent
+ORDER BY e.created_at DESC,m.id LIMIT 50;

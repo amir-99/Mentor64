@@ -447,7 +447,7 @@ export function Academy({
                       <Link
                         to={
                           match
-                            ? "/arena/" + parts[1]
+                            ? "/arena/" + parts[1] + "?ply=" + ply
                             : "/review/" + parts[0] + "?ply=" + ply
                         }
                       >
