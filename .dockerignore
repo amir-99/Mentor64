@@ -11,3 +11,4 @@
 !web/src/**
 !deploy/nginx.conf
 !prompts/**
+!content/**

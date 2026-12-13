@@ -1,0 +1,38 @@
+[
+  {
+    "id": "king-safety", "version": 1, "level": "beginner",
+    "objective": "Prevent checkmate on the next move",
+    "prerequisites": [], "minutes": 5,
+    "source": "Mentor64 synthetic training game", "rights": "Original project material",
+    "reviewer": "", "state": "draft",
+    "start": "standard", "history": ["f2f3", "e7e5"],
+    "examples": ["g2g3", "e2e4"], "task": "avoid-mate"
+  },
+  {
+    "id": "open-white", "version": 1, "level": "beginner",
+    "objective": "Recall a central opening for White",
+    "prerequisites": [], "minutes": 3,
+    "source": "Mentor64 original opening example", "rights": "Original project material",
+    "reviewer": "", "state": "draft",
+    "start": "standard", "history": [],
+    "examples": ["e2e4", "d2d4"], "task": "recall"
+  },
+  {
+    "id": "open-black", "version": 1, "level": "beginner",
+    "objective": "Recall the symmetrical reply to 1. e4",
+    "prerequisites": ["open-white"], "minutes": 3,
+    "source": "Mentor64 original opening example", "rights": "Original project material",
+    "reviewer": "", "state": "draft",
+    "start": "standard", "history": ["e2e4"],
+    "examples": ["e7e5"], "task": "recall"
+  },
+  {
+    "id": "queen-mate", "version": 1, "level": "beginner",
+    "objective": "Use a protected queen to checkmate in one",
+    "prerequisites": ["king-safety"], "minutes": 4,
+    "source": "Mentor64 composed position", "rights": "Original project material",
+    "reviewer": "", "state": "draft",
+    "start": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "history": [],
+    "examples": ["g6g7"], "task": "mate"
+  }
+]

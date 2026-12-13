@@ -18,3 +18,7 @@
 Complete one short course from the recurring mistake and a second through the no-games path. Show the evidence behind each recommendation, an alternate solution and the next due review. Archive the plan versions, scoring replay and scheduler trace. Reserve unseen positions for phase 5. Keep answer keys out of student context and provider requests during assessment.
 
 Use [learning](../quality/learning.md), [hosted AI](../quality/ai.md), [data](../quality/data.md) and [browser](../quality/web.md) standards.
+
+## Implementation evidence
+
+See [4.1 catalog validation](../quality/academy.md#41-catalog). All initial material is draft pending chess review.
