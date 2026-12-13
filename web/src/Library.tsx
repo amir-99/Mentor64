@@ -84,8 +84,6 @@ const active = (state: string) => state === "queued" || state === "running";
 const fixes: Record<string, string> = {
   unknown_player:
     "Enter the name next to White or Black in this game. It must match one player.",
-  restricted:
-    "Chess.com imports are disabled. Choose a permitted game from another source.",
   variant: "Choose standard chess from the starting position.",
   unfinished: "Finish the game first. Only completed games can be reviewed.",
   malformed:
@@ -169,7 +167,6 @@ export function Library({ user }: { user: Session }) {
   const [side, setSide] = useState("");
   const [result, setResult] = useState("");
   const [topic, setTopic] = useState("");
-  const client = useQueryClient();
   const key = ["library", user.csrf];
   const games = useQuery({
     queryKey: key,
@@ -184,24 +181,6 @@ export function Library({ user }: { user: Session }) {
       (!result || g.result === result) &&
       (!topic || g.topics?.includes(topic)),
   );
-  const [pgn, setPGN] = useState("");
-  const [fileError, setError] = useState("");
-  const upload = useMutation({
-    mutationFn: async (form: FormData) =>
-      read(
-        await api.POST("/api/v1/imports", {
-          params: { header: header(user) },
-          body: {
-            ...command(),
-            learner: String(form.get("learner")),
-            rights: form.has("rights"),
-            pgn,
-          },
-        }),
-        receipt,
-      ),
-    onSuccess: () => client.invalidateQueries({ queryKey: key }),
-  });
   return (
     <main>
       <div className="row">
@@ -306,105 +285,266 @@ export function Library({ user }: { user: Session }) {
           <FinishedMatches user={user} />
         </section>
         <div>
-          <form
-            className="panel"
-            onSubmit={(e) => {
-              e.preventDefault();
-              upload.mutate(new FormData(e.currentTarget));
-            }}
-          >
-            <h2>Import games</h2>
-            <p>
-              A PGN is a text record of the players, moves and result. Paste or
-              open up to 50 finished standard games (1 MiB total). Chess.com
-              exports are disabled.
-            </p>
-            <label>
-              Your name in the PGN
-              <input
-                name="learner"
-                required
-                maxLength={128}
-                defaultValue={user.username}
-              />
-            </label>
-            <label>
-              Open PGN file
-              <input
-                type="file"
-                accept=".pgn,.txt"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  setError("");
-                  setPGN("");
-                  if (file.size > 1048576) {
-                    setError("Select a file up to 1 MiB.");
-                    return;
-                  }
-                  try {
-                    setPGN(await file.text());
-                  } catch {
-                    setError("Unable to read the file.");
-                  }
-                }}
-              />
-            </label>
-            {fileError && <p role="alert">{fileError}</p>}
-            <label>
-              PGN text
-              <textarea
-                rows={6}
-                required
-                value={pgn}
-                onChange={(e) => {
-                  setPGN(e.target.value);
-                  setError("");
-                }}
-                placeholder="Paste up to 50 games here"
-              />
-            </label>
-            <label>
-              <input type="checkbox" name="rights" required /> I have permission
-              to process these completed games.
-            </label>
-            <button className="primary" disabled={upload.isPending}>
-              Import PGN
-            </button>
-            {upload.error && <p role="alert">{message(upload.error)}</p>}
-            {upload.data && (
-              <div role="status">
-                {upload.data.map((r) => (
-                  <p key={r.ordinal}>
-                    Game {r.ordinal} ·{" "}
-                    {r.game ? (
-                      <>
-                        {r.status === "duplicate"
-                          ? "Already saved. "
-                          : "Saved. "}
-                        {games.data?.some(
-                          (g) => g.id === r.game && g.state === "complete",
-                        ) ? (
-                          <Link to={"/guided/" + r.game}>
-                            Open guided review
-                          </Link>
-                        ) : (
-                          <Link to={"/review/" + r.game + "?intro=1"}>
-                            Open game
-                          </Link>
-                        )}
-                      </>
-                    ) : (
-                      (fixes[r.status] ?? "Check this game and try again.")
-                    )}
-                  </p>
-                ))}
-              </div>
-            )}
-          </form>
+          <ImportGames user={user} games={games.data ?? []} />
         </div>
       </div>
     </main>
+  );
+}
+
+class SourceError extends Error {}
+
+function ImportGames({
+  user,
+  games,
+}: {
+  user: Session;
+  games: z.infer<typeof list>;
+}) {
+  const client = useQueryClient();
+  const [source, setSource] = useState("pgn");
+  const [pgn, setPGN] = useState("");
+  const [fileError, setError] = useState("");
+  const upload = useMutation({
+    mutationFn: async (form: FormData) => {
+      const params = { header: header(user) };
+      const base = {
+        ...command(),
+        learner: String(form.get("learner")).trim(),
+        rights: form.has("rights"),
+      };
+      if (source === "pgn")
+        return read(
+          await api.POST("/api/v1/imports", { params, body: { ...base, pgn } }),
+          receipt,
+        );
+      const result = await api.POST("/api/v1/imports/online", {
+        params,
+        body:
+          source === "lichess"
+            ? { ...base, source, limit: Number(form.get("limit")) }
+            : source === "classic"
+              ? { ...base, source, game: String(form.get("game")).trim() }
+              : {
+                  ...base,
+                  source: "chesscom",
+                  month: String(form.get("month")),
+                  page: Number(form.get("page")),
+                },
+      });
+      switch (result.error?.code) {
+        case "source_not_found":
+          throw new SourceError(
+            "No public games found. Check the username or game address.",
+          );
+        case "source_throttled":
+          throw new SourceError(
+            "The provider is limiting requests. Wait a few minutes before trying again.",
+          );
+        case "source_unavailable":
+          throw new SourceError(
+            "The provider couldn’t return these games. Try again later.",
+          );
+      }
+      return read(result, receipt);
+    },
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: ["library", user.csrf] }),
+  });
+  return (
+    <form
+      className="panel"
+      onSubmit={(e) => {
+        e.preventDefault();
+        upload.mutate(new FormData(e.currentTarget));
+      }}
+    >
+      <h2>Import games</h2>
+      {user.onlineImports && (
+        <label>
+          Game source
+          <select
+            value={source}
+            disabled={upload.isPending}
+            onChange={(e) => {
+              setSource(e.target.value);
+              upload.reset();
+            }}
+          >
+            <option value="pgn">PGN file or text</option>
+            <option value="lichess">Lichess</option>
+            <option value="classic">Classic Chess</option>
+            <option value="chesscom">Chess.com</option>
+          </select>
+        </label>
+      )}
+      {source === "pgn" ? (
+        <p>Paste or open up to 50 finished standard games (1 MiB total).</p>
+      ) : source === "classic" ? (
+        <label>
+          Public game on Classic Chess
+          <input
+            required
+            name="game"
+            placeholder="username/game-slug"
+            pattern="[a-zA-Z0-9_\-]{1,64}/[a-zA-Z0-9_\-]{1,128}"
+          />
+          <small>Enter the username and game slug from a public import.</small>
+        </label>
+      ) : (
+        <p>
+          Mentor64 sends the username to{" "}
+          {source === "lichess" ? "Lichess" : "Chess.com"} to fetch completed
+          standard games. Already saved games are skipped.
+        </p>
+      )}
+      <label key={source}>
+        {source === "lichess"
+          ? "Lichess username"
+          : source === "chesscom"
+            ? "Chess.com username"
+            : "Your name in the PGN"}
+        <input
+          name="learner"
+          required
+          maxLength={source === "pgn" || source === "classic" ? 128 : 32}
+          defaultValue={source === "pgn" ? user.username : ""}
+          autoCapitalize="none"
+          spellCheck={false}
+        />
+      </label>
+      {source === "lichess" && (
+        <label>
+          Recent games
+          <input
+            name="limit"
+            type="number"
+            min={1}
+            max={50}
+            required
+            defaultValue={10}
+          />
+          <small>Choose between 1 and 50 games.</small>
+        </label>
+      )}
+      {source === "chesscom" && (
+        <>
+          <label>
+            Archive month
+            <input
+              type="month"
+              name="month"
+              required
+              defaultValue={new Date().toISOString().slice(0, 7)}
+              placeholder="YYYY-MM"
+            />
+          </label>
+          <label>
+            Page
+            <input
+              name="page"
+              type="number"
+              required
+              min={1}
+              max={1000}
+              defaultValue={1}
+            />
+            <small>
+              50 games per page, oldest first. Sync the last page again to check
+              for new games.
+            </small>
+          </label>
+        </>
+      )}
+      {source === "pgn" && (
+        <>
+          <label>
+            Open PGN file
+            <input
+              type="file"
+              accept=".pgn,.txt"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setError("");
+                setPGN("");
+                if (file.size > 1048576) {
+                  setError("Select a file up to 1 MiB.");
+                  return;
+                }
+                try {
+                  setPGN(await file.text());
+                } catch {
+                  setError("Unable to read the file.");
+                }
+              }}
+            />
+          </label>
+          {fileError && <p role="alert">{fileError}</p>}
+          <label>
+            PGN text
+            <textarea
+              rows={6}
+              required
+              value={pgn}
+              onChange={(e) => {
+                setPGN(e.target.value);
+                setError("");
+              }}
+              placeholder="Paste up to 50 games here"
+            />
+          </label>
+        </>
+      )}
+      <label>
+        <input key={source} type="checkbox" name="rights" required /> I have
+        permission to process these completed games.
+      </label>
+      <button className="primary" disabled={upload.isPending}>
+        {upload.isPending
+          ? "Importing…"
+          : source === "pgn"
+            ? "Import PGN"
+            : source === "chesscom"
+              ? "Sync Chess.com"
+              : source === "classic"
+                ? "Import from Classic Chess"
+                : "Import from Lichess"}
+      </button>
+      {upload.error && (
+        <p role="alert">
+          {upload.error instanceof SourceError
+            ? upload.error.message
+            : message(upload.error)}
+        </p>
+      )}
+      {upload.data && (
+        <div role="status">
+          {upload.data.length === 0 && (
+            <p>No completed games found for this selection.</p>
+          )}
+          {upload.data.map((r) => (
+            <p key={r.ordinal}>
+              Game {r.ordinal} ·{" "}
+              {r.game ? (
+                <>
+                  {r.status === "duplicate" ? "Already saved. " : "Saved. "}
+                  {games.some(
+                    (g) => g.id === r.game && g.state === "complete",
+                  ) ? (
+                    <Link to={"/guided/" + r.game}>Open guided review</Link>
+                  ) : (
+                    <Link to={"/review/" + r.game + "?intro=1"}>Open game</Link>
+                  )}
+                </>
+              ) : (
+                (fixes[r.status] ?? "Check this game and try again.")
+              )}
+            </p>
+          ))}
+        </div>
+      )}
+    </form>
   );
 }
 

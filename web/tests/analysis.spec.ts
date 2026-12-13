@@ -45,6 +45,23 @@ test("import, inspect a critical position and reopen the saved report", async ({
     page.getByRole("heading", { name: "Completed games" }),
   ).toBeVisible();
   await access();
+  const sources = page.getByLabel("Game source");
+  if (
+    process.env.REHEARSAL_HTTPS_PORT ||
+    process.env.ONLINE_IMPORTS === "false"
+  ) {
+    await expect(sources).toHaveCount(0);
+  } else {
+    await expect(sources).toBeVisible();
+    await expect(sources.locator('option[value="chesscom"]')).toBeEnabled();
+    await sources.selectOption("lichess");
+    await expect(page.getByLabel("Lichess username")).toBeVisible();
+    await access();
+    await sources.selectOption("classic");
+    await expect(page.getByPlaceholder("username/game-slug")).toBeVisible();
+    await access();
+    await sources.selectOption("pgn");
+  }
   await page.getByLabel("Your name in the PGN").fill("Learner");
   if (touch)
     await page.getByLabel("Open PGN file").setInputFiles({

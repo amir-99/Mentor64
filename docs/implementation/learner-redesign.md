@@ -47,7 +47,7 @@ The first group removes obstacles on paths that already work. The next group nee
 | Explore | 12. Find a past position | Filter an owner's completed games by side, result and supported theme. Reopen a marked decision with its private note. Test with 50 games. | M | M07, M11, M23 |
 | Explore | 13. Opening and endgame practice | Let a player choose a small set of recurring opening decisions or a reviewed ending, then play it out. Expand only where enough verified examples exist. | L | M15, M17, M20 |
 
-Accessibility, privacy and assessment integrity apply to every row. Defer voice, coach accounts and advanced opponent styles. Keep Chess.com sync and restricted imports disabled. The first six features can be tested without an external connector, a generated explanation or a published course.
+Accessibility, privacy and assessment integrity apply to every row. Defer voice, coach accounts and advanced opponent styles. The first six features can be tested without an external connector, a generated explanation or a published course.
 
 ## How the experience would work
 
@@ -96,7 +96,7 @@ Use the [synthetic game](../README.md#one-fixture-across-the-phases) as the desi
 
 | Moment | What the learner sees and does | Evidence or recovery |
 | --- | --- | --- |
-| Bring a game | **Review a finished game** → paste or open a PGN game record → enter the name used in the game → confirm processing rights. | Keep the [import limits](../quality/analysis.md#22-import). For an unmatched player, say “Enter the name next to White or Black in this game.” Keep the draft available for correction. Reject unfinished and restricted sources without suggesting a workaround. |
+| Bring a game | **Review a finished game** → paste or open a PGN game record → enter the name used in the game → confirm processing rights. | Keep the [import limits](../quality/analysis.md#22-import). For an unmatched player, say “Enter the name next to White or Black in this game.” Keep the draft available for correction. Reject unfinished games, custom starts and unsupported variants without suggesting a workaround. |
 | Wait or leave | “Analyzing your game. You can come back from Games.” When ready, offer **Try one move** and **View full analysis**. | Show per-game progress for a batch. Reconnect to the saved job. Open a duplicate's existing report. Give a failed job a safe recovery path without importing it twice. |
 | Predict | After `1. f3 e5`, show **White to move** and “What would you play?” The player tries `2. g3` or asks for a hint. | Start at decision 3, board revision 2. Keep the continuation hidden. Save the legal prediction. A prediction alone earns no grade. |
 | Understand | **Show what happened** steps through `2. g4 Qh4#`. “Black's queen reached h4. The diagonal through g3 and f2 was open to your king on e1.” | Replay the actual history. Label engine continuations as possible replies. When evidence is inconclusive, offer exploration and withhold a verdict. |

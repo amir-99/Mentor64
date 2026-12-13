@@ -30,6 +30,8 @@ export const board = summary.extend({
 }) satisfies z.ZodType<BoardState>;
 export const session = z.object({
   exam: z.string().optional(),
+  onlineImports: z.boolean().optional(),
+  chessComSync: z.boolean().optional(),
   username: z.string(),
   csrf: z.string(),
   revision: z.number().int(),

@@ -13,7 +13,7 @@ Mentor64 is a self-hosted chess trainer. Review a finished game, try an alternat
 - **Practice at your own pace.** Start from the standard position, flip the board, and follow the game in algebraic notation.
 - **Play with a mouse, touch, or keyboard.** Drag a piece or select two squares. With the keyboard, press Tab to enter the board, use the arrow keys to move focus, and press Enter to select each square. Escape clears a selection.
 - **Resume a game.** Choose your latest board on **Today**, or open **Practice** for your 50 most recent boards. Each account has its own games and training preferences.
-- **Review completed games.** Open **Games** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
+- **Review completed games.** Open **Games** to [import finished games](#import-finished-games) from Lichess, Classic Chess, Chess.com or a PGN file. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
 - **Practice a prediction.** In **Games**, choose **Try one move** on a critical game or **Guided review** on another completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
 - **Play against Stockfish.** Start a timed game in **Arena** or branch from a saved analysis. Independent matches restrict help until the game ends. Open a finished match in **Games**, choose a decision and use **Play from here** to explore a separate line.
 - **Revisit an opening.** When the same move order comes up at least twice on your side, open **Practice** and select a line to predict your next move.
@@ -66,6 +66,17 @@ Play again and try **g2 → g3** on White’s second turn. The pawn now blocks t
 
 </details>
 
+### Import finished games
+
+Open **Games → Import games** and select **Game source**. Only import standard games you have permission to process. Confirm that permission before submitting.
+
+- **Lichess** takes your username and the number of recent games to fetch (1–50). Repeat the import to pick up new games. Previously saved games link to their existing reviews.
+- **Classic Chess** takes the `username/game-slug` from a public imported game and your player name as written in the PGN.
+- **Chess.com** takes your username, an archive month and a page of up to 50 completed standard games. Sync the same page again to pick up newly completed games and link previously saved games to their existing reviews.
+- **PGN file or text** accepts a file or pasted text from other permitted sources, including Chess.com exports. Each batch accepts up to 50 games and 1 MiB.
+
+Online imports send the requested username or game identifier to the selected service only when you submit. They require no external password. Set `ONLINE_IMPORTS=false` before starting Compose to use only local PGN imports. See the [source checks](docs/quality/analysis.md#online-imports).
+
 ### Review the example
 
 Open **Games**, enter `Learner` as your name in the PGN, and paste the following synthetic game. Confirm processing permission, choose **Import PGN** and open **Full analysis** once the report is ready. Select **g4 · Critical** to see the position before White's second move. The played line ends in mate. Go checks every legal reply to the alternative before reporting that it avoids immediate mate.
@@ -79,7 +90,7 @@ Open **Games**, enter `Learner` as your name in the PGN, and paste the following
 1. f3 e5 2. g4 Qh4# 0-1
 ```
 
-Only import completed standard games you have permission to process. Each batch accepts up to 50 games and 1 MiB. Chess.com imports and sync remain disabled. The [analysis guide](docs/quality/analysis.md) covers supported formats, deduplication and scoring limits.
+The [analysis guide](docs/quality/analysis.md) covers supported formats, deduplication and scoring limits.
 
 ### Stop and resume
 

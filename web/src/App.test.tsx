@@ -1102,3 +1102,108 @@ it("recovers a terminal result when reconnecting after resignation", async () =>
   expect(screen.queryByText("Reconnect now")).toBeNull();
   expect(screen.queryByText("Resign match")).toBeNull();
 });
+
+it("imports from enabled sources with fresh permission and preserves the PGN draft", async () => {
+  const calls: unknown[] = [];
+  vi.stubGlobal("fetch", async (r: Request) => {
+    if (r.url.endsWith("/session"))
+      return Response.json({
+        ...user,
+        onlineImports: true,
+        chessComSync: false,
+      });
+    if (r.url.endsWith("/imports/online")) {
+      calls.push(await r.json());
+      if (calls.length === 1)
+        return Response.json(
+          { code: "source_throttled", requestId: "1" },
+          { status: 429 },
+        );
+      if (calls.length === 2)
+        return Response.json([{ ordinal: 1, game: "a", status: "duplicate" }]);
+      return Response.json([]);
+    }
+    return Response.json([]);
+  });
+  mount();
+  await click("Games");
+  const source = await screen.findByLabelText("Game source");
+  expect(screen.getByRole("option", { name: /Chess.com/ })).toHaveProperty(
+    "disabled",
+    false,
+  );
+  fireEvent.change(screen.getByLabelText("PGN text"), {
+    target: { value: "my draft" },
+  });
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.change(source, { target: { value: "lichess" } });
+  expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
+  fireEvent.change(screen.getByLabelText("Lichess username"), {
+    target: { value: "Player_1" },
+  });
+  fireEvent.click(screen.getByRole("checkbox"));
+  await click("Import from Lichess");
+  await screen.findByText(/limiting requests/);
+  expect(calls[0]).toMatchObject({
+    source: "lichess",
+    learner: "Player_1",
+    limit: 10,
+    rights: true,
+  });
+  expect(calls[0]).not.toHaveProperty("pgn");
+  await click("Import from Lichess");
+  await screen.findByText(/Already saved/);
+  fireEvent.change(source, { target: { value: "classic" } });
+  fireEvent.change(screen.getByLabelText("Your name in the PGN"), {
+    target: { value: "Player" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("username/game-slug"), {
+    target: { value: "learner/game-1" },
+  });
+  fireEvent.click(screen.getByRole("checkbox"));
+  await click("Import from Classic Chess");
+  await screen.findByText(/No completed games/);
+  expect(calls[2]).toMatchObject({
+    source: "classic",
+    learner: "Player",
+    game: "learner/game-1",
+    rights: true,
+  });
+  fireEvent.change(source, { target: { value: "pgn" } });
+  expect(screen.getByLabelText("PGN text")).toHaveProperty("value", "my draft");
+});
+
+it("offers monthly Chess.com sync with online imports", async () => {
+  let body: unknown;
+  vi.stubGlobal("fetch", async (r: Request) => {
+    if (r.url.endsWith("/session"))
+      return Response.json({
+        ...user,
+        onlineImports: true,
+        chessComSync: false,
+      });
+    if (r.url.endsWith("/imports/online")) body = await r.json();
+    return Response.json([]);
+  });
+  mount();
+  await click("Games");
+  fireEvent.change(await screen.findByLabelText("Game source"), {
+    target: { value: "chesscom" },
+  });
+  fireEvent.change(screen.getByLabelText("Chess.com username"), {
+    target: { value: "Learner" },
+  });
+  fireEvent.change(screen.getByLabelText("Archive month"), {
+    target: { value: "2026-03" },
+  });
+  fireEvent.click(screen.getByRole("checkbox"));
+  await click("Sync Chess.com");
+  await screen.findByText(/No completed games/);
+  expect(body).toMatchObject({
+    source: "chesscom",
+    learner: "Learner",
+    month: "2026-03",
+    page: 1,
+    rights: true,
+  });
+});
