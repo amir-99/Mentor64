@@ -24,7 +24,7 @@ const config = z.object({
     z.literal(300),
     z.literal(600),
   ]),
-  mode: z.literal("guided"),
+  mode: z.enum(["guided", "exam"]),
   branch: z.string().optional(),
 });
 const match = config.extend({
@@ -41,6 +41,13 @@ const frame = z.object({
   serverTime: z.number(),
   rejected: z.boolean(),
 });
+function notifyExam() {
+  if (typeof BroadcastChannel !== "undefined") {
+    const channel = new BroadcastChannel("mentor-assessment");
+    channel.postMessage("refresh");
+    channel.close();
+  }
+}
 export function Arena({ user }: { user: Session }) {
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -62,7 +69,7 @@ export function Arena({ user }: { user: Session }) {
         color: data.get("color"),
         difficulty: data.get("difficulty"),
         seconds: Number(data.get("seconds")),
-        mode: "guided",
+        mode: data.get("mode") ?? "guided",
       });
       return read(
         await api.POST("/api/v1/matches", {
@@ -72,7 +79,12 @@ export function Arena({ user }: { user: Session }) {
         match,
       );
     },
-    onSuccess: (v) => nav("/arena/" + v.board.id),
+    onSuccess: (v) => {
+      if (v.mode === "exam") {
+        notifyExam();
+        location.replace("/arena/" + v.board.id);
+      } else nav("/arena/" + v.board.id);
+    },
   });
   return (
     <main>
@@ -96,6 +108,15 @@ export function Arena({ user }: { user: Session }) {
                 ? "Continue your variation"
                 : "Start from the initial position"}
             </h2>
+            {!branch && (
+              <label>
+                Mode
+                <select name="mode">
+                  <option value="guided">Guided</option>
+                  <option value="exam">Independent assessment</option>
+                </select>
+              </label>
+            )}
             <label>
               Your color
               <select name="color">
@@ -122,9 +143,10 @@ export function Arena({ user }: { user: Session }) {
               </select>
             </label>
             <p>
-              Guided games count as assisted. Clocks continue during
-              disconnects. If the server cannot verify elapsed time after a
-              restart, it suspends play and excludes the result from scoring.
+              Guided games count as assisted. Independent assessment disables
+              assistance on all tabs until the match ends. Clocks continue
+              during disconnects. If the server cannot verify elapsed time after
+              a restart, it suspends play and excludes the result from scoring.
             </p>
             <button className="primary" disabled={create.isPending}>
               Confirm and start match
@@ -140,8 +162,9 @@ function clock(ms: number) {
   const n = Math.max(0, Math.ceil(ms / 1000));
   return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
 }
-export function Match({ user }: { user: Session }) {
-  const id = useParams().id ?? "";
+export function Match({ user, exam }: { user: Session; exam?: string }) {
+  const requested = useParams().id;
+  const id = exam ?? requested ?? "";
   return <Live key={id} id={id} user={user} />;
 }
 function Live({ id, user }: { id: string; user: Session }) {
@@ -177,6 +200,7 @@ function Live({ id, user }: { id: string; user: Session }) {
             return;
           last = v.sequence;
           finished = v.state.suspended || v.state.board.result !== "*";
+          if (finished && v.state.mode === "exam") notifyExam();
           connect(true);
           setPending(false);
           ask(false);
@@ -242,7 +266,10 @@ function Live({ id, user }: { id: string; user: Session }) {
         />
       </section>
       <section className="panel review">
-        <small>Guided · Assisted · {v.difficulty}</small>
+        <small>
+          {v.mode === "exam" ? "Independent assessment" : "Guided · Assisted"} ·{" "}
+          {v.difficulty}
+        </small>
         <h1 aria-live="polite">
           {v.suspended
             ? "Clock suspended"
@@ -264,7 +291,7 @@ function Live({ id, user }: { id: string; user: Session }) {
         {done ? (
           <>
             <p>Result · {b.result}</p>
-            <Link to="/arena">Return to arena</Link>
+            <a href="/arena">Return to arena</a>
           </>
         ) : (
           mine &&

@@ -18,7 +18,7 @@
         "stamp":{"type":"integer"},
         "suspended":{"type":"boolean"},
         "color":{"enum":["w","b"]},
-        "mode":{"enum":["guided"]},
+        "mode":{"enum":["guided","exam"]},
         "difficulty":{"enum":["easy","medium","hard"]},
         "seconds":{"enum":[60,180,300,600]}
       }

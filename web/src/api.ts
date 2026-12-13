@@ -29,6 +29,7 @@ export const board = summary.extend({
   history: z.array(z.object({ uci: z.string(), san: z.string() })),
 }) satisfies z.ZodType<BoardState>;
 export const session = z.object({
+  exam: z.string().optional(),
   username: z.string(),
   csrf: z.string(),
   revision: z.number().int(),

@@ -650,6 +650,7 @@ export interface components {
         Session: components["schemas"]["Preferences"] & {
             username: string;
             csrf: string;
+            exam?: string;
             revision: number;
         };
         Answer: components["schemas"]["Command"] & {
@@ -771,7 +772,7 @@ export interface components {
             /** @enum {string} */
             color: "w" | "b";
             /** @enum {string} */
-            mode: "guided";
+            mode: "guided" | "exam";
             /** @enum {string} */
             difficulty: "easy" | "medium" | "hard";
             /** @enum {integer} */

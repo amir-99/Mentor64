@@ -149,3 +149,37 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await access();
   expect(errors).toEqual([]);
 });
+
+test("independent play closes help in another tab until the terminal event", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.getByText("Create an account", { exact: true }).click();
+  await page
+    .getByLabel("Username")
+    .fill("i" + randomUUID().replaceAll("-", "").slice(0, 20));
+  await page.getByLabel("Password").fill(randomUUID());
+  await page.getByText("Create account", { exact: true }).click();
+  await page.getByRole("link", { name: "Arena" }).click();
+  const other = await context.newPage();
+  await other.goto("/academy");
+  await expect(other.getByText("Skill evidence")).toBeVisible();
+  await page.getByLabel("Mode").selectOption("exam");
+  await page.getByRole("button", { name: "Confirm and start match" }).click();
+  for (const tab of [page, other]) {
+    await expect(tab.getByText("Your turn")).toBeVisible();
+    await expect(tab.getByRole("link", { name: "Library" })).toHaveCount(0);
+    await expect(tab.getByText("Skill evidence")).toHaveCount(0);
+  }
+  expect((await other.request.get("/api/v1/profile/skills")).status()).toBe(
+    403,
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Resign match" }).click();
+  await page.getByRole("button", { name: "Confirm resignation" }).click();
+  await expect(page.getByText("Result · 0-1")).toBeVisible();
+  expect((await other.request.get("/api/v1/profile/skills")).status()).toBe(
+    200,
+  );
+});

@@ -87,7 +87,7 @@ func instruction(r chi.Router, s instructor.Service, accounts account.Service) {
 					continue
 				}
 				a, err := accounts.Actor(ctx, token(r))
-				if err != nil || a.ID != owner {
+				if err != nil || a.ID != owner || a.Independent {
 					return
 				}
 				fresh, err := s.Latest(ctx, owner, id)

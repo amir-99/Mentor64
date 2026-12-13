@@ -92,7 +92,10 @@ func matchSocket(m matches.Service) http.HandlerFunc {
 		}()
 		defer func() { cancel(); _ = conn.CloseNow(); <-done }()
 		accounts := account.Service{Pool: m.Pool}
-		authorized := func() bool { a, err := accounts.Actor(ctx, session); return err == nil && a.ID == owner }
+		authorized := func() bool {
+			a, err := accounts.Actor(ctx, session)
+			return err == nil && a.ID == owner && (!a.Independent || a.Exam == id)
+		}
 		last := int32(-1)
 		refresh := func(force, rejected bool) bool {
 			state, err := m.Get(ctx, owner, id, -1)

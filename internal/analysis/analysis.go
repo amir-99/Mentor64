@@ -12,6 +12,7 @@ import (
 	"chess-instructor/internal/features"
 	"chess-instructor/internal/practice"
 	"chess-instructor/internal/store"
+	"chess-instructor/internal/student"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -139,8 +140,14 @@ func (s Service) Run(ctx context.Context, owner int64, id string) error {
 	history := make([]chess.Move, 0, len(b.History))
 	for i, move := range b.History {
 		if int32(i) >= run.Done {
+			if err = student.Allowed(ctx, q, owner); err != nil {
+				return err
+			}
 			d, err := s.decide(ctx, id, slices.Clone(history), g.Snapshot().FEN, move)
 			if err != nil {
+				return err
+			}
+			if err = student.Allowed(ctx, q, owner); err != nil {
 				return err
 			}
 			data, err := json.Marshal(d)

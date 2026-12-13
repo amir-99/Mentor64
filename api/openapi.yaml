@@ -676,6 +676,7 @@ components:
           properties:
             username: {type: string}
             csrf: {type: string}
+            exam: {type: string}
             revision: {type: integer}
     Answer:
       allOf:
@@ -852,7 +853,7 @@ components:
       properties:
         branch: {type: string}
         color: {type: string, enum: [w, b]}
-        mode: {type: string, enum: [guided]}
+        mode: {type: string, enum: [guided, exam]}
         difficulty: {type: string, enum: [easy, medium, hard]}
         seconds: {type: integer, enum: [60, 180, 300, 600]}
     StartMatch:

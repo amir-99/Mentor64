@@ -18,7 +18,7 @@ INSERT INTO sessions (digest,owner,expires_at) VALUES ($1,$2,now()+interval '24 
 DELETE FROM sessions WHERE digest=$1;
 
 -- name: Actor :one
-SELECT u.id,u.username,u.role FROM sessions s JOIN users u ON u.id=s.owner
+SELECT u.id,u.username,u.role,u.independent,coalesce((SELECT m.id FROM matches m WHERE m.owner=u.id AND m.mode='exam' AND NOT m.finished),'')::text AS exam FROM sessions s JOIN users u ON u.id=s.owner
 WHERE s.digest=$1 AND s.expires_at>now();
 
 -- name: Profile :one

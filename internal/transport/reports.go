@@ -77,7 +77,7 @@ func reports(r chi.Router, s analysis.Service, accounts account.Service) {
 			case <-ticker.C:
 			}
 			a, err := accounts.Actor(ctx, token(r))
-			if err != nil || a.ID != owner {
+			if err != nil || a.ID != owner || a.Independent {
 				return
 			}
 			current, err = s.Progress(ctx, owner, id)

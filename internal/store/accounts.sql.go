@@ -10,20 +10,28 @@ import (
 )
 
 const actor = `-- name: Actor :one
-SELECT u.id,u.username,u.role FROM sessions s JOIN users u ON u.id=s.owner
+SELECT u.id,u.username,u.role,u.independent,coalesce((SELECT m.id FROM matches m WHERE m.owner=u.id AND m.mode='exam' AND NOT m.finished),'')::text AS exam FROM sessions s JOIN users u ON u.id=s.owner
 WHERE s.digest=$1 AND s.expires_at>now()
 `
 
 type ActorRow struct {
-	ID       int64
-	Username string
-	Role     string
+	ID          int64
+	Username    string
+	Role        string
+	Independent bool
+	Exam        string
 }
 
 func (q *Queries) Actor(ctx context.Context, digest []byte) (ActorRow, error) {
 	row := q.db.QueryRow(ctx, actor, digest)
 	var i ActorRow
-	err := row.Scan(&i.ID, &i.Username, &i.Role)
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Role,
+		&i.Independent,
+		&i.Exam,
+	)
 	return i, err
 }
 

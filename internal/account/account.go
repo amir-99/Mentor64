@@ -41,6 +41,7 @@ type Update struct {
 	Preferences
 }
 type Session struct {
+	Exam     string `json:"exam,omitempty"`
 	Username string `json:"username"`
 	CSRF     string `json:"csrf"`
 	Revision int32  `json:"revision"`
@@ -124,7 +125,7 @@ func (s Service) Logout(ctx context.Context, token string) error {
 }
 func (s Service) Session(ctx context.Context, a store.ActorRow, token string) (Session, error) {
 	p, err := store.New(s.Pool).Profile(ctx, a.ID)
-	return Session{a.Username, CSRF(token), p.Revision, Preferences{p.Goal, p.Experience, p.Minutes, p.Language, p.Timezone, p.AiSharing}}, err
+	return Session{a.Exam, a.Username, CSRF(token), p.Revision, Preferences{p.Goal, p.Experience, p.Minutes, p.Language, p.Timezone, p.AiSharing}}, err
 }
 func (s Service) Save(ctx context.Context, a store.ActorRow, c Update) error {
 	if _, err := time.LoadLocation(c.Timezone); err != nil || c.Timezone == "" || c.Timezone == "Local" || len(c.Goal) > 300 || len(c.Language) > 64 || strings.TrimSpace(c.Language) == "" || c.Minutes < 1 || c.Minutes > 1440 {

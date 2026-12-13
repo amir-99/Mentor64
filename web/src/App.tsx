@@ -488,6 +488,28 @@ export function App() {
     },
   });
   const user = me.data;
+  useEffect(() => {
+    if (!user) return;
+    function recheck() {
+      void client.invalidateQueries({ queryKey: ["session"] });
+    }
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("mentor-assessment")
+        : null;
+    if (channel) channel.onmessage = recheck;
+    window.addEventListener("pageshow", recheck);
+    window.addEventListener("focus", recheck);
+    return () => {
+      channel?.close();
+      window.removeEventListener("pageshow", recheck);
+      window.removeEventListener("focus", recheck);
+    };
+  }, [client, user]);
+  useEffect(() => {
+    if (user?.exam)
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== "session" });
+  }, [client, user?.exam]);
   return (
     <>
       <header>
@@ -497,8 +519,12 @@ export function App() {
         </Link>
         {user && (
           <nav>
-            <Link to="/library">Library</Link>
-            <Link to="/settings">Settings</Link>
+            {!user.exam && (
+              <>
+                <Link to="/library">Library</Link>
+                <Link to="/settings">Settings</Link>
+              </>
+            )}
             <button className="plain" onClick={() => logout.mutate(user)}>
               Sign out
             </button>
@@ -516,6 +542,17 @@ export function App() {
             void me.refetch();
           }}
         />
+      ) : user.exam ? (
+        <Routes key={user.exam}>
+          <Route
+            path={"/arena/" + user.exam}
+            element={<Match user={user} exam={user.exam} />}
+          />
+          <Route
+            path="*"
+            element={<Navigate to={"/arena/" + user.exam} replace />}
+          />
+        </Routes>
       ) : (
         <Routes key={user.csrf}>
           <Route path="/" element={<Workspace user={user} />} />

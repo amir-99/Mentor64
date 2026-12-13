@@ -27,3 +27,11 @@ The process uses a monotonic elapsed-time anchor with persisted millisecond stam
 [Integration tests](../../integration/socket_test.go) cover hostile origins, invalid CSRF, a foreign match ID, competing submissions, repeated IDs, reconnect, opponent play, resignation and revoked access. Go checks passed with 83.03% overall coverage. The event schema compiled. TypeScript, lint, production build and eight component tests passed with 87.08% statement and 76.06% branch coverage.
 
 All eight browser journeys passed through Nginx including a branch match, legal engine reply, reload and terminal resignation.
+
+## 5.4 Independent play
+
+Starting an independent match from the standard setup sets the server-side restriction in the same transaction. Branch starts are guided only. [Private middleware](../../internal/transport/http.go) permits only the active match, session lookup and sign-out until terminal commit. Socket, stream and job paths recheck authorization. The private opponent search remains available. The [browser](../../web/src/App.tsx) refreshes access on focus and assessment broadcasts and removes prior learning queries. Browser state alone cannot authorize a request.
+
+[Denial checks](../../integration/exam_test.go) cover 17 reads and nine writes in each of two sessions, private match payloads and access restoration after resignation. The existing provider and tool tests also exercised independent mode. Go passed at 83.11% coverage. TypeScript, OpenAPI lint, production build, ESLint and eight component tests passed. Web statement and branch coverage measured 86.00% and 75.63%.
+
+All 12 Playwright journeys passed through Nginx. Each of four browser projects observed the academy disappear in the second tab, a direct request fail with 403, an exam reconnect and a restored 200 after resignation.

@@ -27,3 +27,5 @@ See [5.1 variation checks](../quality/arena.md#51-variations).
 See [5.2 match and opponent tests](../quality/arena.md#52-match-setup-and-opponent).
 
 See [5.3 committed play and socket checks](../quality/arena.md#53-committed-play).
+
+See [5.4 independent access checks](../quality/arena.md#54-independent-play).

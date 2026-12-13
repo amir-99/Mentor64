@@ -121,6 +121,10 @@ func private(s account.Service) func(http.Handler) http.Handler {
 				respond(w, nil, err)
 				return
 			}
+			if a.Independent && !duringExam(r, a.Exam) {
+				fail(w, 403, "forbidden")
+				return
+			}
 			if r.Method != "GET" && subtle.ConstantTimeCompare([]byte(account.CSRF(token(r))), []byte(r.Header.Get("X-CSRF-Token"))) != 1 {
 				fail(w, 403, "csrf")
 				return
@@ -268,4 +272,19 @@ func New(pool *pgxpool.Pool) http.Handler {
 		})
 	})
 	return r
+}
+
+func duringExam(r *http.Request, id string) bool {
+	path := r.URL.Path
+	if r.Method == "POST" {
+		return path == "/api/v1/logout"
+	}
+	if r.Method != "GET" {
+		return false
+	}
+	if path == "/api/v1/session" {
+		return true
+	}
+	const base = "/api/v1/matches/"
+	return id != "" && (path == base+id || path == base+id+"/ws" || path == base+"current")
 }

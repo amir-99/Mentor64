@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"chess-instructor/internal/account"
 	"chess-instructor/internal/analysis"
 	"chess-instructor/internal/arena"
 	"chess-instructor/internal/instructor"
@@ -87,6 +88,9 @@ func (w *analysisWorker) Work(ctx context.Context, j *river.Job[Analyze]) error 
 		return river.JobCancel(errors.New("unsupported analysis version"))
 	}
 	err := w.service.Run(ctx, j.Args.Owner, j.Args.Game)
+	if errors.Is(err, account.ErrForbidden) {
+		return river.JobSnooze(30 * time.Second)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return river.JobCancel(err)
 	}

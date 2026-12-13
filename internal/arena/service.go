@@ -87,6 +87,11 @@ func (s Service) save(ctx context.Context, tx pgx.Tx, q *store.Queries, owner in
 		return err
 	}
 	if !v.Active() {
+		if v.Mode == "exam" {
+			if err := q.SetIndependent(ctx, store.SetIndependentParams{ID: owner}); err != nil {
+				return err
+			}
+		}
 		return q.EndMatch(ctx, store.EndMatchParams{Owner: owner, ID: id})
 	}
 	client, err := river.NewClient(riverpgxv5.New(s.Pool), &river.Config{})
@@ -104,7 +109,7 @@ func (s Service) save(ctx context.Context, tx pgx.Tx, q *store.Queries, owner in
 	return err
 }
 func (s Service) Create(ctx context.Context, owner int64, c Start) (match.State, error) {
-	if !c.Confirm || c.Revision != 0 || c.Mode != "guided" || c.CommandID == "current" {
+	if !c.Confirm || c.Revision != 0 || c.Mode != "guided" && c.Mode != "exam" || c.CommandID == "current" {
 		return match.State{}, store.ErrInvalid
 	}
 	_, _, err := store.ExecuteTx(ctx, s.Pool, owner, c.CommandMeta, "match", c, func(tx pgx.Tx, q *store.Queries) (string, int32, error) {
@@ -133,6 +138,11 @@ func (s Service) Create(ctx context.Context, owner int64, c Start) (match.State,
 		}
 		if n != 1 {
 			return "", 0, store.ErrConflict
+		}
+		if v.Mode == "exam" {
+			if err := q.SetIndependent(ctx, store.SetIndependentParams{ID: owner, Independent: true}); err != nil {
+				return "", 0, err
+			}
 		}
 		return "", 0, s.save(ctx, tx, q, owner, v)
 	})
