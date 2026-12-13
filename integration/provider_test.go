@@ -54,7 +54,7 @@ func provider(t *testing.T, p *pgxpool.Pool) {
 	http.DefaultTransport = fixtureTransport(func(r *http.Request) (*http.Response, error) {
 		count.Add(1)
 		data, err := io.ReadAll(r.Body)
-		if err != nil || !strings.Contains(string(data), "g2g4") || strings.Contains(string(data), game) || strings.Contains(string(data), "Learner") || strings.Contains(string(data), "test-marker") {
+		if err != nil || r.URL.String() != a.Base+"/chat/completions" || !strings.Contains(string(data), `"tool_choice":"none"`) || !strings.Contains(string(data), "g2g4") || strings.Contains(string(data), game) || strings.Contains(string(data), "Learner") || strings.Contains(string(data), "test-marker") {
 			t.Error("wrong context")
 		}
 		if mode == "timeout" {
@@ -66,6 +66,12 @@ func provider(t *testing.T, p *pgxpool.Pool) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"choices":[{"finish_reason":"stop","message":{"content":"Which diagonal is open?"}}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`))}, nil
 	})
 	for _, caller := range []string{"api", "worker"} {
+		if caller == "worker" {
+			a.Provider = "hermes"
+			a.Base = "https://gateway.example/external-api/v1"
+			t.Setenv("LLM_API_BASE_URL", a.Base)
+			configure()
+		}
 		c := llm.New(p, caller)
 		before := count.Load()
 		consent(false)

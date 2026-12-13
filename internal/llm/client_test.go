@@ -69,3 +69,40 @@ func TestDisabledAndFaults(t *testing.T) {
 		}
 	}
 }
+
+func TestHermesPin(t *testing.T) {
+	const base = "https://gateway.example/external-api/v1"
+	a := Approval{Provider: "hermes", Model: "fixture", DataPolicy: "synthetic", Input: 2, Output: 3, Learner: 20000, Deployment: 40000}
+	for _, a.Base = range []string{"http://gateway.example/external-api/v1", base + "?", base + "#fragment", base + "/redirect", "https://user@gateway.example/external-api/v1", endpoint} {
+		if a.validEndpoint() {
+			t.Fatal(a.Base)
+		}
+	}
+	a.Base = base
+	dir := t.TempDir()
+	t.Setenv("LLM_APPROVAL_FILE", dir+"/policy")
+	t.Setenv("LLM_API_BASE_URL", base)
+	t.Setenv("LLM_MODEL", a.Model)
+	t.Setenv("LLM_API_KEY_FILE", dir+"/key")
+	b, _ := json.Marshal(a)
+	if os.WriteFile(dir+"/key", []byte("dummy"), 0600) != nil || os.WriteFile(dir+"/policy", b, 0600) != nil {
+		t.Fatal("fixture")
+	}
+	c := New(nil, "worker")
+	if !c.Enabled() {
+		t.Fatal("disabled")
+	}
+	c.http.Transport = scripted(func(r *http.Request) (*http.Response, error) {
+		if r.URL.String() != base+"/chat/completions" || r.Header.Get("Authorization") != "Bearer dummy" {
+			t.Fatal("pin mismatch")
+		}
+		return nil, context.DeadlineExceeded
+	})
+	if _, _, err := c.call(t.Context(), nil); err != ErrProvider {
+		t.Fatal(err)
+	}
+	t.Setenv("LLM_API_BASE_URL", endpoint)
+	if New(nil, "api").Enabled() {
+		t.Fatal("credential can be sent to a different provider")
+	}
+}

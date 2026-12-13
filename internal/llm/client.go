@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -36,6 +37,7 @@ const (
 // Approval is a private operator file. Prices are conservative integer USD
 // microdollars per token. Caps apply to cumulative deployment spend.
 type Approval struct {
+	Provider   string `json:"provider,omitempty"`
 	Base       string `json:"base"`
 	Model      string `json:"model"`
 	DataPolicy string `json:"dataPolicy"`
@@ -54,6 +56,17 @@ type Client struct {
 	slots    chan struct{}
 }
 
+// Only operator files can pin a Hermes gateway. The environment must agree
+// exactly with the pin. Neither address nor model comes from a learner.
+func (a Approval) validEndpoint() bool {
+	if a.Provider == "" || a.Provider == "openai" {
+		return a.Base == endpoint
+	}
+	u, err := url.Parse(a.Base)
+	return a.Provider == "hermes" && err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil &&
+		u.Path == "/external-api/v1" && a.Base == "https://"+u.Host+u.Path
+}
+
 func New(pool *pgxpool.Pool, caller string) *Client {
 	c := &Client{pool: pool, caller: caller}
 	data, err := os.ReadFile(os.Getenv("LLM_APPROVAL_FILE"))
@@ -61,7 +74,7 @@ func New(pool *pgxpool.Pool, caller string) *Client {
 		return c
 	}
 	a := c.approval
-	if (caller != "api" && caller != "worker") || a.Base != endpoint || a.Base != os.Getenv("LLM_API_BASE_URL") ||
+	if (caller != "api" && caller != "worker") || !a.validEndpoint() || a.Base != os.Getenv("LLM_API_BASE_URL") ||
 		a.Model == "" || a.Model != os.Getenv("LLM_MODEL") || strings.TrimSpace(a.DataPolicy) == "" ||
 		a.Input <= 0 || a.Input > 1000000 || a.Output <= 0 || a.Output > 1000000 || a.Learner <= 0 || a.Deployment <= 0 {
 		return c
@@ -136,7 +149,7 @@ func (c *Client) payload(ctx context.Context, r Request) ([]byte, error) {
 	if err != nil {
 		return nil, ErrDenied
 	}
-	body, err := json.Marshal(map[string]any{"model": c.approval.Model, "store": false, "max_completion_tokens": outputLimit, "messages": []map[string]string{{"role": "system", "content": prompts.Review}, {"role": "user", "content": string(facts)}}})
+	body, err := json.Marshal(map[string]any{"model": c.approval.Model, "store": false, "stream": false, "tool_choice": "none", "max_completion_tokens": outputLimit, "messages": []map[string]string{{"role": "system", "content": prompts.Review}, {"role": "user", "content": string(facts)}}})
 	// Bound the entire serialized message by bytes with framing headroom.
 	if err != nil || len(body) > inputLimit-512 {
 		return nil, ErrDenied
@@ -214,7 +227,7 @@ func (c *Client) Generate(ctx context.Context, r Request) (string, error) {
 }
 
 func (c *Client) call(ctx context.Context, body []byte) (string, usage, error) {
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint+"/chat/completions", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, "POST", c.approval.Base+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
 		return "", usage{}, ErrProvider
 	}
