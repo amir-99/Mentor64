@@ -22,17 +22,22 @@ var (
 )
 
 type record struct {
-	raw       string
-	headers   map[string]string
-	clocks    map[int]string
-	color     chess.Color
-	positions []string
-	game      chess.Snapshot
-	digest    [32]byte
-	status    string
+	provider, externalID string
+	raw                  string
+	headers              map[string]string
+	clocks               map[int]string
+	color                chess.Color
+	positions            []string
+	game                 chess.Snapshot
+	digest               [32]byte
+	status               string
 }
 
 func parse(ctx context.Context, text, learner string) ([]record, error) {
+	return parsePGN(ctx, text, learner, "")
+}
+
+func parsePGN(ctx context.Context, text, learner, provider string) ([]record, error) {
 	if len(text) > 1<<20 || !utf8.ValidString(text) || strings.ContainsRune(text, 0) || strings.TrimSpace(text) == "" || len(learner) > 128 || strings.TrimSpace(learner) == "" {
 		return nil, store.ErrInvalid
 	}
@@ -52,7 +57,7 @@ func parse(ctx context.Context, text, learner string) ([]record, error) {
 	offsets = append(offsets, len(text))
 	var rows []record
 	for i, start := range offsets[:len(offsets)-1] {
-		r := record{raw: text[start:offsets[i+1]], headers: map[string]string{}, clocks: map[int]string{}}
+		r := record{provider: provider, raw: text[start:offsets[i+1]], headers: map[string]string{}, clocks: map[int]string{}}
 		r.status = r.validate(ctx, strings.TrimSpace(learner))
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -78,10 +83,10 @@ func (r *record) validate(ctx context.Context, learner string) string {
 		body = strings.TrimSpace(rest)
 	}
 	h := r.headers
-	if strings.Contains(strings.ToLower(r.raw), "chess.com") {
-		return "restricted"
-	}
-	if h["fen"] != "" || h["setup"] != "" && h["setup"] != "0" || h["variant"] != "" && !strings.EqualFold(h["variant"], "standard") {
+	standardFEN := h["fen"] == chess.Start
+	customStart := h["fen"] != "" && !standardFEN
+	customSetup := h["setup"] != "" && h["setup"] != "0" && !(standardFEN && h["setup"] == "1")
+	if customStart || customSetup || h["variant"] != "" && !strings.EqualFold(h["variant"], "standard") {
 		return "variant"
 	}
 	if h["result"] == "*" || strings.EqualFold(h["termination"], "unterminated") {

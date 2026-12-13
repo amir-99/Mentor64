@@ -57,7 +57,7 @@ func exam(t *testing.T, p *pgxpool.Pool, owner int64, game string) {
 		for _, path := range []string{"openings", "today?minutes=5", "examples/king-safety", "account/export", "matches", "library", "games", "games/" + game, "games/" + game + "/analysis", "jobs/" + game + "/events", "instructor/sessions/" + game, "instructor/sessions/" + game + "/events", "instructor/sessions/" + game + "/memory", "profile/skills", "courses/current", "lessons/current", "reviews", "exercises/king-safety", "simulations/" + game, "simulations/" + game + "/analysis", "matches/other", "matches/other/ws"} {
 			call(token, "GET", path, nil, 403)
 		}
-		for _, path := range []string{"examples/king-safety", "account/erase", "games/" + game + "/retry", "games", "imports", "matches", "simulations", "instructor/sessions/" + game + "/messages", "profile/diagnostic", "courses/generate", "lessons/advance", "exercises"} {
+		for _, path := range []string{"examples/king-safety", "account/erase", "games/" + game + "/retry", "games", "imports", "imports/online", "matches", "simulations", "instructor/sessions/" + game + "/messages", "profile/diagnostic", "courses/generate", "lessons/advance", "exercises"} {
 			call(token, "POST", path, struct{}{}, 403)
 		}
 		state := call(token, "GET", "matches/"+id, nil, 200)

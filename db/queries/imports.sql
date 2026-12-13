@@ -1,5 +1,5 @@
 -- name: FindImport :one
-SELECT game_id FROM imported_games WHERE owner=$1 AND source='pgn' AND digest=$2;
+SELECT game_id FROM imported_games WHERE owner=$1 AND source='pgn' AND (digest=$2 OR metadata->>'externalId'=sqlc.arg(external_id)::text) ORDER BY game_id LIMIT 1;
 
 -- name: ImportGame :exec
 INSERT INTO games(id,owner,start_fen,revision,result) VALUES ($1,$2,$3,$4,$5);

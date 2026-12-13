@@ -64,9 +64,18 @@ func TestRejected(t *testing.T) {
 			t.Fatal(s)
 		}
 	}
-	for status, s := range map[string]string{"restricted": "[Site \"https://www.Chess.com/\"]\n", "variant": "[SetUp \"1\"]\n", "unfinished": "[Termination \"unterminated\"]\n", "accepted": ""} {
+	for status, s := range map[string]string{
+		"variant":     "[SetUp \"1\"]\n",
+		"unfinished":  "[Termination \"unterminated\"]\n",
+		"accepted":    "[Site \"https://www.Chess.com/\"]\n",
+		"standardFEN": "[FEN \"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\"]\n[SetUp \"1\"]\n",
+	} {
 		rows, err := parse(t.Context(), headers+s+"1.e4! $5 (1.d4 (1.c4)) 1...e5 ; note\n1-0", "A")
-		if err != nil || rows[0].status != status {
+		want := status
+		if status == "standardFEN" {
+			want = "accepted"
+		}
+		if err != nil || rows[0].status != want {
 			t.Fatal(status, err)
 		}
 	}

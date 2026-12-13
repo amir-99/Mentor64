@@ -635,14 +635,49 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  required: [ordinal, status]
+                $ref: '#/components/schemas/ImportReceipt'
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/imports/online:
+    post:
+      operationId: importOnline
+      summary: Fetch one authorized batch of completed games at revision zero
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Command'}
+                - type: object
+                  required: [learner, rights]
                   properties:
-                    ordinal: {type: integer, minimum: 1}
-                    game: {type: string}
-                    status: {type: string, enum: [accepted, duplicate, malformed, unfinished, variant, restricted, unknown_player]}
+                    learner: {type: string, minLength: 1, maxLength: 128}
+                    rights: {type: boolean}
+                - oneOf:
+                    - type: object
+                      required: [source, limit]
+                      properties:
+                        source: {type: string, enum: [lichess]}
+                        limit: {type: integer, minimum: 1, maximum: 50}
+                    - type: object
+                      required: [source, game]
+                      properties:
+                        source: {type: string, enum: [classic]}
+                        game: {type: string, pattern: '^[a-zA-Z0-9_-]{1,64}/[a-zA-Z0-9_-]{1,128}$'}
+                    - type: object
+                      required: [source, month, page]
+                      properties:
+                        source: {type: string, enum: [chesscom]}
+                        month: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+                        page: {type: integer, minimum: 1, maximum: 1000}
+      responses:
+        '200':
+          description: Per-game results in provider order, empty for no games
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportReceipt'}
         default: {$ref: '#/components/responses/Error'}
   /api/v1/games:
     get:
@@ -829,6 +864,15 @@ components:
         language: {type: string, minLength: 1, maxLength: 64}
         timezone: {type: string}
         aiSharing: {type: boolean}
+    ImportReceipt:
+      type: array
+      items:
+        type: object
+        required: [ordinal, status]
+        properties:
+          ordinal: {type: integer, minimum: 1}
+          game: {type: string}
+          status: {type: string, enum: [accepted, duplicate, malformed, unfinished, variant, restricted, unknown_player]}
     Session:
       allOf:
         - {$ref: '#/components/schemas/Preferences'}
@@ -838,6 +882,8 @@ components:
             username: {type: string}
             csrf: {type: string}
             exam: {type: string}
+            onlineImports: {type: boolean}
+            chessComSync: {type: boolean, description: "Chess.com availability; follows onlineImports."}
             revision: {type: integer}
     Answer:
       allOf:

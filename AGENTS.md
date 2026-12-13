@@ -13,7 +13,7 @@ These instructions apply throughout the repository.
 - Nginx is the public gateway for the SPA, REST, SSE and WebSockets. Keep the database and Stockfish gateway private.
 - Go owns authorization, chess legality, game history, clocks and scoring. React renders the server state. Stockfish supplies calculation through the bounded UCI gateway.
 - Use approved hosted APIs for every LLM feature. Only the Go API and worker may access provider credentials. Enforce consent, budgets and tool permissions in both. Keep deterministic play and saved material available during outages.
-- Accept only authorized completed external games. Keep Chess.com sync disabled pending written approval. Deny assistance during independent assessments at the server boundary.
+- Accept only authorized completed external games, including on-demand Chess.com imports. Deny assistance during independent assessments at the server boundary.
 
 ## Verify and hand off
 

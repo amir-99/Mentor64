@@ -86,6 +86,7 @@ func TestFoundation(t *testing.T) {
 		t.Run("worker", func(t *testing.T) { worker(t, pool, dsn) })
 		t.Run("analysis", func(t *testing.T) { analysisRecovery(t, pool) })
 		t.Run("privacy", func(t *testing.T) { privacy(t, pool) })
+		t.Run("online", func(t *testing.T) { onlineImports(t, pool) })
 		return nil
 	})
 }

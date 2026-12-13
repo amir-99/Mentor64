@@ -623,6 +623,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch one authorized batch of completed games at revision zero */
+        post: operations["importOnline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games": {
         parameters: {
             query?: never;
@@ -775,10 +792,19 @@ export interface components {
             timezone: string;
             aiSharing: boolean;
         };
+        ImportReceipt: {
+            ordinal: number;
+            game?: string;
+            /** @enum {string} */
+            status: "accepted" | "duplicate" | "malformed" | "unfinished" | "variant" | "restricted" | "unknown_player";
+        }[];
         Session: components["schemas"]["Preferences"] & {
             username: string;
             csrf: string;
             exam?: string;
+            onlineImports?: boolean;
+            /** @description Chess.com availability; follows onlineImports. */
+            chessComSync?: boolean;
             revision: number;
         };
         Answer: components["schemas"]["Command"] & {
@@ -2022,12 +2048,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ordinal: number;
-                        game?: string;
-                        /** @enum {string} */
-                        status: "accepted" | "duplicate" | "malformed" | "unfinished" | "variant" | "restricted" | "unknown_player";
-                    }[];
+                    "application/json": components["schemas"]["ImportReceipt"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    importOnline: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Command"] & {
+                    learner: string;
+                    rights: boolean;
+                } & ({
+                    /** @enum {string} */
+                    source: "lichess";
+                    limit: number;
+                } | {
+                    /** @enum {string} */
+                    source: "classic";
+                    game: string;
+                } | {
+                    /** @enum {string} */
+                    source: "chesscom";
+                    month: string;
+                    page: number;
+                });
+            };
+        };
+        responses: {
+            /** @description Per-game results in provider order, empty for no games */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReceipt"];
                 };
             };
             default: components["responses"]["Error"];

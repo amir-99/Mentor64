@@ -1,6 +1,6 @@
 # Supply a private RELEASE_SECRETS directory and the exact HTTPS origin.
 x-runtime: &runtime
-  environment:
+  environment: &runtimeEnvironment
     PGUSER: mentor_runtime
     DB_PASSWORD_FILE: /run/secrets/runtime_password
     WEB_ORIGIN: "${WEB_ORIGIN:?set the HTTPS origin}"
@@ -18,6 +18,10 @@ services:
     secrets: !override [migration_password]
   api:
     <<: *runtime
+    networks: !override [app, calculation]
+    environment:
+      <<: *runtimeEnvironment
+      ONLINE_IMPORTS: "true"
   worker:
     <<: *runtime
   web:

@@ -1,7 +1,7 @@
 name: chess-foundation
 
 x-service: &service
-  environment:
+  environment: &environment
     DB_PASSWORD_FILE: /run/secrets/db_password
     WEB_ORIGIN: "${WEB_ORIGIN:-http://127.0.0.1:${WEB_PORT:-8080}}"
     PGHOST: postgres
@@ -81,7 +81,10 @@ services:
 
   api:
     <<: *service
-    networks: [app, calculation]
+    environment:
+      <<: *environment
+      ONLINE_IMPORTS: "${ONLINE_IMPORTS:-true}"
+    networks: [app, calculation, imports]
     build:
       <<: *go
       args: {COMMAND: api}
@@ -114,6 +117,7 @@ networks:
   app: {internal: true}
   calculation: {internal: true}
   ingress: {}
+  imports: {}
 volumes:
   postgres_data:
 secrets:

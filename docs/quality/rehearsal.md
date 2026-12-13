@@ -63,7 +63,7 @@ Single warm EXPLAIN ANALYZE runs with BUFFERS on a 50-game learner took 1.217 ms
 
 ## 6.6 Decision on 2026-12-13
 
-**Hold release.** This is development evidence for M01–M25 and the core accessibility path of M26. The source at `5204733` built the application. The gateway and recovery checks are at `f9766ea` and `9875c36`. No later documentation commit changes the tested images. The release owner, operator and chess reviewer have not signed off. Keep optional extensions and all unapproved hosted or external connectors disabled.
+**Hold release.** This is development evidence for M01–M25 and the core accessibility path of M26. The source at `5204733` built the application. The gateway and recovery checks are at `f9766ea` and `9875c36`. No later documentation commit changes the tested images. The release owner, operator and chess reviewer have not signed off. Keep optional extensions and unapproved hosted connectors disabled.
 
 | Gate | Decision | Evidence or open issue |
 | --- | --- | --- |

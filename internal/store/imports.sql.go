@@ -10,16 +10,17 @@ import (
 )
 
 const findImport = `-- name: FindImport :one
-SELECT game_id FROM imported_games WHERE owner=$1 AND source='pgn' AND digest=$2
+SELECT game_id FROM imported_games WHERE owner=$1 AND source='pgn' AND (digest=$2 OR metadata->>'externalId'=$3::text) ORDER BY game_id LIMIT 1
 `
 
 type FindImportParams struct {
-	Owner  int64
-	Digest []byte
+	Owner      int64
+	Digest     []byte
+	ExternalID string
 }
 
 func (q *Queries) FindImport(ctx context.Context, arg FindImportParams) (string, error) {
-	row := q.db.QueryRow(ctx, findImport, arg.Owner, arg.Digest)
+	row := q.db.QueryRow(ctx, findImport, arg.Owner, arg.Digest, arg.ExternalID)
 	var game_id string
 	err := row.Scan(&game_id)
 	return game_id, err

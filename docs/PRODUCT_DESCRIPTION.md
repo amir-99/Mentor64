@@ -150,7 +150,7 @@ The LLM orchestrator is initially a Go package shared by API and worker binaries
 | M04 | Stockfish 19 engine gateway | Engine analysis and opponent calculation | MVP |
 | M05 | LLM instructor | Conversational, adaptive chess teaching | MVP |
 | M06 | AI orchestration and tools | Grounding, tool execution, validation | MVP |
-| M07 | Game ingestion | Authorized source adapters and PGN imports | MVP / conditional |
+| M07 | Game ingestion | Authorized source adapters and PGN imports | MVP |
 | M08 | Game analysis | Identify critical decisions and mistakes | MVP |
 | M09 | Chess feature extraction | Detect tactical and positional evidence | MVP / expanded later |
 | M10 | Student intelligence | Track skills, tendencies and uncertainty | MVP |
@@ -171,7 +171,7 @@ The LLM orchestrator is initially a Go package shared by API and worker binaries
 | M25 | Administration and observability | Operations, access control and diagnostics | MVP |
 | M26 | Voice and accessibility extensions | Spoken instruction and additional interaction modes | Later (core accessibility in MVP) |
 
-Stage labels describe planned delivery, not existing functionality. Conditional Chess.com integration depends on authorization.
+Stage labels describe planned delivery, not existing functionality.
 
 ## 5. Module descriptions
 
@@ -267,7 +267,9 @@ Normalize evaluations to a declared perspective (White or learner), preserve mat
 
 **Responsibilities.** Accept PGN uploads and pasted games for which the user has processing rights; support source-specific adapters; extract player names, color, result, rating, time control, timestamps, opening metadata and clock annotations where available; validate and normalize standard-chess games; deduplicate records; track import status and errors.
 
-**Chess.com integration.** The Chess.com Published Data API exposes public profile, statistics and completed-game archives through read-only endpoints [R6]. The intended adapter would import a student by username, retrieve allowed historical archives and synchronize permitted new completed games. The connector must remain disabled until written authorization covers this product's automated AI/educational use. Chess.com's AI-related content restrictions apply separately from its general API guidance [R7, R8]. A user providing a username is not sufficient permission. Do not treat exported Chess.com PGNs as a way to bypass applicable terms.
+**On-demand imports.** A learner can request recent finished standard games by Lichess username, one publicly shared personal import from Classic Chess, or a page from a Chess.com monthly archive [R6, R13, R14]. Request processing permission for each batch. Disclose which account or game identifier is sent to the selected service. Keep pasted and uploaded PGNs available without network access to providers.
+
+**Chess.com integration.** The Chess.com Published Data API exposes public profile, statistics and completed-game archives through read-only endpoints [R6]. The adapter imports a student's completed games by username and monthly archive page, using bounded, sequential requests and source provenance. Pasted and uploaded Chess.com PGNs use the same completed-standard-game validation. No live-game feed or external move submission is supported [R12].
 
 **Implementation.** Go `net/http` adapters behind a `GameSource` interface, with timeouts, an allowlist of endpoints, sequential/rate-limited fetching as required, cache validators where supported, bounded retries and source provenance. Import jobs are resumable and idempotent. Validate that external records are completed and exclude unsupported variants and malformed games. For early development, use generated games and appropriately licensed PGN datasets, subject to their own terms (e.g., eligible CC0 Lichess database exports [R9]).
 
@@ -620,7 +622,8 @@ On smaller screens, stack the board and instructor conversation with accessible 
 
 | Interface | Example | Purpose |
 | --- | --- | --- |
-| REST | `POST /api/v1/imports` | Begin an authorized import. |
+| REST | `POST /api/v1/imports` | Import an authorized PGN batch. |
+| REST | `POST /api/v1/imports/online` | Fetch one batch of completed games from an enabled source. |
 | REST | `GET /api/v1/games/{id}/analysis` | Retrieve persisted game analysis. |
 | REST | `GET /api/v1/profile/skills` | Retrieve skill profile. |
 | REST | `POST /api/v1/courses/generate` | Request a personalized plan. |
@@ -921,7 +924,7 @@ Keep chess domain code independent of transport, model providers and storage. De
 
 | Requirement | Design response |
 | --- | --- |
-| Chess.com authorization | Keep automatic connector disabled pending written approval for this specific AI educational use; document scope and restrictions. |
+| Chess.com imports | Use the read-only Published Data API for completed standard games only. Require per-batch processing rights and keep live-game feeds and outbound move submission out of the connector. |
 | Fair play | Completed external games only, no live-game feeds, browser overlay, automatic move submission or real-time external assistance [R12]. |
 | Training-only custom positions | Clearly label custom analysis as training; use source checks and user attestation as appropriate. Arbitrary manually entered positions cannot reliably be proven unrelated to a live game. |
 | Examination integrity | Server-side denial of instructor hints, engine evaluation and answer tools during independent tests. This is not a claim of tamper-proof external exam proctoring. |
@@ -979,7 +982,7 @@ Measure whether students recognize threats, calculate alternatives, retain conce
 
 ### 15.3 MVP release acceptance
 
-A release candidate should demonstrate the full learning loop on a clean container deployment: ingest authorized completed games, validate and analyze them, create a traceable initial skill profile, generate a coherent course, deliver a board-synchronized lesson, conduct a game walkthrough, verify a personalized exercise, branch a simulation, finish a training match and update the student's profile using recorded evidence. Restart recovery and deletion controls must also be tested. Chess.com import is not a release requirement until authorization is obtained.
+A release candidate should demonstrate the full learning loop on a clean container deployment: ingest authorized completed games, validate and analyze them, create a traceable initial skill profile, generate a coherent course, deliver a board-synchronized lesson, conduct a game walkthrough, verify a personalized exercise, branch a simulation, finish a training match and update the student's profile using recorded evidence. Restart recovery and deletion controls must also be tested. Exercise the same import, deduplication and recovery path for each enabled source, including Chess.com.
 
 ## 16. Development roadmap and MVP
 
@@ -999,7 +1002,7 @@ The recommended MVP is a narrow but complete vertical slice: a student imports a
 
 | Risk / decision | Proposed mitigation or default |
 | --- | --- |
-| External data rights | Seek Chess.com authorization early; keep approved-source and synthetic-PGN paths independent of that decision. |
+| External data rights | Record source provenance and per-batch processing rights. Keep the approved-source and synthetic-PGN paths independent of any one provider. |
 | Incorrect LLM explanations | Verified tools, position features, curated knowledge, expert review and explicit uncertainty. |
 | Weak personalization evidence | Diagnostic tasks, confidence estimates, separate assisted/unassisted records and conservative skill updates. |
 | Unrealistic engine opponents | Calibrate difficulty against learners; defer specialist human-move models until basic training is validated. |
@@ -1009,7 +1012,7 @@ The recommended MVP is a narrow but complete vertical slice: a student imports a
 | Overengineering | Modular Go application; PostgreSQL-backed jobs; no mandatory Redis, vector service or Kubernetes initially. |
 | Educational effectiveness | Evaluate retention and transfer on unseen tasks before making claims of improvement. |
 
-**Decisions still to make:** product name and branding; single-user versus multi-tenant launch model; approved hosted API provider, model IDs, data handling and spend limits; exact package versions; scope of curated teaching content; engine search budgets; privacy and retention policy; Chess.com licensing/authorization; commercial distribution model and related license review.
+**Decisions still to make:** product name and branding; single-user versus multi-tenant launch model; approved hosted API provider, model IDs, data handling and spend limits; exact package versions; scope of curated teaching content; engine search budgets; privacy and retention policy; commercial distribution model and related license review.
 
 Nginx is the web gateway. All LLM capabilities use hosted APIs through Go. The specification does not include working code, executable deployment files, a capacity benchmark or a validated teaching model.
 
@@ -1025,12 +1028,12 @@ Technical references reviewed for this proposal on December 13, 2026. Project do
 | R4 | [Go chess library repository](https://github.com/corentings/chess) | Go chess rules and notation library candidate. |
 | R5 | [react-chessboard repository](https://github.com/Clariity/react-chessboard) | React board component and license. |
 | R6 | [Chess.com Published Data API](https://www.chess.com/news/view/published-data-api) | Public read-only data endpoints and usage. |
-| R7 | [Chess.com User Agreement](https://www.chess.com/legal/user-agreement) | AI and automated-content restrictions. |
-| R8 | [Chess.com PubAPI guidance](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it) | API access and third-party product/IP conditions. |
 | R9 | [Lichess open database](https://database.lichess.org/) | Eligible open game datasets for development. |
 | R10 | [Nginx WebSocket proxying](https://nginx.org/en/docs/http/websocket.html) and [proxy buffering](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering) | Gateway configuration for match and instruction streams. |
 | R11 | [River Go job queue](https://github.com/riverqueue/river) | Durable PostgreSQL-backed work processing. |
 | R12 | [Chess.com Fair Play rules](https://support.chess.com/en/articles/8568369-what-do-i-need-to-know-about-fair-play-on-chess-com) | Restriction on external assistance in ongoing games. |
+| R13 | [Lichess game export](https://lichess.org/api#tag/Games/operation/apiGamesUser) | User game history and finished-game filters. |
+| R14 | [Classic Chess public archive](https://classicchess.com/api/docs/public/) | Publicly shared personal game PGNs. |
 
 ---
 

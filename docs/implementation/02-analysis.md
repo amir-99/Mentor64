@@ -16,7 +16,7 @@
 
 Run the manifest twice through Nginx with the external connector disabled. Open a known mistake and compare played and candidate lines. Attach import counts, replay results, engine identity, evidence graph and timings. The instructor receives an authorized position ID, revision, exact history and evidence IDs. It never needs a raw UCI channel.
 
-Also apply [data](../quality/data.md), [contracts](../quality/contracts.md) and [browser](../quality/web.md) standards. Keep external account sync disabled until [source qualification](07-expansion.md).
+Also apply [data](../quality/data.md), [contracts](../quality/contracts.md) and [browser](../quality/web.md) standards. External account sync must pass [source qualification](07-expansion.md).
 
 ## Entry fixtures
 
@@ -28,7 +28,7 @@ See [engine checks](../quality/engine.md#local-evidence-for-21). The API and wor
 
 ### 2.2
 
-[Import checks](../quality/analysis.md) cover the [JSON endpoint](../../api/openapi.yaml), normalized PGNs and transactional analysis queue. File upload and paste share the same PGN text field.
+[Import checks](../quality/analysis.md) cover the [JSON endpoint](../../api/openapi.yaml), normalized PGNs and transactional analysis queue. File upload and paste share the same PGN text field. For [online batches](07-expansion.md#on-demand-imports-72), apply the same completion, learner, legality, quota and replay checks. Import one game through both paths and require one analysis job and the same game ID.
 
 ### 2.3
 

@@ -25,6 +25,31 @@ type CommandMeta struct {
 
 func (m CommandMeta) Valid() bool { return identifier.MatchString(m.CommandID) && m.Revision >= 0 }
 
+// Replayed checks a committed command before external I/O. ExecuteTx still
+// verifies the receipt under the owner lock when committing the result.
+func Replayed(ctx context.Context, q *Queries, owner int64, meta CommandMeta, resource string, payload any) (bool, error) {
+	prev, err := q.Recall(ctx, RecallParams{Owner: owner, CommandID: meta.CommandID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	hash, err := commandHash(resource, payload)
+	if err != nil {
+		return false, err
+	}
+	if !bytes.Equal(prev.PayloadHash, hash[:]) {
+		return false, ErrConflict
+	}
+	return true, nil
+}
+
+func commandHash(resource string, payload any) ([32]byte, error) {
+	b, err := json.Marshal([]any{resource, payload})
+	return sha256.Sum256(b), err
+}
+
 // Execute serializes one learner's writes. The receipt and business state
 // commit together. Historical revisions let a retry return its original result.
 func Execute(ctx context.Context, p *pgxpool.Pool, owner int64, meta CommandMeta, resource string, payload any, apply func(*Queries) (string, int32, error)) (string, int32, error) {
@@ -36,11 +61,10 @@ func ExecuteTx(ctx context.Context, p *pgxpool.Pool, owner int64, meta CommandMe
 	if !meta.Valid() {
 		return "", 0, ErrInvalid
 	}
-	b, err := json.Marshal([]any{resource, payload})
+	hash, err := commandHash(resource, payload)
 	if err != nil {
 		return "", 0, err
 	}
-	hash := sha256.Sum256(b)
 	var id string
 	var rev int32
 	err = pgx.BeginFunc(ctx, p, func(tx pgx.Tx) error {

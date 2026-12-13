@@ -16,7 +16,7 @@ Run the matrix below against every applicable route, stream, job and tool with s
 | Owner in an independent test | Block hints, evaluations, answers and indirect assistance across tabs. Allow submitting moves and retrieving authorized state. |
 | Learner and administrator | Learner cannot use admin functions. Admin actions require the correct role and an audit record. Operational access does not imply access to private conversations. |
 | Revoked consent or deleted source | Cancel pending work, invalidate retrieval and prevent subsequent generation. Apply documented provider deletion procedures where supported. |
-| External games | Accept only authorized completed sources. Refuse live feeds and outbound move submission. Keep unapproved connectors off. |
+| External games | Accept only completed games with processing rights. Refuse live feeds and outbound move submission. Keep online imports off when the deployment disables them. |
 
 Document retention, export, correction, erasure and backup expiry per data class. Test export completeness and ownership with two accounts. Delete source data and verify dependent summaries, search entries, personal evidence, sessions and caches against the deletion policy. Recompute affected estimates. Record any retained audit fields and their expiration.
 

@@ -41,6 +41,10 @@ func Import(ctx context.Context, pool *pgxpool.Pool, owner int64, c Command) ([]
 	if err != nil {
 		return nil, err
 	}
+	return save(ctx, pool, owner, c.CommandMeta, c, records)
+}
+
+func save(ctx context.Context, pool *pgxpool.Pool, owner int64, meta store.CommandMeta, payload any, records []record) ([]Result, error) {
 	priority := 1
 	if len(records) > 1 {
 		priority = 3
@@ -49,11 +53,11 @@ func Import(ctx context.Context, pool *pgxpool.Pool, owner int64, c Command) ([]
 	if err != nil {
 		return nil, err
 	}
-	_, _, err = store.ExecuteTx(ctx, pool, owner, c.CommandMeta, "import", c, func(tx pgx.Tx, q *store.Queries) (string, int32, error) {
+	_, _, err = store.ExecuteTx(ctx, pool, owner, meta, "import", payload, func(tx pgx.Tx, q *store.Queries) (string, int32, error) {
 		for i, r := range records {
 			id := ""
 			if r.status == "accepted" {
-				found, err := q.FindImport(ctx, store.FindImportParams{Owner: owner, Digest: r.digest[:]})
+				found, err := q.FindImport(ctx, store.FindImportParams{Owner: owner, Digest: r.digest[:], ExternalID: r.externalID})
 				switch {
 				case err == nil:
 					r.status = "duplicate"
@@ -77,7 +81,7 @@ func Import(ctx context.Context, pool *pgxpool.Pool, owner int64, c Command) ([]
 					return "", 0, err
 				}
 			}
-			if err := q.SaveRecord(ctx, store.SaveRecordParams{Owner: owner, CommandID: c.CommandID, Ordinal: int32(i + 1), Game: id, Status: r.status}); err != nil {
+			if err := q.SaveRecord(ctx, store.SaveRecordParams{Owner: owner, CommandID: meta.CommandID, Ordinal: int32(i + 1), Game: id, Status: r.status}); err != nil {
 				return "", 0, err
 			}
 		}
@@ -86,7 +90,11 @@ func Import(ctx context.Context, pool *pgxpool.Pool, owner int64, c Command) ([]
 	if err != nil {
 		return nil, err
 	}
-	rows, err := store.New(pool).ImportResults(ctx, store.ImportResultsParams{Owner: owner, CommandID: c.CommandID})
+	return resultsFor(ctx, pool, owner, meta)
+}
+
+func resultsFor(ctx context.Context, pool *pgxpool.Pool, owner int64, meta store.CommandMeta) ([]Result, error) {
+	rows, err := store.New(pool).ImportResults(ctx, store.ImportResultsParams{Owner: owner, CommandID: meta.CommandID})
 	results := make([]Result, len(rows))
 	for i, r := range rows {
 		results[i] = Result{r.Ordinal, r.Status, r.Game}
@@ -99,7 +107,12 @@ func (r record) persist(ctx context.Context, tx pgx.Tx, q *store.Queries, owner 
 	if err != nil {
 		return err
 	}
-	meta, err := json.Marshal(map[string]any{"version": 1, "headers": r.headers, "clocks": r.clocks})
+	data := map[string]any{"version": 1, "headers": r.headers, "clocks": r.clocks}
+	if r.externalID != "" {
+		data["provider"] = r.provider
+		data["externalId"] = r.externalID
+	}
+	meta, err := json.Marshal(data)
 	if err != nil {
 		return err
 	}

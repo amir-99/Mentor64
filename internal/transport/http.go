@@ -51,6 +51,12 @@ func respond(w http.ResponseWriter, v any, err error) {
 	switch {
 	case err == nil:
 		send(w, 200, v)
+	case errors.Is(err, ingest.ErrSource):
+		fail(w, 502, "source_unavailable")
+	case errors.Is(err, ingest.ErrPlayer):
+		fail(w, 404, "source_not_found")
+	case errors.Is(err, ingest.ErrThrottle):
+		fail(w, 429, "source_throttled")
 	case errors.Is(err, ingest.ErrQuota):
 		fail(w, 429, "rate_limited")
 	case errors.Is(err, account.ErrUnauthorized):
@@ -140,6 +146,10 @@ func private(s account.Service) func(http.Handler) http.Handler {
 }
 
 func New(pool *pgxpool.Pool) http.Handler {
+	return NewWithSources(pool, ingest.NewSources(false, "", nil))
+}
+
+func NewWithSources(pool *pgxpool.Pool, sources *ingest.Sources) http.Handler {
 	catalog, err := knowledge.Load(content.Files)
 	if err != nil {
 		panic(err)
@@ -216,7 +226,11 @@ func New(pool *pgxpool.Pool) http.Handler {
 		reports(r, analysis.Service{Pool: pool}, accounts)
 		r.Get("/api/v1/session", func(w http.ResponseWriter, r *http.Request) {
 			s, err := accounts.Session(r.Context(), actor(r), token(r))
-			respond(w, s, err)
+			respond(w, struct {
+				account.Session
+				Online   bool `json:"onlineImports"`
+				ChessCom bool `json:"chessComSync"`
+			}{s, sources.Available("lichess"), sources.Available("chesscom")}, err)
 		})
 		r.Post("/api/v1/logout", func(w http.ResponseWriter, r *http.Request) {
 			err := accounts.Logout(r.Context(), token(r))
@@ -271,23 +285,36 @@ func New(pool *pgxpool.Pool) http.Handler {
 		r.Get("/api/v1/admin/status", func(w http.ResponseWriter, r *http.Request) {
 			respond(w, struct{}{}, accounts.AdminCheck(r.Context(), actor(r)))
 		})
-		r.Post("/api/v1/imports", func(w http.ResponseWriter, r *http.Request) {
-			select {
-			case importSlots <- struct{}{}:
-				defer func() { <-importSlots }()
-			default:
-				fail(w, 429, "rate_limited")
+		importRoute := func(next http.HandlerFunc) http.HandlerFunc {
+			return func(w http.ResponseWriter, r *http.Request) {
+				select {
+				case importSlots <- struct{}{}:
+					defer func() { <-importSlots }()
+				default:
+					fail(w, 429, "rate_limited")
+					return
+				}
+				ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+				defer cancel()
+				next(w, r.WithContext(ctx))
+			}
+		}
+		r.Post("/api/v1/imports/online", importRoute(func(w http.ResponseWriter, r *http.Request) {
+			var c ingest.OnlineCommand
+			if !decode(w, r, &c, "commandId", "revision", "source", "learner", "rights") {
 				return
 			}
+			rows, err := sources.Import(r.Context(), pool, actor(r).ID, c)
+			respond(w, rows, err)
+		}))
+		r.Post("/api/v1/imports", importRoute(func(w http.ResponseWriter, r *http.Request) {
 			var c ingest.Command
 			if !decodeLimit(w, r, 2<<20, &c, "commandId", "revision", "learner", "pgn", "rights") {
 				return
 			}
-			ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
-			defer cancel()
-			rows, err := ingest.Import(ctx, pool, actor(r).ID, c)
+			rows, err := ingest.Import(r.Context(), pool, actor(r).ID, c)
 			respond(w, rows, err)
-		})
+		}))
 		r.Get("/api/v1/games", func(w http.ResponseWriter, r *http.Request) {
 			rows, err := store.New(pool).RecentGames(r.Context(), actor(r).ID)
 			type summary struct {
