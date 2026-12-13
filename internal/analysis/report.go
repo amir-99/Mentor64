@@ -21,16 +21,20 @@ type Progress struct {
 
 type Summary struct {
 	Progress
-	White  string `json:"white"`
-	Black  string `json:"black"`
-	Result string `json:"result"`
+	White  string   `json:"white"`
+	Black  string   `json:"black"`
+	Result string   `json:"result"`
+	Focus  int32    `json:"focus"`
+	Cursor int32    `json:"cursor"`
+	Marked []int32  `json:"marked"`
+	Topics []string `json:"topics"`
 }
 
 func (s Service) Library(ctx context.Context, owner int64) ([]Summary, error) {
 	rows, err := store.New(s.Pool).Library(ctx, owner)
 	list := make([]Summary, len(rows))
 	for i, r := range rows {
-		list[i] = Summary{Progress{r.GameID, r.Revision, r.Done, r.State, r.Sequence, r.Color}, r.White, r.Black, r.Result}
+		list[i] = Summary{Progress{r.GameID, r.Revision, r.Done, r.State, r.Sequence, r.Color}, r.White, r.Black, r.Result, r.Focus, r.CursorPly, r.Marked, r.Topics}
 	}
 	return list, err
 }

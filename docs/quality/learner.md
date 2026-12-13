@@ -5,3 +5,7 @@
 ## 1.5 and 6.1 • Navigation and progress
 
 On 13 December 2026 the Node 24.22.3 web build, type check, ESLint and ten component tests passed with 84.44% statement and 76.62% branch coverage. The first Chromium touch run pressed Enter on the text inside a button, leaving the page on Today. Targeting the accessible button with tap or Enter fixed the test. All four narrow Chromium journeys passed through the isolated Nginx gateway, including account isolation during an independent match. Docker's default network pool was full, so the test project used explicit private subnets and loopback port 18084. No learner study or production qualification was run.
+
+## 2.2, 2.5 and 3.5 • Import and guided review
+
+The full Go check with Stockfish 19 passed including race, integration, recovery, idempotent retry, foreign access, both critical plies and the original reply. Coverage was 2,675/3,238 statements (82.61%). Redocly minimal lint returned zero findings. TypeScript first caught a missing query client import. After correction the web build, lint and 11 component tests passed with 83.99% statement and 76.69% branch coverage. Both Chromium touch analysis journeys passed, including switching to Black's second move, the hint viewport check, White's prediction, replay of the actual mating reply, comparison, notes and assessment denial.

@@ -33,3 +33,7 @@ See [3.5 guided review](../quality/instructor.md#35-guided-review) for the deter
 See the [protected Hermes evaluation](../quality/instructor.md#protected-hermes-evaluation) for the later synthetic-only approval, prompt and observed token usage.
 
 The [40 live cases](../quality/instructor.md#live-results) completed. The latency gate failed and the review rubric remains open.
+
+### Selecting a decision (3.5)
+
+Test both colors. Open a different move from analysis with `?ply=`, confirm no earlier solution is returned and return to the same decision. Only a submitted action moves the saved cursor. Show the recorded reply on reveal and label engine continuations separately. Verify a fresh prompt and fully visible hint at 360 × 800, then annotate, reopen and clear a private note. See [redesign evidence](../quality/learner.md).

@@ -786,3 +786,45 @@ a.primary {
     margin: 0;
   }
 }
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.filters label {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+.entry {
+  overflow-wrap: anywhere;
+  gap: 0.6rem;
+}
+.entry .guided {
+  font-weight: 700;
+  margin: 0;
+}
+.guided-page .question {
+  margin-block: 0 0.7rem;
+}
+.immediate {
+  margin-top: 0.65rem;
+  gap: 0.45rem;
+}
+.immediate button {
+  padding: 0.6rem 0.75rem;
+}
+@media (max-width: 760px) {
+  .guided-page .practice {
+    margin-top: 0.4rem;
+  }
+  .guided-page h1 {
+    font-size: 1.35rem;
+  }
+  .guided-page .immediate {
+    border: 0;
+  }
+  .guided-page .immediate button {
+    font-size: 0.875rem;
+  }
+}

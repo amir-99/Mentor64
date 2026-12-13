@@ -372,6 +372,10 @@ paths:
                         white: {type: string}
                         black: {type: string}
                         result: {type: string}
+                        focus: {type: integer, description: First critical learner ply or zero}
+                        cursor: {type: integer, description: Last guided ply or zero}
+                        marked: {type: array, items: {type: integer}}
+                        topics: {type: array, items: {type: string}}
         default: {$ref: '#/components/responses/Error'}
   /api/v1/games/{id}/analysis:
     get:
@@ -385,6 +389,25 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Report'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/games/{id}/retry:
+    post:
+      operationId: retryAnalysis
+      summary: Retry a failed analysis from its last checkpoint using the progress sequence as revision
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Command'}
+      responses:
+        '200':
+          description: Queued
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
         default: {$ref: '#/components/responses/Error'}
   /api/v1/jobs/{id}/events:
     get:
@@ -405,6 +428,7 @@ paths:
       operationId: walkthrough
       summary: Resume a guided review without changing the saved game
       parameters:
+        - {in: query, name: ply, description: Start fresh at this decision without overwriting the cursor, schema: {type: integer, minimum: 1, maximum: 512}}
         - {in: path, name: id, required: true, schema: {type: string}}
       responses:
         '200':
@@ -676,6 +700,9 @@ components:
         text: {type: string}
         prediction: {type: string}
         assistance: {type: integer}
+        learner: {type: string, enum: [w, b]}
+        lineLabel: {type: string}
+        notation: {type: array, items: {type: string}}
         display:
           type: object
           required: [kind, revision, evidence, moves, positions]

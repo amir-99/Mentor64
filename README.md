@@ -12,7 +12,7 @@ Mentor64 is a self-hosted chess trainer. Review a finished game, try an alternat
 - **Play with a mouse, touch, or keyboard.** Drag a piece or select two squares. With the keyboard, press Tab to enter the board, use the arrow keys to move focus, and press Enter to select each square. Escape clears a selection.
 - **Resume a game.** Choose your latest board on **Today**, or open **Practice** for your 50 most recent boards. Each account has its own games and training preferences.
 - **Review completed games.** Open **Games** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
-- **Practice a prediction.** In **Games**, open **Guided review** on a completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
+- **Practice a prediction.** In **Games**, choose **Try one move** on a critical game or **Guided review** on another completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
 - **Play against Stockfish.** Start a timed game in **Arena** or branch from a saved analysis. Independent matches restrict help until the game ends.
 - **Check your progress.** Open **Progress** for evidence and **Academy** for review dates. Open **Settings** to download your data or permanently delete your account.
 
@@ -63,7 +63,7 @@ Play again and try **g2 → g3** on White’s second turn. The pawn now blocks t
 
 ### Review the example
 
-Open **Games**, enter `Learner` as your name in the PGN, and paste the following synthetic game. Confirm processing permission, choose **Import PGN** and open the accepted game. Select **g4 · Critical** to see the position before White's second move. The played line ends in mate. Go checks every legal reply to the alternative before reporting that it avoids immediate mate.
+Open **Games**, enter `Learner` as your name in the PGN, and paste the following synthetic game. Confirm processing permission, choose **Import PGN** and open **Full analysis** once the report is ready. Select **g4 · Critical** to see the position before White's second move. The played line ends in mate. Go checks every legal reply to the alternative before reporting that it avoids immediate mate.
 
 ```pgn
 [Event "Training fixture"]

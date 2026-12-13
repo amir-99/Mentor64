@@ -41,3 +41,7 @@ The [analysis worker](../../internal/analysis/analysis.go) resumes from the late
 ### 2.5
 
 See the [report and stream checks](../quality/analysis.md#25-reports). Each decision is identified by game, engine profile version and one-based ply. The board immediately before that move has revision `ply - 1`.
+
+### Learner flow (2.2, 2.5)
+
+Keep player and permission errors actionable. Filter the latest 50 games by side, result and private note topic. Offer guided review before displaying lines. On failure, retry the same game at its current progress sequence. Verify that a stale or foreign retry queues nothing and an identical retry queues one replacement in total. Check [redesign evidence](../quality/learner.md).

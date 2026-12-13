@@ -134,7 +134,16 @@ func (q *Queries) GetRun(ctx context.Context, arg GetRunParams) (GetRunRow, erro
 const library = `-- name: Library :many
 SELECT a.game_id,a.state,a.revision,a.done,a.sequence,i.color,g.result,
     coalesce(i.metadata->'headers'->>'white','?')::text AS white,
-    coalesce(i.metadata->'headers'->>'black','?')::text AS black
+    coalesce(i.metadata->'headers'->>'black','?')::text AS black,
+    coalesce((SELECT min(d.ply) FROM analysis_decisions d
+        WHERE d.game_id=a.game_id AND a.state='complete' AND d.evidence->>'critical'='true'
+        AND (d.ply%2=1)=(i.color='w')),0)::integer AS focus,
+    coalesce((SELECT t.ply FROM teaching_messages t WHERE t.owner=a.owner AND t.game_id=a.game_id
+        ORDER BY t.revision DESC LIMIT 1),0)::integer AS cursor_ply,
+    ARRAY(SELECT DISTINCT m.ply FROM review_memory m WHERE m.owner=a.owner AND m.game_id=a.game_id
+        AND m.topic<>'' ORDER BY m.ply)::integer[] AS marked,
+    ARRAY(SELECT DISTINCT m.topic FROM review_memory m WHERE m.owner=a.owner AND m.game_id=a.game_id
+        AND m.topic<>'' ORDER BY m.topic)::text[] AS topics
 FROM analysis_runs a JOIN imported_games i USING (owner,game_id)
 JOIN games g ON g.id=a.game_id AND g.owner=a.owner
 WHERE a.owner=$1 AND i.rights AND g.revision=a.revision
@@ -142,15 +151,19 @@ ORDER BY i.imported_at DESC,a.game_id LIMIT 50
 `
 
 type LibraryRow struct {
-	GameID   string
-	State    string
-	Revision int32
-	Done     int32
-	Sequence int32
-	Color    string
-	Result   string
-	White    string
-	Black    string
+	GameID    string
+	State     string
+	Revision  int32
+	Done      int32
+	Sequence  int32
+	Color     string
+	Result    string
+	White     string
+	Black     string
+	Focus     int32
+	CursorPly int32
+	Marked    []int32
+	Topics    []string
 }
 
 func (q *Queries) Library(ctx context.Context, owner int64) ([]LibraryRow, error) {
@@ -172,6 +185,10 @@ func (q *Queries) Library(ctx context.Context, owner int64) ([]LibraryRow, error
 			&i.Result,
 			&i.White,
 			&i.Black,
+			&i.Focus,
+			&i.CursorPly,
+			&i.Marked,
+			&i.Topics,
 		); err != nil {
 			return nil, err
 		}
@@ -201,6 +218,36 @@ func (q *Queries) QueueRun(ctx context.Context, arg QueueRunParams) (int64, erro
 		arg.GameID,
 		arg.Owner,
 		arg.Revision,
+		arg.Profile,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const retryRun = `-- name: RetryRun :execrows
+UPDATE analysis_runs a SET state='queued', sequence=a.sequence+1
+FROM imported_games i JOIN games g ON g.id=i.game_id AND g.owner=i.owner
+JOIN users u ON u.id=g.owner
+WHERE a.owner=$1 AND a.game_id=$2 AND a.sequence=$3 AND a.profile=$4 AND a.state='failed'
+AND i.owner=a.owner AND i.game_id=a.game_id AND i.rights AND g.revision=a.revision
+AND g.result<>'*' AND NOT u.independent
+AND (SELECT count(*) FROM analysis_runs r WHERE r.owner=a.owner AND r.state IN ('queued','running')) < 100
+`
+
+type RetryRunParams struct {
+	Owner    int64
+	GameID   string
+	Sequence int32
+	Profile  string
+}
+
+func (q *Queries) RetryRun(ctx context.Context, arg RetryRunParams) (int64, error) {
+	result, err := q.db.Exec(ctx, retryRun,
+		arg.Owner,
+		arg.GameID,
+		arg.Sequence,
 		arg.Profile,
 	)
 	if err != nil {

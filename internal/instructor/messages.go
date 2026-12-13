@@ -62,7 +62,15 @@ func (s Service) moment(ctx context.Context, owner int64, id string, c Command) 
 	if report.State != "complete" || c.Ply <= 0 || int(c.Ply) > len(report.Moments) || report.Moments[c.Ply-1].ID != c.Evidence {
 		return analysis.Moment{}, store.ErrConflict
 	}
-	return report.Moments[c.Ply-1], nil
+	m := report.Moments[c.Ply-1]
+	if c.Objective == "reveal" {
+		// The engine response to a played move may differ from the actual game.
+		m.Played.PV = []chess.Move{m.Move.UCI}
+		if int(c.Ply) < len(report.Moments) {
+			m.Played.PV = append(m.Played.PV, report.Moments[c.Ply].Move.UCI)
+		}
+	}
+	return m, nil
 }
 func (s Service) Submit(ctx context.Context, owner int64, id string, c Command) (Receipt, error) {
 	if !slices.Contains([]string{"question", "explain", "compare", "predict", "hint", "reveal", "verify"}, c.Objective) || (c.Objective == "predict") != (c.Prediction != "") {
@@ -143,7 +151,12 @@ func saved(m analysis.Moment, objective string) (string, *llm.Display) {
 	}
 	pv := m.Played.PV
 	text := fmt.Sprintf("The game continued with %s. Follow the saved line and look for the opponent’s first threat.", m.Move.SAN)
-	if objective == "compare" {
+	if objective == "reveal" {
+		text = "Step through the game to see what happened."
+		if m.AvoidsMate {
+			text = "This move allowed checkmate in one. Compare a defense and look for the line it closes."
+		}
+	} else if objective == "compare" {
 		pv = m.Candidate.PV
 		text = "This is a candidate from the same position. Its advantage has not been established."
 		if m.AvoidsMate {

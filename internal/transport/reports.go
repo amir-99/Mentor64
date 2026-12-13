@@ -9,10 +9,19 @@ import (
 
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/analysis"
+	"chess-instructor/internal/ingest"
+	"chess-instructor/internal/store"
 	"github.com/go-chi/chi/v5"
 )
 
 func reports(r chi.Router, s analysis.Service, accounts account.Service) {
+	r.Post("/api/v1/games/{id}/retry", func(w http.ResponseWriter, r *http.Request) {
+		var c store.CommandMeta
+		if !decode(w, r, &c, "commandId", "revision") {
+			return
+		}
+		respond(w, struct{}{}, ingest.Retry(r.Context(), s.Pool, actor(r).ID, chi.URLParam(r, "id"), c))
+	})
 	r.Get("/api/v1/library", func(w http.ResponseWriter, r *http.Request) {
 		rows, err := s.Library(r.Context(), actor(r).ID)
 		respond(w, rows, err)

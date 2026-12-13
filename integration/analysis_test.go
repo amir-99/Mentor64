@@ -94,6 +94,17 @@ func analysisRecovery(t *testing.T, p *pgxpool.Pool) {
 		if report.Moments[ply-1].ID != d.ID || report.Moments[ply-1].FEN != d.FEN {
 			t.Fatal(report)
 		}
+		library, err := service.Library(ctx, owner)
+		check(t, err)
+		found := false
+		for _, entry := range library {
+			if entry.ID == id {
+				found = entry.Focus == int32(ply)
+			}
+		}
+		if !found {
+			t.Fatal("wrong learner focus", ply)
+		}
 		testStream(t, p, id)
 		if ply == 3 {
 			t.Run("provider", func(t *testing.T) { provider(t, p) })

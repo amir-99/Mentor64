@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { Branch } from "./Simulation";
+import { Link, useParams, useSearchParams } from "react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import {
   api,
@@ -29,6 +30,9 @@ const snapshot = z.object({
   text: z.string(),
   prediction: z.string(),
   assistance: z.number(),
+  learner: z.enum(["w", "b"]).optional(),
+  lineLabel: z.string().optional(),
+  notation: z.array(z.string()).optional(),
   display: z
     .object({
       kind: z.literal("show_variation"),
@@ -66,7 +70,17 @@ const event = z.object({
 type Objective =
   "predict" | "hint" | "question" | "reveal" | "compare" | "explain" | "verify";
 
-function Notes({ user, id, ply }: { user: Session; id: string; ply: number }) {
+function Notes({
+  user,
+  id,
+  ply,
+  open,
+}: {
+  user: Session;
+  id: string;
+  ply: number;
+  open: boolean;
+}) {
   const [kind, select] = useState<"observation" | "summary">("observation");
   const notes = useQuery({
     queryKey: ["memory", user.csrf, id],
@@ -97,7 +111,7 @@ function Notes({ user, id, ply }: { user: Session; id: string; ply: number }) {
     },
   });
   return (
-    <details>
+    <details open={open}>
       <summary>My notes</summary>
       {notes.isError ? (
         <button onClick={() => notes.refetch()}>Retry notes</button>
@@ -174,11 +188,17 @@ function Notes({ user, id, ply }: { user: Session; id: string; ply: number }) {
 
 export function Walkthrough({ user }: { user: Session }) {
   const id = useParams().id ?? "";
+  const [params, setParams] = useSearchParams();
+  const requested = params.has("ply") ? Number(params.get("ply")) : undefined;
+  const client = useQueryClient();
   const { data, refetch, error } = useQuery({
-    queryKey: ["walkthrough", user.csrf, id],
+    queryKey: ["walkthrough", user.csrf, id, requested],
     queryFn: async ({ signal }) =>
       read(
-        await api.GET(route, { params: { path: { id } }, signal }),
+        await api.GET(route, {
+          params: { path: { id }, query: { ply: requested } },
+          signal,
+        }),
         snapshot,
       ),
   });
@@ -211,10 +231,22 @@ export function Walkthrough({ user }: { user: Session }) {
     },
     onSuccess: async () => {
       setPreview(0);
-      await refetch();
+      if (requested !== undefined) {
+        client.removeQueries({
+          queryKey: ["walkthrough", user.csrf, id, undefined],
+          exact: true,
+        });
+        setParams({}, { replace: true });
+      } else await refetch();
     },
     onError: async (err) => {
-      if (err instanceof RequestError && err.status === 409) await refetch();
+      if (err instanceof RequestError && err.status === 409) {
+        setPreview(0);
+        if (requested !== undefined) setParams({}, { replace: true });
+        await client.invalidateQueries({
+          queryKey: ["walkthrough", user.csrf, id],
+        });
+      }
     },
   });
   useEffect(() => {
@@ -258,65 +290,104 @@ export function Walkthrough({ user }: { user: Session }) {
   const position = line?.positions[preview - 1];
   const allowPredict = !position && !busy;
   const ask = (objective: Objective) => send.mutate({ objective });
+  const side = data.turn === "w" ? "White" : "Black";
+  const moveNo = Math.ceil(data.ply / 2);
+  const name =
+    moveNo === 1
+      ? "first move"
+      : moveNo === 2
+        ? "second move"
+        : "move " + moveNo;
+  const revealed = !!line || !!data.prediction;
   return (
-    <main>
+    <main className="guided-page">
       <div className="row">
         <Link to="/library">← Game library</Link>
-        <Link to={"/review/" + id}>Full analysis</Link>
+        <Link to={"/review/" + id + "?ply=" + data.ply}>Full analysis</Link>
       </div>
       <div className="practice">
         <section>
           <div className="row">
-            <h1>Guided review</h1>
-            <strong>
-              {position
-                ? "Preview"
-                : data.turn === "w"
-                  ? "White to move"
-                  : "Black to move"}
-            </strong>
+            <h1>
+              {side}’s {name}
+            </h1>
+            <strong>{position ? "Preview" : side + " to move"}</strong>
           </div>
+          <p role="status" className="question">
+            {busy ? "Preparing your review…" : data.text}
+          </p>
           <Board
-            key={data.revision + "-" + preview}
+            key={data.ply + "-" + preview}
             game={{
-              revision: data.ply - 1,
+              revision: data.ply - 1 + (position ? preview : 0),
               fen: position ?? data.fen,
               legal: position ? [] : data.legal,
               history: [],
               result: "*",
             }}
-            flipped={data.turn === "b"}
+            flipped={(data.learner ?? data.turn) === "b"}
             busy={!allowPredict}
             readOnly={!!position}
             move={(prediction) =>
               send.mutate({ objective: "predict", prediction })
             }
           />
-          <div className="row">
-            <button
-              disabled={busy || data.ply === 1}
-              onClick={() =>
-                send.mutate({ objective: "question", ply: data.ply - 1 })
-              }
-            >
-              Previous
+          <div className="actions immediate">
+            <button disabled={busy} onClick={() => ask("hint")}>
+              Hint
             </button>
-            <span>
-              Ply {data.ply} of {data.evidence.length}
-            </span>
             <button
-              disabled={busy || data.ply === data.evidence.length}
-              onClick={() =>
-                send.mutate({ objective: "question", ply: data.ply + 1 })
-              }
+              className="primary"
+              disabled={busy}
+              onClick={() => ask("reveal")}
             >
-              Next
+              Show what happened
             </button>
+            {revealed && (
+              <button disabled={busy} onClick={() => ask("compare")}>
+                Compare
+              </button>
+            )}
           </div>
+          {send.error && <p role="alert">{message(send.error)}</p>}
         </section>
         <section className="panel review coach">
-          <h2>Think it through</h2>
-          <p role="status">{busy ? "Preparing your review…" : data.text}</p>
+          <h2>Guided review</h2>
+          {line && (
+            <>
+              <p aria-live="polite">
+                {data.lineLabel ?? "Possible line"} ·{" "}
+                {preview
+                  ? (data.notation?.[preview - 1] ?? line.moves[preview - 1])
+                  : "Start position"}
+              </p>
+              <div className="actions">
+                <button
+                  onClick={() => setPreview(0)}
+                  aria-pressed={preview === 0}
+                >
+                  Start
+                </button>
+                {line.moves.map((move, i) => (
+                  <button
+                    onClick={() => setPreview(i + 1)}
+                    aria-pressed={preview === i + 1}
+                    key={i}
+                  >
+                    {data.notation?.[i] ?? move}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {data.prediction && (
+            <>
+              <p>Your prediction · {data.prediction}</p>
+              <small>
+                Saved for practice. Only a graded exercise schedules a review.
+              </small>
+            </>
+          )}
           <small>
             {data.source === "hosted" ? "AI coaching" : "Saved evidence"} ·{" "}
             {data.assistance} assists
@@ -326,45 +397,66 @@ export function Walkthrough({ user }: { user: Session }) {
               Coaching was interrupted. You can continue with the saved line.
             </p>
           )}
-          {data.prediction && <p>Your prediction · {data.prediction}</p>}
-          {send.error && <p role="alert">{message(send.error)}</p>}
-          {line && (
-            <div className="actions">
-              <button
-                onClick={() => setPreview(0)}
-                aria-pressed={preview === 0}
-              >
-                Start
-              </button>
-              {line.moves.map((move, i) => (
-                <button
-                  onClick={() => setPreview(i + 1)}
-                  aria-pressed={preview === i + 1}
-                  key={i}
-                >
-                  {move}
-                </button>
-              ))}
-            </div>
-          )}
           <div className="actions">
-            <button disabled={busy} onClick={() => ask("hint")}>
-              Hint
+            <button
+              disabled={busy || data.ply === 1}
+              onClick={() =>
+                send.mutate({ objective: "question", ply: data.ply - 1 })
+              }
+            >
+              Previous
             </button>
-            <button disabled={busy} onClick={() => ask("reveal")}>
-              Reveal
+            <button
+              disabled={busy || data.ply === data.evidence.length}
+              onClick={() =>
+                send.mutate({ objective: "question", ply: data.ply + 1 })
+              }
+            >
+              Next
             </button>
-            <button disabled={busy} onClick={() => ask("compare")}>
-              Compare
-            </button>
+          </div>
+          <details>
+            <summary>More help</summary>
             <button disabled={busy} onClick={() => ask("explain")}>
               Explain
             </button>
             <button disabled={busy} onClick={() => ask("verify")}>
               Is it the only move?
             </button>
+          </details>
+          {(revealed || params.has("notes")) && (
+            <Notes
+              key={data.ply}
+              id={id}
+              user={user}
+              ply={data.ply}
+              open={params.has("notes")}
+            />
+          )}
+          {revealed && (
+            <Branch
+              user={user}
+              source={{
+                game: id,
+                revision: data.evidence.length,
+                ply: data.ply - 1,
+              }}
+            />
+          )}
+          <div className="actions">
+            {revealed && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  setPreview(0);
+                  setParams({ ply: String(data.ply) });
+                }}
+              >
+                Try again
+              </button>
+            )}
+            <Link to="/">Done</Link>
           </div>
-          <Notes key={data.ply} id={id} user={user} ply={data.ply} />
         </section>
       </div>
     </main>

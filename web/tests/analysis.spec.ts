@@ -51,7 +51,10 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByLabel("PGN text")).toHaveValue(pgn);
   await page.getByRole("checkbox").press("Space");
   await activate("Import PGN");
-  await activate("accepted");
+  await page
+    .getByText("Full analysis", { exact: true })
+    .waitFor({ timeout: 30000 });
+  await activate("Full analysis");
   await expect(page.getByText("Analysis complete · 4/4")).toBeVisible({
     timeout: 30000,
   });
@@ -72,6 +75,11 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByText("Before 2... Qh4#")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Ply 4 of 4")).toBeVisible();
+  await activate("Try this position");
+  await expect(page.getByText("Black’s second move")).toBeVisible();
+  await expect(page.getByText(/Qh4#/)).toHaveCount(0);
+  await activate("Full analysis");
+  await expect(page.getByText("Ply 4 of 4")).toBeVisible();
   await activate("Previous");
   await activate("Flip board");
   await expect(page.locator(".square").first()).toHaveAttribute(
@@ -80,8 +88,11 @@ test("import, inspect a critical position and reopen the saved report", async ({
   );
   await activate("← Game library");
   await expect(page.getByText("Learner vs Opponent")).toBeVisible();
-  await activate("Guided review");
-  await expect(page.getByText("Ply 3 of 4")).toBeVisible();
+  await activate("Try one move");
+  await expect(page.getByText("White’s second move")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Hint", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("g2g4")).toHaveCount(0);
   for (const name of ["g2", "g3"]) {
     const square = page.locator('[data-square="' + name + '"]');
@@ -89,8 +100,10 @@ test("import, inspect a critical position and reopen the saved report", async ({
     else await square.press("Enter");
   }
   await expect(page.getByText("Your prediction · g2g3")).toBeVisible();
-  await activate("Reveal");
-  await expect(page.getByRole("button", { name: "d8h4" })).toBeVisible();
+  await activate("Show what happened");
+  await expect(page.getByRole("button", { name: "Qh4#" })).toBeVisible();
+  await activate("Qh4#");
+  await expect(page.getByText("Played in the game · Qh4#")).toBeVisible();
   await activate("Compare");
   await expect(page.getByText(/This alternative avoids/)).toBeVisible();
   await activate("My notes");
@@ -108,6 +121,7 @@ test("import, inspect a critical position and reopen the saved report", async ({
   );
   await activate("Delete note");
   await expect(page.getByText("Note deleted")).toBeVisible();
+  await activate("More help");
   await activate("Is it the only move?");
   await expect(page.getByText(/does not prove a unique/)).toBeVisible();
   await activate("Full analysis");

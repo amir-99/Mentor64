@@ -122,3 +122,23 @@ func (r record) persist(ctx context.Context, tx pgx.Tx, q *store.Queries, owner 
 	}))
 	return err
 }
+
+// Retry uses the changing run sequence, not the immutable game revision.
+func Retry(ctx context.Context, p *pgxpool.Pool, owner int64, id string, c store.CommandMeta) error {
+	producer, err := jobs.Producer(p)
+	if err != nil {
+		return err
+	}
+	_, _, err = store.ExecuteTx(ctx, p, owner, c, "retry/"+id, c, func(tx pgx.Tx, q *store.Queries) (string, int32, error) {
+		n, err := q.RetryRun(ctx, store.RetryRunParams{Owner: owner, GameID: id, Sequence: c.Revision, Profile: engine.Version})
+		if err != nil {
+			return "", 0, err
+		}
+		if n != 1 {
+			return "", 0, store.ErrConflict
+		}
+		_, err = producer.InsertTx(ctx, tx, jobs.Analyze{Game: id, Owner: owner, Version: 1}, &river.InsertOpts{Priority: 1})
+		return id, c.Revision + 1, err
+	})
+	return err
+}

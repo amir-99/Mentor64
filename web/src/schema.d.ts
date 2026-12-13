@@ -446,6 +446,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed analysis from its last checkpoint using the progress sequence as revision */
+        post: operations["retryAnalysis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{id}/events": {
         parameters: {
             query?: never;
@@ -667,6 +684,10 @@ export interface components {
             text: string;
             prediction: string;
             assistance: number;
+            /** @enum {string} */
+            learner?: "w" | "b";
+            lineLabel?: string;
+            notation?: string[];
             display?: {
                 /** @enum {string} */
                 kind: "show_variation";
@@ -1528,6 +1549,12 @@ export interface operations {
                         white: string;
                         black: string;
                         result: string;
+                        /** @description First critical learner ply or zero */
+                        focus?: number;
+                        /** @description Last guided ply or zero */
+                        cursor?: number;
+                        marked?: number[];
+                        topics?: string[];
                     })[];
                 };
             };
@@ -1552,6 +1579,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Report"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    retryAnalysis: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Command"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empty"];
                 };
             };
             default: components["responses"]["Error"];
@@ -1584,7 +1640,10 @@ export interface operations {
     };
     walkthrough: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Start fresh at this decision without overwriting the cursor */
+                ply?: number;
+            };
             header?: never;
             path: {
                 id: string;

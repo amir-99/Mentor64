@@ -17,7 +17,16 @@ import (
 func instruction(r chi.Router, s instructor.Service, accounts account.Service) {
 	const base = "/api/v1/instructor/sessions/{id}"
 	r.Get(base, func(w http.ResponseWriter, r *http.Request) {
-		snapshot, err := s.Walkthrough(r.Context(), actor(r).ID, chi.URLParam(r, "id"))
+		var ply int64
+		if query := r.URL.Query(); query.Has("ply") {
+			n, err := strconv.ParseInt(query.Get("ply"), 10, 32)
+			if err != nil || n < 1 || n > 512 || len(query["ply"]) != 1 {
+				respond(w, nil, store.ErrInvalid)
+				return
+			}
+			ply = n
+		}
+		snapshot, err := s.At(r.Context(), actor(r).ID, chi.URLParam(r, "id"), int32(ply))
 		respond(w, snapshot, err)
 	})
 	notes := memory.Service{Pool: s.Pool}

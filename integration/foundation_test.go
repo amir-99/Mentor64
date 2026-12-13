@@ -188,6 +188,7 @@ func requests(t *testing.T, p *pgxpool.Pool) {
 	}
 	call("GET", "games/"+importID, "", 404)
 	call("GET", "games/"+importID+"/analysis", "", 404)
+	call("POST", "games/"+importID+"/retry", `{"commandId":"retry_other_00001","revision":1}`, 409)
 	call("GET", "jobs/"+importID+"/events", "", 404)
 	if strings.TrimSpace(call("GET", "library", "", 200)) != "[]" {
 		t.Fatal("foreign imports")

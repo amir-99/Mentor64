@@ -128,6 +128,17 @@ func instruction(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 		if snapshot.Prediction != "g2g3" || snapshot.FEN != initial.FEN || snapshot.Revision != cmd.Revision || snapshot.State != "complete" {
 			t.Fatal(snapshot)
 		}
+		if objective == "reveal" && (snapshot.LineLabel != "Played in the game" || len(snapshot.Notation) != 2 || snapshot.Notation[1] != "Qh4#" || len(snapshot.Display.Positions) != 2) {
+			t.Fatal(snapshot)
+		}
+		fresh, err := s.At(ctx, owner, id, 1)
+		check(t, err)
+		if fresh.Ply != 1 || fresh.Display != nil || fresh.Prediction != "" || fresh.Revision != snapshot.Revision || fresh.FEN == initial.FEN {
+			t.Fatal(fresh)
+		}
+		if _, err = s.At(ctx, owner, id, 5); err == nil {
+			t.Fatal("missing decision")
+		}
 		if objective == "compare" && (snapshot.Assistance != 5 || snapshot.Display == nil || snapshot.Display.Moves[0] != m.Candidate.PV[0]) {
 			t.Fatal(snapshot)
 		}

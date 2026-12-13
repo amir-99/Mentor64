@@ -15,8 +15,16 @@ const progress = z.object({
   done: z.number().int().nonnegative(),
   sequence: z.number().int().positive(),
 });
-const list = z.array(
-  progress.extend({ white: z.string(), black: z.string(), result: z.string() }),
+export const list = z.array(
+  progress.extend({
+    white: z.string(),
+    black: z.string(),
+    result: z.string(),
+    focus: z.number().int().optional(),
+    cursor: z.number().int().optional(),
+    marked: z.array(z.number().int()).optional(),
+    topics: z.array(z.string()).optional(),
+  }),
 );
 const receipt = z.array(
   z.object({
@@ -73,7 +81,52 @@ type Line = z.infer<typeof line>;
 type Report = z.infer<typeof report>;
 const active = (state: string) => state === "queued" || state === "running";
 
+const fixes: Record<string, string> = {
+  unknown_player:
+    "Enter the name next to White or Black in this game. It must match one player.",
+  restricted:
+    "Chess.com imports are disabled. Choose a permitted game from another source.",
+  variant: "Choose standard chess from the starting position.",
+  unfinished: "Finish the game first. Only completed games can be reviewed.",
+  malformed:
+    "Check the move list and matching result in the header and at the end of the game.",
+};
+function RetryAnalysis({
+  user,
+  id,
+  sequence,
+  refresh,
+}: {
+  user: Session;
+  id: string;
+  sequence: number;
+  refresh: () => void;
+}) {
+  const retry = useMutation({
+    mutationFn: async () =>
+      read(
+        await api.POST("/api/v1/games/{id}/retry", {
+          params: { path: { id }, header: header(user) },
+          body: command(sequence),
+        }),
+        z.object({}),
+      ),
+    onSettled: refresh,
+  });
+  return (
+    <div>
+      <p>Analysis stopped. Your game and finished steps are saved.</p>
+      <button disabled={retry.isPending} onClick={() => retry.mutate()}>
+        Retry analysis
+      </button>
+      {retry.error && <p role="alert">{message(retry.error)}</p>}
+    </div>
+  );
+}
 export function Library({ user }: { user: Session }) {
+  const [side, setSide] = useState("");
+  const [result, setResult] = useState("");
+  const [topic, setTopic] = useState("");
   const client = useQueryClient();
   const key = ["library", user.csrf];
   const games = useQuery({
@@ -83,6 +136,12 @@ export function Library({ user }: { user: Session }) {
     refetchInterval: (query) =>
       query.state.data?.some((row) => active(row.state)) ? 3000 : false,
   });
+  const visible = games.data?.filter(
+    (g) =>
+      (!side || g.color === side) &&
+      (!result || g.result === result) &&
+      (!topic || g.topics?.includes(topic)),
+  );
   const [pgn, setPGN] = useState("");
   const [fileError, setError] = useState("");
   const upload = useMutation({
@@ -105,33 +164,100 @@ export function Library({ user }: { user: Session }) {
     <main>
       <div className="row">
         <h1>Game library</h1>
-        <Link to="/">Practice</Link>
+        <Link to="/practice">Practice options</Link>
       </div>
       <div className="imports">
         <section className="panel library">
           <h2>Completed games</h2>
+          {!!games.data?.length && (
+            <div className="filters">
+              <label>
+                My side
+                <select value={side} onChange={(e) => setSide(e.target.value)}>
+                  <option value="">Both</option>
+                  <option value="w">White</option>
+                  <option value="b">Black</option>
+                </select>
+              </label>
+              <label>
+                Result
+                <select
+                  value={result}
+                  onChange={(e) => setResult(e.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="1-0">White won</option>
+                  <option value="0-1">Black won</option>
+                  <option value="1/2-1/2">Draw</option>
+                </select>
+              </label>
+              <label>
+                Note topic
+                <select
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                >
+                  <option value="">All</option>
+                  {Array.from(
+                    new Set(games.data.flatMap((g) => g.topics ?? [])),
+                  ).map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
           {games.isPending ? (
             <p>Loading games…</p>
           ) : games.isError ? (
             <button onClick={() => games.refetch()}>Retry loading games</button>
           ) : games.data.length === 0 ? (
             <p>Import a game to see its move-by-move analysis here.</p>
+          ) : !visible?.length ? (
+            <p>No matches in your last 50 games. Change the filters.</p>
           ) : (
-            games.data.map((g) => (
-              <div key={g.id}>
-                <Link className="entry" to={"/review/" + g.id}>
-                  <strong>
-                    {g.white} vs {g.black}
-                  </strong>
-                  <span>
-                    {g.result} · {g.state} · {g.done}/{g.revision} plies
-                  </span>
-                </Link>
+            visible.map((g) => (
+              <div key={g.id} className="entry">
+                <strong>
+                  {g.white} vs {g.black}
+                </strong>
+                <span>
+                  {g.result} · {g.state} · {g.done}/{g.revision} plies
+                </span>
                 {g.state === "complete" && (
-                  <Link className="guided" to={"/guided/" + g.id}>
-                    Guided review
-                  </Link>
+                  <>
+                    <Link className="guided" to={"/guided/" + g.id}>
+                      {g.cursor
+                        ? "Resume guided review"
+                        : g.focus
+                          ? "Try one move"
+                          : "Guided review"}
+                    </Link>
+                    {g.marked?.map((ply) => (
+                      <Link
+                        key={ply}
+                        to={"/guided/" + g.id + "?ply=" + ply + "&notes=1"}
+                      >
+                        My notes · {ply % 2 ? "White" : "Black"} move{" "}
+                        {Math.ceil(ply / 2)}
+                      </Link>
+                    ))}
+                  </>
                 )}
+                {g.state === "failed" && (
+                  <RetryAnalysis
+                    user={user}
+                    id={g.id}
+                    sequence={g.sequence}
+                    refresh={() => void games.refetch()}
+                  />
+                )}
+                {active(g.state) && (
+                  <p>Analyzing your game. You can return here later.</p>
+                )}
+                <Link to={"/review/" + g.id}>
+                  {g.state === "complete" ? "Full analysis" : "Check progress"}
+                </Link>
               </div>
             ))
           )}
@@ -146,8 +272,9 @@ export function Library({ user }: { user: Session }) {
           >
             <h2>Import games</h2>
             <p>
-              Use standard games with a recorded result. Chess.com exports are
-              disabled.
+              A PGN is a text record of the players, moves and result. Paste or
+              open up to 50 finished standard games (1 MiB total). Chess.com
+              exports are disabled.
             </p>
             <label>
               Your name in the PGN
@@ -208,9 +335,24 @@ export function Library({ user }: { user: Session }) {
                   <p key={r.ordinal}>
                     Game {r.ordinal} ·{" "}
                     {r.game ? (
-                      <Link to={"/review/" + r.game}>{r.status}</Link>
+                      <>
+                        {r.status === "duplicate"
+                          ? "Already saved. "
+                          : "Saved. "}
+                        {games.data?.some(
+                          (g) => g.id === r.game && g.state === "complete",
+                        ) ? (
+                          <Link to={"/guided/" + r.game}>
+                            Open guided review
+                          </Link>
+                        ) : (
+                          <Link to={"/review/" + r.game + "?intro=1"}>
+                            Open game
+                          </Link>
+                        )}
+                      </>
                     ) : (
-                      r.status.replace("_", " ")
+                      (fixes[r.status] ?? "Check this game and try again.")
                     )}
                   </p>
                 ))}
@@ -238,10 +380,13 @@ function Variation({ name, value }: { name: string; value: Line }) {
     <section>
       <h3>{name}</h3>
       <p>{score(value)}</p>
-      <p className="pv">{value.pv.join(" ")}</p>
-      <small>
-        Depth {value.depth} · {value.nodes.toLocaleString()} nodes
-      </small>
+      <details>
+        <summary>Engine line</summary>
+        <p className="pv">{value.pv.join(" ")}</p>
+        <small>
+          Depth {value.depth} · {value.nodes.toLocaleString()} nodes
+        </small>
+      </details>
     </section>
   );
 }
@@ -339,7 +484,9 @@ function Timeline({ data, user }: { data: Report; user: Session }) {
         </details>
         {data.state === "complete" && (
           <p>
-            <Link to={"/guided/" + data.id}>Guided review</Link>
+            <Link to={"/guided/" + data.id + "?ply=" + selected.ply}>
+              Try this position
+            </Link>
           </p>
         )}
         <h3>Played evaluations</h3>
@@ -410,6 +557,7 @@ export function Review({ user }: { user: Session }) {
       ),
   });
   const { data, refetch } = query;
+  const [params, setParams] = useSearchParams();
   useEffect(() => {
     if (!data || !active(data.state)) return;
     const stream = new EventSource(
@@ -453,7 +601,35 @@ export function Review({ user }: { user: Session }) {
           <button onClick={() => refetch()}>Retry</button>
         </div>
       ) : data ? (
-        <Timeline user={user} key={id} data={data} />
+        data.state === "failed" ? (
+          <RetryAnalysis
+            user={user}
+            id={id}
+            sequence={data.sequence}
+            refresh={() => void refetch()}
+          />
+        ) : params.has("intro") ? (
+          <section className="panel review">
+            {data.state === "complete" ? (
+              <>
+                <h1>Review ready</h1>
+                <p>Try a move before seeing the game and engine lines.</p>
+                <Link className="primary" to={"/guided/" + id}>
+                  Guided review
+                </Link>{" "}
+                <button onClick={() => setParams({})}>Full analysis</button>
+              </>
+            ) : (
+              <p>
+                {data.state === "cancelled"
+                  ? "Analysis cancelled."
+                  : "Analyzing your game. You can return from Games."}
+              </p>
+            )}
+          </section>
+        ) : (
+          <Timeline user={user} key={id} data={data} />
+        )
       ) : (
         <p>Loading analysis…</p>
       )}

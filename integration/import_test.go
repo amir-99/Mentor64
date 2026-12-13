@@ -76,6 +76,21 @@ func imports(t *testing.T, p *pgxpool.Pool, call func(string, string, string, in
 		}
 	}
 	counts(30)
+	// Fail one short draw and ensure a replay queues only one replacement.
+	retryID := rows[2].Game
+	_, err = p.Exec(ctx, "UPDATE analysis_runs SET state='failed',sequence=2 WHERE game_id=$1", retryID)
+	check(t, err)
+	path := "games/" + retryID + "/retry"
+	call("POST", path, `{"commandId":"retry_stale_00001","revision":1}`, 409)
+	for range 2 {
+		call("POST", path, `{"commandId":"retry_analysis_00001","revision":2}`, 200)
+	}
+	call("POST", path, `{"commandId":"retry_analysis_00002","revision":2}`, 409)
+	var jobs int
+	check(t, p.QueryRow(ctx, "SELECT count(*) FROM river_job WHERE kind='analyze' AND priority=1").Scan(&jobs))
+	if jobs != 1 {
+		t.Fatal(jobs)
+	}
 	var original string
 	check(t, p.QueryRow(ctx, "SELECT original FROM imported_games WHERE game_id=$1 AND rights AND metadata->'clocks'='{}'::jsonb", id).Scan(&original))
 	if !strings.HasPrefix(string(data), original) {

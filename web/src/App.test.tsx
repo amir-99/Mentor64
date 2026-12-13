@@ -306,9 +306,9 @@ it("imports a file and resumes from a progress snapshot after a gap", async () =
   );
   fireEvent.click(screen.getByRole("checkbox"));
   await click("Import PGN");
-  await screen.findByText(/unknown player/);
+  await screen.findByText(/Enter the name next to White/);
   await screen.findByText("A vs B");
-  await click("accepted");
+  await click("Open game");
   await screen.findByText(/Analysis queued/);
   const emit = (sequence: number, id = "saved") =>
     receive(
@@ -328,6 +328,7 @@ it("imports a file and resumes from a progress snapshot after a gap", async () =
   complete = true;
   emit(3);
   emit(3);
+  await click("Full analysis");
   await screen.findByText("Verified alternative");
   expect(reads).toEqual(2);
   expect(closed).toHaveBeenCalled();
@@ -453,7 +454,7 @@ it("predicts, previews a saved variation and manages a private note", async () =
   await screen.findByText("Note deleted");
   for (const [label, objective] of [
     ["Hint", "hint"],
-    ["Reveal", "reveal"],
+    ["Show what happened", "reveal"],
     ["Explain", "explain"],
     ["Is it the only move?", "verify"],
     ["Next", "question"],
@@ -462,7 +463,7 @@ it("predicts, previews a saved variation and manages a private note", async () =
     await screen.findByText(objective + " received");
   }
   await click("Previous");
-  await screen.findByText("Ply 1 of 2");
+  await screen.findByText("White’s first move");
 });
 
 it("offers an optional diagnostic and completes a lesson with help", async () => {
@@ -807,3 +808,66 @@ it.each(["error", "stall"])(
     }
   },
 );
+
+it("filters marked decisions and retries a failed job at its last sequence", async () => {
+  const entry = {
+    id: "saved",
+    revision: 4,
+    sequence: 6,
+    done: 4,
+    color: "w",
+    white: "Learner",
+    black: "Opponent",
+    state: "complete",
+    result: "0-1",
+    cursor: 3,
+    focus: 3,
+    marked: [3],
+    topics: ["king safety"],
+  };
+  let retried = false;
+  vi.stubGlobal("fetch", async (r: Request) => {
+    const path = new URL(r.url).pathname;
+    if (path.endsWith("session")) return Response.json(user);
+    if (path.endsWith("games")) return Response.json([]);
+    if (path.endsWith("retry")) {
+      expect(await r.json()).toMatchObject({ revision: 7 });
+      retried = true;
+      return Response.json({});
+    }
+    return Response.json([
+      entry,
+      {
+        ...entry,
+        id: "failed",
+        color: "b",
+        white: "Other",
+        result: "1-0",
+        done: 1,
+        sequence: 7,
+        state: retried ? "running" : "failed",
+        marked: [],
+        topics: [],
+      },
+    ]);
+  });
+  mount();
+  await click("Games");
+  expect(
+    (await screen.findByText("My notes · White move 2")).getAttribute("href"),
+  ).toBe("/guided/saved?ply=3&notes=1");
+  const choose = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  choose("My side", "b");
+  expect(screen.queryByText("Resume guided review")).toBeNull();
+  choose("Note topic", "king safety");
+  await screen.findByText(/No matches/);
+  choose("My side", "");
+  choose("Result", "0-1");
+  await screen.findByText("Resume guided review");
+  choose("Result", "");
+  choose("Note topic", "");
+  await click("Retry analysis");
+  await screen.findByText(/Analyzing your game/);
+  expect(retried).toBe(true);
+});
