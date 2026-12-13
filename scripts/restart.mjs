@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
-const base = "http://127.0.0.1:8080";
+const base = "http://127.0.0.1:" + (process.env.WEB_PORT ?? "8080");
 function compose(...args) {
   return execFileSync("docker", ["compose", ...args], { encoding: "utf8" });
 }

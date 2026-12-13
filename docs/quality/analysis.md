@@ -25,3 +25,28 @@ The [recovery test](../../integration/analysis_test.go) interrupts both mating f
 The [authenticated routes](../../internal/transport/reports.go) project saved evidence into [reports](../../internal/analysis/report.go). Each [progress event](../../api/events/progress.v1.json) replaces the entire previous status. The event ID tracks the run sequence. The job resource ID equals the game ID for this single analysis profile. Clients fetch the committed report after a newer event or interrupted connection. Go rechecks the session and source between events.
 
 Go integration tests deny foreign reports, library entries and streams, reject invalid cursors and hostile origins, and flush the final snapshot after a reconnect. The [upgrade test](../../integration/upgrade_test.go) migrates a seeded phase 1 game twice, checks ownership and FEN and requires zero changes on repeat.
+
+## Local exit exercise
+
+Use an isolated Compose project and the [startup instructions](../../README.md#run-locally). Set `COMPOSE_PROJECT_NAME` and optionally `WEB_PORT` before startup. The following commands restart those containers and create disposable test users.
+
+```sh
+docker compose config --quiet
+docker compose up --build -d
+docker compose exec -T web nginx -t
+node scripts/restart.mjs
+node scripts/analysis.mjs --load
+npm --prefix web run test:e2e
+```
+
+The [gateway exercise](../../scripts/analysis.mjs) checked 30 accepted games, three duplicates, one malformed, one unfinished and one variant. Reimport yielded 33 duplicates and no extra games. The final run took 4,818 ms through all 30 reports, including reconnect from sequence 1 to 2. Every report matched its game history. The [browser journey](../../web/tests/analysis.spec.ts) covers file and paste paths, critical links, the position before g4, mate, next and previous, reload, orientation and library access.
+
+Evidence chain for the first game is revision 2 after `f2f3 e7e5`, decision 3, played `g2g4 d8h4` with White mate score −1 and candidate `e2e4`. Decision 6 of the second game has `g8f6 h5f7` with White mate score +1 and candidate `g7g6`. Both candidate scores were unstable. Go verified avoidance of immediate mate independently. Neither result claims a unique best move.
+
+The first stream harness aborted the response twice. Returning from the async iterator now closes it once. The first browser test matched a heading and a consent label. It now targets the heading by role. A TypeScript error in a test selector was corrected by resolving the PGN field by label. The first mobile screenshot exposed a wrapping table heading, corrected with a non-wrapping header rule.
+
+Measured locally on 2026-12-13 with the services at `b06f8d9`, Linux AMD64, 16 logical CPUs, 15 GiB RAM, loopback Nginx, a 15 MiB PostgreSQL database during seeding and the [Compose limits](../../compose.yaml). After a 60-second warmup, ten concurrent learners with 50 short synthetic games each made 1,000 game detail reads with zero errors. Nearest-rank p95 was **4.56 ms** against the 300 ms target. The earlier build measured 5.00 ms. Long real games and mixed match traffic remain unmeasured.
+
+The full Go gate passed with 1,118/1,317 statements (84.89%). Each of the three chess fuzz targets passed 60 seconds. Migration, replay, process replacement and restart checks passed. sqlc and OpenAPI regeneration were clean. Redocly minimal lint found zero problems and Ajv compiled the event schema and validated a running event. Clean offline npm install, lint, type checking and production build passed. Five component tests covered 278/306 statements and 214/255 branches. All eight Chromium and Firefox practice and analysis journeys passed with keyboard and touch at 1440 × 900 and 360 × 800. No serious or critical axe findings appeared on tested screens.
+
+This is local implementation evidence. Hosted CI, independent domain review, production scans and release qualification are separate. No connector or hosted instructor was active. The match command load, production restore and operational sign-offs are future gates.
