@@ -1,4 +1,4 @@
-# AI Chess Instructor
+# Mentor64
 
 ## Product Description & Technical Architecture
 
@@ -35,7 +35,7 @@
 
 ## 1. Product overview
 
-The AI Chess Instructor is a personalized chess learning platform that combines the analytical strength of Stockfish 19 with the conversational and educational capabilities of a large language model (LLM). The product acts as a persistent private chess coach rather than a conventional chess engine interface or general-purpose chatbot.
+Mentor64 is a personalized chess learning platform. Its goal is to give each student a private coach that combines Stockfish 19 analysis with explanations from a large language model (LLM).
 
 The platform analyzes a student's completed games, develops an evolving understanding of their chess abilities, identifies recurring mistakes, and builds an individual learning program. Students can discuss positions with the instructor, walk through their games, explore alternative continuations, practice targeted exercises, and play simulated matches in a controlled training environment.
 
@@ -601,7 +601,7 @@ The student selects a difficulty and learning objective, such as converting a fa
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────┐
-│ AI Chess Instructor | Current lesson / game | Mode | User settings │
+│ Mentor64              | Current lesson / game | Mode | User settings │
 ├───────────────────┬───────────────────────────┬─────────────────────┤
 │ Learning context  │                           │ AI instructor       │
 │                   │     Interactive board     │                     │
@@ -856,7 +856,7 @@ The default development URL is intended to be `http://localhost:8080`. Restartin
 ## 12. Repository structure
 
 ```text
-ai-chess-instructor/
+mentor64/
 ├── cmd/
 │   ├── api/                  # Go HTTP API entry point
 │   ├── worker/               # Go durable job runner

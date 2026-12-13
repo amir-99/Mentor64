@@ -480,7 +480,7 @@ export function App() {
       <header>
         <Link className="brand" to="/">
           <Piece code="n" />
-          Chess Instructor
+          Mentor64
         </Link>
         {user && (
           <nav>

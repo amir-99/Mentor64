@@ -31,6 +31,11 @@ test("saved practice through the gateway", async ({ page }, info) => {
     else await button(name).press("Enter");
   }
   await page.goto("/courses/intro");
+  await expect(page).toHaveTitle("Practice · Mentor64");
+  await expect(page.getByRole("link", { name: "Mentor64" })).toHaveAttribute(
+    "href",
+    "/",
+  );
   await activate("Create an account");
   await access();
   const credentials = async () => {
