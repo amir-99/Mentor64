@@ -31,3 +31,5 @@ See [3.4 learner memory checks](../quality/instructor.md#34-learner-memory).
 See [3.5 guided review](../quality/instructor.md#35-guided-review) for the deterministic exit exercise and the open hosted evaluation gate.
 
 See the [protected Hermes evaluation](../quality/instructor.md#protected-hermes-evaluation) for the later synthetic-only approval, prompt and observed token usage.
+
+The [40 live cases](../quality/instructor.md#live-results) completed. The latency gate failed and the review rubric remains open.
