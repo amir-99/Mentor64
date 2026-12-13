@@ -21,3 +21,5 @@ Apply [contracts](../quality/contracts.md), [web](../quality/web.md), [deploymen
 ## Implementation evidence
 
 See [3.1 provider checks](../quality/instructor.md#31-hosted-boundary). Live evaluation remains disabled pending provider, model, privacy and spending approval.
+
+See [3.2 tool scope and fixtures](../quality/instructor.md#32-tools).
