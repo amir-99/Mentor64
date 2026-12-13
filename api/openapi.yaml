@@ -1,0 +1,266 @@
+openapi: 3.0.3
+info:
+  title: Chess Instructor
+  version: 1.0.0
+servers:
+  - url: /
+security:
+  - session: []
+paths:
+  /api/ready:
+    get:
+      operationId: readiness
+      summary: Check service and database readiness
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ready'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/register:
+    post:
+      operationId: register
+      summary: Create a learner and start a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Credentials'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/login:
+    post:
+      operationId: login
+      summary: Start a new session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Credentials'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/logout:
+    post:
+      operationId: logout
+      summary: Revoke the current session
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/session:
+    get:
+      operationId: getSession
+      summary: Read the current learner and CSRF token
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/settings:
+    put:
+      operationId: saveSettings
+      summary: Save preferences and sharing consent
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Update'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/admin/status:
+    get:
+      operationId: adminStatus
+      summary: Check and audit administrator access
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/games:
+    get:
+      operationId: recentGames
+      summary: List the 50 most recently updated practice games
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Games'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createGame
+      summary: Start a practice game at revision zero
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Command'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Board'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/games/{id}:
+    get:
+      operationId: game
+      summary: Read a saved board and legal moves
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Board'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/games/{id}/moves:
+    post:
+      operationId: submitMove
+      summary: Play a move, claim a draw or resign
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+        - {in: path, name: id, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Move'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Board'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: chess_session}
+  parameters:
+    CSRF: {in: header, name: X-CSRF-Token, required: true, schema: {type: string}}
+  responses:
+    Error:
+      description: Invalid input (400, 413, 415, 422), access denied (401, 403, 404), conflict (409), rate limit (429) or unavailable (500, 503)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username: {type: string, pattern: '^[a-zA-Z0-9_]{3,32}$'}
+        password: {type: string, minLength: 12, maxLength: 256}
+    Preferences:
+      type: object
+      required: [goal, experience, minutes, language, timezone, aiSharing]
+      properties:
+        goal: {type: string, maxLength: 300}
+        experience: {type: string, enum: [beginner, intermediate, advanced]}
+        minutes: {type: integer, minimum: 1, maximum: 1440}
+        language: {type: string, minLength: 1, maxLength: 64}
+        timezone: {type: string}
+        aiSharing: {type: boolean}
+    Session:
+      allOf:
+        - {$ref: '#/components/schemas/Preferences'}
+        - type: object
+          required: [username, csrf, revision]
+          properties:
+            username: {type: string}
+            csrf: {type: string}
+            revision: {type: integer}
+    Command:
+      type: object
+      required: [commandId, revision]
+      properties:
+        commandId: {type: string, pattern: '^[a-zA-Z0-9_-]{16,80}$'}
+        revision: {type: integer, minimum: 0}
+    Update:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - {$ref: '#/components/schemas/Preferences'}
+    Move:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - type: object
+          required: [action]
+          properties:
+            action: {type: string, enum: [move, claim, resign]}
+            uci: {type: string, pattern: '^[a-h][1-8][a-h][1-8][qrbn]?$'}
+    Summary:
+      type: object
+      required: [id, revision, result]
+      properties:
+        id: {type: string}
+        revision: {type: integer, minimum: 0}
+        result: {type: string, enum: ['*', '1-0', '0-1', '1/2-1/2']}
+    Games:
+      type: array
+      maxItems: 50
+      items: {$ref: '#/components/schemas/Summary'}
+    Board:
+      allOf:
+        - {$ref: '#/components/schemas/Summary'}
+        - type: object
+          required: [fen, turn, reason, legal, history, canClaim]
+          properties:
+            fen: {type: string}
+            turn: {type: string, enum: [w, b]}
+            reason: {type: string}
+            canClaim: {type: boolean}
+            legal: {type: array, items: {type: string}}
+            history:
+              type: array
+              items:
+                type: object
+                required: [uci, san]
+                properties:
+                  uci: {type: string}
+                  san: {type: string}
+    Empty: {type: object, additionalProperties: false}
+    Ready:
+      type: object
+      required: [status, coaching]
+      properties:
+        status: {type: string, enum: [ready]}
+        coaching: {type: string, enum: [disabled]}
+    Problem:
+      type: object
+      required: [code, requestId]
+      properties:
+        code: {type: string}
+        requestId: {type: string}
