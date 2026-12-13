@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"time"
 
-	"chess-instructor/content"
 	"chess-instructor/internal/curriculum"
 	"chess-instructor/internal/engine"
 	"chess-instructor/internal/exercise"
@@ -19,11 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func academy(r chi.Router, pool *pgxpool.Pool) {
-	catalog, err := knowledge.Load(content.Files)
-	if err != nil {
-		panic(err)
-	}
+func academy(r chi.Router, pool *pgxpool.Pool, catalog knowledge.Catalog) {
 	arena(r, pool, catalog)
 	home := study.Service{Pool: pool, Catalog: catalog}
 	r.Get("/api/v1/today", func(w http.ResponseWriter, r *http.Request) {

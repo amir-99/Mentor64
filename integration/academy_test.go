@@ -136,19 +136,24 @@ func academyChecks(t *testing.T, p *pgxpool.Pool, owner int64, source string) {
 	_, err = p.Exec(ctx, "UPDATE users SET independent=false WHERE id=$1", owner)
 	check(t, err)
 
-	t.Run("courses", func(t *testing.T) { courseChecks(t, p, owner) })
+	t.Run("courses", func(t *testing.T) { courseChecks(t, p, owner, source) })
 	t.Run("exit", func(t *testing.T) { academyExit(t, p) })
 }
 
-func courseChecks(t *testing.T, p *pgxpool.Pool, owner int64) {
+func courseChecks(t *testing.T, p *pgxpool.Pool, owner int64, source string) {
 	ctx := t.Context()
 	s := curriculum.Service{Pool: p, Catalog: fixtureCatalog(t)}
 	_, err := p.Exec(ctx, "UPDATE consent SET ai_sharing=false WHERE owner=$1", owner)
 	check(t, err)
 	cmd := curriculum.Command{CommandMeta: store.CommandMeta{CommandID: rand.Text()}, Confirm: true}
+	cmd.Source = "unauthorized/" + engine.Version + "/3"
+	if _, err = s.Generate(ctx, owner, cmd); !errors.Is(err, store.ErrConflict) {
+		t.Fatal(err)
+	}
+	cmd.Source = source
 	first, err := s.Generate(ctx, owner, cmd)
 	check(t, err)
-	if first.Revision != 1 || first.Minutes > first.Budget || first.Items[0].Reason != "review" || len(first.Items[0].Evidence) == 0 {
+	if first.Revision != 1 || first.Minutes > first.Budget || first.Items[0].Reason != "review" || !reflect.DeepEqual(first.Items[0].Evidence, []string{source}) {
 		t.Fatal(first)
 	}
 	activities, err := (study.Service{Pool: p, Catalog: s.Catalog}).Today(ctx, owner, 3)
@@ -159,6 +164,7 @@ func courseChecks(t *testing.T, p *pgxpool.Pool, owner int64) {
 	t.Run("lesson", func(t *testing.T) { lessonChecks(t, p, owner, first) })
 	t.Run("practice", func(t *testing.T) { exerciseChecks(t, p, owner, first) })
 	next := cmd
+	next.Source = ""
 	next.CommandID = rand.Text()
 	if _, err = s.Generate(ctx, owner, next); !errors.Is(err, store.ErrConflict) {
 		t.Fatal(err)

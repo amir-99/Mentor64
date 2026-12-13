@@ -30,6 +30,7 @@ const snapshot = z.object({
   text: z.string(),
   prediction: z.string(),
   assistance: z.number(),
+  practice: z.string().optional(),
   learner: z.enum(["w", "b"]).optional(),
   lineLabel: z.string().optional(),
   notation: z.array(z.string()).optional(),
@@ -454,6 +455,20 @@ export function Walkthrough({ user }: { user: Session }) {
               >
                 Try again
               </button>
+            )}
+            {line && data.practice && (
+              <Link
+                className="primary"
+                to={
+                  "/academy?" +
+                  new URLSearchParams({
+                    practice: data.practice,
+                    source: data.evidence[data.ply - 1],
+                  })
+                }
+              >
+                Practice this idea
+              </Link>
             )}
             <Link to="/">Done</Link>
           </div>

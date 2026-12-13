@@ -14,11 +14,13 @@ import (
 	"net/http"
 	"time"
 
+	"chess-instructor/content"
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/analysis"
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/ingest"
 	"chess-instructor/internal/instructor"
+	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/llm"
 	"chess-instructor/internal/practice"
 	"chess-instructor/internal/store"
@@ -138,7 +140,11 @@ func private(s account.Service) func(http.Handler) http.Handler {
 }
 
 func New(pool *pgxpool.Pool) http.Handler {
-	coach := instructor.Service{Pool: pool, Provider: llm.New(pool, "api")}
+	catalog, err := knowledge.Load(content.Files)
+	if err != nil {
+		panic(err)
+	}
+	coach := instructor.Service{Pool: pool, Catalog: catalog, Provider: llm.New(pool, "api")}
 	accounts := account.Service{Pool: pool}
 	games := practice.Service{Pool: pool}
 	exportSlots := make(chan struct{}, 1)
@@ -206,7 +212,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 	r.Group(func(r chi.Router) {
 		r.Use(private(accounts))
 		instruction(r, coach, accounts)
-		academy(r, pool)
+		academy(r, pool, catalog)
 		reports(r, analysis.Service{Pool: pool}, accounts)
 		r.Get("/api/v1/session", func(w http.ResponseWriter, r *http.Request) {
 			s, err := accounts.Session(r.Context(), actor(r), token(r))

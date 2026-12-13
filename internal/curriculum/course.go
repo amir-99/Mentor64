@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"chess-instructor/internal/engine"
 	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/store"
 	"chess-instructor/internal/student"
@@ -34,7 +35,8 @@ type Plan struct {
 }
 type Command struct {
 	store.CommandMeta
-	Confirm bool `json:"confirm"`
+	Confirm bool   `json:"confirm"`
+	Source  string `json:"source,omitempty"`
 }
 type Service struct {
 	Pool    *pgxpool.Pool
@@ -46,6 +48,12 @@ type candidate struct {
 }
 
 func Build(catalog knowledge.Catalog, skills []student.Skill, goal string, minutes int) Plan {
+	return build(catalog, skills, goal, minutes, "")
+}
+
+// An explicit practice choice is considered first, with the same prerequisite
+// and time limits. It does not change the stored goal or skill evidence.
+func build(catalog knowledge.Catalog, skills []student.Skill, goal string, minutes int, source string) Plan {
 	plan := Plan{Goal: goal, Budget: minutes, Policy: "course-v1", Skills: student.Profile{Available: len(catalog) > 0, Policy: student.Policy, Skills: skills}, Items: []Item{}}
 	candidates := map[string]candidate{}
 	for id, c := range catalog {
@@ -76,6 +84,17 @@ func Build(catalog knowledge.Catalog, skills []student.Skill, goal string, minut
 	ids := slices.SortedFunc(maps.Keys(candidates), func(a, b string) int {
 		return cmp.Or(cmp.Compare(candidates[b].rank, candidates[a].rank), cmp.Compare(a, b))
 	})
+	if source != "" {
+		const concept = "king-safety"
+		parts := strings.Split(source, "/")
+		pick, ok := candidates[concept]
+		if !ok || catalog[concept].Task != "avoid-mate" || len(parts) != 3 || parts[1] != engine.Version || !slices.Contains(pick.item.Evidence, source) {
+			return plan
+		}
+		pick.item.Evidence = []string{source}
+		candidates[concept] = pick
+		ids = append([]string{concept}, slices.DeleteFunc(ids, func(id string) bool { return id == concept })...)
+	}
 	selected := map[string]bool{}
 	for _, id := range ids {
 		next := maps.Clone(selected)
@@ -147,8 +166,8 @@ func (s Service) Generate(ctx context.Context, owner int64, c Command) (Plan, er
 		if err != nil {
 			return "", 0, err
 		}
-		plan := Build(s.Catalog, skills, settings.Goal, int(settings.Minutes))
-		if len(plan.Items) == 0 {
+		plan := build(s.Catalog, skills, settings.Goal, int(settings.Minutes), c.Source)
+		if len(plan.Items) == 0 || c.Source != "" && !slices.ContainsFunc(plan.Items, func(i Item) bool { return i.Concept == "king-safety" && slices.Contains(i.Evidence, c.Source) }) {
 			return "", 0, store.ErrConflict
 		}
 		plan.Revision = current + 1

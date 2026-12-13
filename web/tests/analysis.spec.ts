@@ -115,6 +115,7 @@ test("import, inspect a critical position and reopen the saved report", async ({
   await expect(page.getByText("Played in the game · Qh4#")).toBeVisible();
   await activate("Compare");
   await expect(page.getByText(/This alternative avoids/)).toBeVisible();
+  await expect(page.getByText("Practice this idea")).toHaveCount(0);
   await activate("My notes");
   await page.getByLabel("Topic").selectOption("king safety");
   await page.getByLabel("Private note").fill("Watch the diagonal");
@@ -158,6 +159,9 @@ test("import, inspect a critical position and reopen the saved report", async ({
   }
   await expect(page.getByText(/Moves played · [34]/)).toBeVisible();
   await page.reload();
+  await expect(page.getByText("Moves played · 4")).toBeVisible();
+  await activate("Today");
+  await activate("Resume match");
   await expect(page.getByText("Moves played · 4")).toBeVisible();
   await expect(page.getByText("Your turn")).toBeVisible();
   await access();

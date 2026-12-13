@@ -22,7 +22,7 @@ import (
 
 func instruction(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 	ctx := t.Context()
-	s := instructor.Service{Pool: p}
+	s := instructor.Service{Pool: p, Catalog: fixtureCatalog(t)}
 	a := account.Service{Pool: p}
 	cookie, err := a.Authenticate(ctx, false, account.Credentials{Username: "alice", Password: "practice-password"}, "")
 	check(t, err)
@@ -31,7 +31,7 @@ func instruction(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 	m := report.Moments[2]
 	initial, err := s.Walkthrough(ctx, owner, id)
 	check(t, err)
-	if initial.Ply != 3 || initial.Assistance != 0 || initial.Prediction != "" || initial.Display != nil {
+	if initial.Practice != "" || initial.Ply != 3 || initial.Assistance != 0 || initial.Prediction != "" || initial.Display != nil {
 		t.Fatal(initial)
 	}
 	h := transport.New(p)
@@ -126,6 +126,9 @@ func instruction(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 		snapshot, err := s.Walkthrough(ctx, owner, id)
 		check(t, err)
 		if snapshot.Prediction != "g2g3" || snapshot.FEN != initial.FEN || snapshot.Revision != cmd.Revision || snapshot.State != "complete" {
+			t.Fatal(snapshot)
+		}
+		if (snapshot.Practice == "king-safety") != (objective == "reveal" || objective == "compare") {
 			t.Fatal(snapshot)
 		}
 		if objective == "reveal" && (snapshot.LineLabel != "Played in the game" || len(snapshot.Notation) != 2 || snapshot.Notation[1] != "Qh4#" || len(snapshot.Display.Positions) != 2) {

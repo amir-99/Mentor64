@@ -15,6 +15,7 @@ import (
 // A walkthrough cursor is the latest accepted message. A fresh review
 // starts at the learner's first critical decision. Never preload the answer.
 type Walkthrough struct {
+	Practice   string       `json:"practice,omitempty"`
 	Learner    string       `json:"learner"`
 	LineLabel  string       `json:"lineLabel,omitempty"`
 	Notation   []string     `json:"notation,omitempty"`
@@ -101,6 +102,9 @@ func (s Service) At(ctx context.Context, owner int64, id string, ply int32) (Wal
 		return state, nil
 	}
 	if state.Display != nil {
+		if c := s.Catalog["king-safety"]; c.Task == "avoid-mate" && m.AvoidsMate && string(state.Turn) == report.Color && (msg.Objective == "reveal" || msg.Objective == "compare") {
+			state.Practice = c.ID
+		}
 		state.LineLabel = "Possible continuation after the played move"
 		if msg.Objective == "compare" {
 			state.LineLabel = "Possible alternative"

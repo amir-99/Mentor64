@@ -414,7 +414,11 @@ it("predicts, previews a saved variation and manages a private note", async () =
       }
       return Response.json({ game: "game", revision: state.revision });
     }
-    return Response.json({ ...state, display });
+    return Response.json({
+      ...state,
+      display,
+      practice: display ? "king-safety" : undefined,
+    });
   });
   mount();
   await click("Games");
@@ -441,6 +445,9 @@ it("predicts, previews a saved variation and manages a private note", async () =
     }),
   );
   await screen.findByText("Compare these moves");
+  expect(screen.getByText("Practice this idea").getAttribute("href")).toBe(
+    "/academy?practice=king-safety&source=one",
+  );
   await click("d2d4");
   await screen.findByText("Preview");
   await click("Start");
@@ -634,6 +641,7 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   await click("Finish lesson");
   await screen.findByText("Course complete");
   expect(hints).toBe(1);
+  await screen.findByText("Play out this opening");
   await click("Practice this idea");
   await click("Start exercise");
   await click("Practice hint (0/2)");
@@ -942,4 +950,66 @@ it("changes the session budget and resets an unscored example", async () => {
   await click("Reset example");
   await screen.findByText(/White to move/);
   expect(requests).toHaveLength(1);
+});
+
+it("waits for confirmation before replacing a plan for a selected game", async () => {
+  const source = "game/sf19-v1/3";
+  const profile = { skills: [], available: true, policy: "skills-v1" };
+  let plan = {
+    revision: 1,
+    policy: "course-v1",
+    budget: 10,
+    minutes: 5,
+    goal: "",
+    baseline: profile,
+    items: [
+      {
+        concept: "king-safety",
+        objective: "Protect the king",
+        minutes: 5,
+        reason: "review",
+        evidence: ["other/sf19-v1/5"],
+        version: 1,
+      },
+    ],
+  };
+  vi.stubGlobal("fetch", async (r: Request) => {
+    const path = new URL(r.url).pathname;
+    if (path.endsWith("session")) return Response.json(user);
+    if (path.endsWith("skills")) return Response.json(profile);
+    if (path.endsWith("generate")) {
+      expect(await r.json()).toMatchObject({
+        revision: 1,
+        confirm: true,
+        source,
+      });
+      plan = {
+        ...plan,
+        revision: 2,
+        items: [{ ...plan.items[0], evidence: [source] }],
+      };
+    }
+    if (path.includes("/courses/")) return Response.json(plan);
+    if (path.includes("/exercises/")) return Response.json({}, { status: 404 });
+    return Response.json([]);
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter
+        initialEntries={[
+          "/academy?practice=king-safety&source=" + encodeURIComponent(source),
+        ]}
+      >
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByText(/This position is outside/);
+  expect(screen.queryByText("Start exercise")).toBeNull();
+  await click("Confirm replacement plan");
+  await screen.findByText("Start exercise");
+  expect(plan.revision).toBe(2);
 });

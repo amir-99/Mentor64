@@ -724,6 +724,7 @@ export interface components {
             assistance: number;
             /** @enum {string} */
             learner?: "w" | "b";
+            practice?: string;
             lineLabel?: string;
             notation?: string[];
             display?: {
@@ -810,6 +811,8 @@ export interface components {
         };
         GenerateCourse: components["schemas"]["Command"] & {
             confirm: boolean;
+            /** @description Authorized import evidence for a personal exercise */
+            source?: string;
         };
         Course: {
             revision: number;

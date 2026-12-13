@@ -11,6 +11,7 @@ import (
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/analysis"
 	"chess-instructor/internal/chess"
+	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/llm"
 	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5"
@@ -23,6 +24,7 @@ import (
 type Service struct {
 	Pool     *pgxpool.Pool
 	Provider *llm.Client
+	Catalog  knowledge.Catalog
 }
 type Command struct {
 	Prediction string `json:"prediction,omitempty"`
@@ -154,7 +156,7 @@ func saved(m analysis.Moment, objective string) (string, *llm.Display) {
 	if objective == "reveal" {
 		text = "Step through the game to see what happened."
 		if m.AvoidsMate {
-			text = "This move allowed checkmate in one. Compare a defense and look for the line it closes."
+			text = "This move allowed checkmate in one. Check every forcing reply before you choose a defense."
 		}
 	} else if objective == "compare" {
 		pv = m.Candidate.PV

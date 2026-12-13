@@ -771,6 +771,7 @@ components:
         prediction: {type: string}
         assistance: {type: integer}
         learner: {type: string, enum: [w, b]}
+        practice: {type: string}
         lineLabel: {type: string}
         notation: {type: array, items: {type: string}}
         display:
@@ -890,6 +891,7 @@ components:
           required: [confirm]
           properties:
             confirm: {type: boolean}
+            source: {type: string, description: Authorized import evidence for a personal exercise}
     Course:
       type: object
       required: [revision, goal, budget, minutes, policy, baseline, items]

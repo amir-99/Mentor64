@@ -224,7 +224,19 @@ export function Academy({
     },
   });
   const plan = current.data;
-  const active = plan?.items.find((i) => i.concept === drill);
+  const requested = params.get("source") ?? "";
+  const source =
+    drill === "king-safety" && /^[^/]+\/sf[^/]+\/[1-9]\d{0,2}$/.test(requested)
+      ? requested
+      : undefined;
+  const item = plan?.items.find((i) => i.concept === drill);
+  const active =
+    source &&
+    item?.evidence.find(
+      (e) => e.split("/").length === 3 && e.includes("/sf"),
+    ) !== source
+      ? undefined
+      : item;
   const due = reviews.data?.find((i) => i.concept === drill);
   const localTime = (at: string) =>
     new Date(at).toLocaleString(undefined, {
@@ -237,7 +249,7 @@ export function Academy({
       read(
         await api.POST("/api/v1/courses/generate", {
           params: { header: header(user) },
-          body: { ...command(plan?.revision), confirm: true },
+          body: { ...command(plan?.revision), confirm: true, source },
         }),
         course,
       ),
@@ -277,9 +289,21 @@ export function Academy({
           {drill && (
             <section className="panel review coach">
               <div className="row">
-                <h2>{active?.objective ?? "Practice unavailable"}</h2>
+                <h2>
+                  {active?.objective ??
+                    (source
+                      ? "Practice this decision"
+                      : "Practice unavailable")}
+                </h2>
                 <button onClick={() => setDrill("")}>Close practice</button>
               </div>
+              {source && (
+                <p>
+                  Personal exercise · Move{" "}
+                  {Math.ceil(Number(source.split("/").at(-1)) / 2)} from your
+                  game. Find a defense against immediate checkmate.
+                </p>
+              )}
               {active && plan ? (
                 <>
                   <Drill
@@ -300,6 +324,12 @@ export function Academy({
                     </p>
                   )}
                 </>
+              ) : source ? (
+                <p>
+                  This position is outside your current plan.{" "}
+                  <a href="#plan">Review your plan</a> to include it. Your saved
+                  game stays unchanged.
+                </p>
               ) : (
                 <p>
                   This idea is outside your current plan. Check your study time
@@ -355,6 +385,22 @@ export function Academy({
                   {plan.items.map((i) => (
                     <li key={i.concept}>
                       {i.objective} · {i.minutes} min · {i.reason}
+                      {["open-white", "open-black", "queen-mate"].includes(
+                        i.concept,
+                      ) && (
+                        <Branch
+                          user={user}
+                          source={{
+                            lesson: i.concept,
+                            revision: plan.revision,
+                          }}
+                          label={
+                            i.concept === "queen-mate"
+                              ? "Play out this ending"
+                              : "Play out this opening"
+                          }
+                        />
+                      )}
                       {drill !== i.concept && (
                         <button onClick={() => setDrill(i.concept)}>
                           Practice this idea
@@ -371,6 +417,12 @@ export function Academy({
                   Use your <Link to="/settings">study settings</Link> for up to{" "}
                   {user.minutes} minutes.
                 </p>
+                {source && (
+                  <p>
+                    Start a new plan with this decision as your king safety
+                    exercise. Lesson progress will start over for the new plan.
+                  </p>
+                )}
                 <button
                   disabled={generate.isPending}
                   onClick={() => generate.mutate()}
@@ -388,7 +440,7 @@ export function Academy({
               <p role="alert">
                 {generate.error instanceof RequestError &&
                 generate.error.status === 409
-                  ? "Check the active plan and your available minutes."
+                  ? "Check the active plan, your available minutes and whether the selected game is still eligible."
                   : message(generate.error)}
               </p>
             )}
