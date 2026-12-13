@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/courses/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm and save a personal plan */
+        post: operations["generateCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the active course version */
+        get: operations["currentCourse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/skills": {
         parameters: {
             query?: never;
@@ -475,6 +509,26 @@ export interface components {
                 mastery: boolean;
             }[];
         };
+        GenerateCourse: components["schemas"]["Command"] & {
+            confirm: boolean;
+        };
+        Course: {
+            revision: number;
+            goal: string;
+            budget: number;
+            minutes: number;
+            policy: string;
+            baseline: components["schemas"]["Skills"];
+            items: {
+                concept: string;
+                version: number;
+                objective: string;
+                minutes: number;
+                /** @enum {string} */
+                reason: "starter" | "goal" | "prerequisite" | "review";
+                evidence: string[];
+            }[];
+        };
         Command: {
             commandId: string;
             revision: number;
@@ -536,6 +590,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    generateCourse: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateCourse"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Course"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    currentCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Course"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getSkills: {
         parameters: {
             query?: never;

@@ -14,3 +14,12 @@ JOIN games g ON g.id=i.game_id AND g.owner=i.owner
 WHERE a.owner=$1 AND i.rights AND a.state='complete' AND g.revision=a.revision
 AND (d.evidence->>'avoidsMate')='true'
 AND ((i.color='w' AND d.ply%2=1) OR (i.color='b' AND d.ply%2=0));
+
+-- name: SaveCourse :exec
+INSERT INTO courses(owner,revision,plan) VALUES ($1,$2,$3);
+
+-- name: CourseRevision :one
+SELECT coalesce(max(revision),0)::integer FROM courses WHERE owner=$1;
+
+-- name: ReadCourse :one
+SELECT plan FROM courses WHERE owner=$1 AND revision=$2;

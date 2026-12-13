@@ -46,6 +46,13 @@ type Consent struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type Course struct {
+	Owner     int64
+	Revision  int32
+	Plan      []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type Game struct {
 	ID        string
 	Owner     int64

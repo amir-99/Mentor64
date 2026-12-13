@@ -17,3 +17,13 @@ Run `go test -cover ./internal/knowledge`. The [suite](../../internal/knowledge/
 [Replay fixtures](../../internal/student/skill_test.go) cover no observations, sparse and recurring misses, deletion, duplicate delivery, conflicting results, recency, assisted-only practice and five independent successes. [Integration fixtures](../../integration/academy_test.go) use a private in-memory catalog, reject illegal and repeated attempts, and check owner, session and mode restrictions. A draft diagnostic stays hidden.
 
 The full Go check passed with 84.44% total and 95.35% student coverage. OpenAPI lint, TypeScript generation and type checking passed.
+
+## 4.3 Planner
+
+[Course policy v1](../../internal/curriculum/course.go) scores recorded gaps by miss count, weighted score deficit and confidence. Avoiding immediate mate carries triple weight. An objective that matches a goal keyword gets 250 additional points. Ties use stable concept IDs. This is a starting heuristic. No learning benefit has been measured. Prerequisites and the requested objective must fit together. An empty approved catalog or insufficient time prevents activation.
+
+[Migration 9](../../db/migrations/00009_courses.sql) stores the ordered objectives, minutes, evidence, scoring snapshot, goal and policy in each immutable version. Keep rows for rollback. The active plan is the latest committed version. Go requires confirmation, command identity and the expected active revision. There is no model proposal path.
+
+The [fixture suite](../../integration/academy_test.go) checks three learner histories for budgets of 1–15 minutes, including budgets too short for a lesson. It replays the original command after a goal change and rejects missing confirmation, stale revisions and foreign reads. AI sharing was disabled for generation. The real catalog still needs review.
+
+Full Go gate passed with 84.47% coverage. OpenAPI lint, TypeScript generation and type checking passed.

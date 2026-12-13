@@ -11,6 +11,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const courseRevision = `-- name: CourseRevision :one
+SELECT coalesce(max(revision),0)::integer FROM courses WHERE owner=$1
+`
+
+func (q *Queries) CourseRevision(ctx context.Context, owner int64) (int32, error) {
+	row := q.db.QueryRow(ctx, courseRevision, owner)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const learningHistory = `-- name: LearningHistory :many
 SELECT source_id,concept,control,mode,success,occurred_at FROM learning_events WHERE learning_events.owner=$1
 UNION ALL
@@ -61,6 +72,22 @@ func (q *Queries) LearningHistory(ctx context.Context, owner int64) ([]LearningH
 	return items, nil
 }
 
+const readCourse = `-- name: ReadCourse :one
+SELECT plan FROM courses WHERE owner=$1 AND revision=$2
+`
+
+type ReadCourseParams struct {
+	Owner    int64
+	Revision int32
+}
+
+func (q *Queries) ReadCourse(ctx context.Context, arg ReadCourseParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, readCourse, arg.Owner, arg.Revision)
+	var plan []byte
+	err := row.Scan(&plan)
+	return plan, err
+}
+
 const recordLearning = `-- name: RecordLearning :execrows
 INSERT INTO learning_events(owner,source_id,concept,control,mode,success)
 VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING
@@ -88,4 +115,19 @@ func (q *Queries) RecordLearning(ctx context.Context, arg RecordLearningParams) 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const saveCourse = `-- name: SaveCourse :exec
+INSERT INTO courses(owner,revision,plan) VALUES ($1,$2,$3)
+`
+
+type SaveCourseParams struct {
+	Owner    int64
+	Revision int32
+	Plan     []byte
+}
+
+func (q *Queries) SaveCourse(ctx context.Context, arg SaveCourseParams) error {
+	_, err := q.db.Exec(ctx, saveCourse, arg.Owner, arg.Revision, arg.Plan)
+	return err
 }

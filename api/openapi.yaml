@@ -7,6 +7,35 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/courses/generate:
+    post:
+      operationId: generateCourse
+      summary: Confirm and save a personal plan
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GenerateCourse'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Course'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/courses/current:
+    get:
+      operationId: currentCourse
+      summary: Read the active course version
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Course'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/profile/skills:
     get:
       operationId: getSkills
@@ -543,6 +572,35 @@ components:
               misses: {type: integer}
               confidence: {type: string, enum: [low, medium, high]}
               mastery: {type: boolean}
+    GenerateCourse:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - type: object
+          required: [confirm]
+          properties:
+            confirm: {type: boolean}
+    Course:
+      type: object
+      required: [revision, goal, budget, minutes, policy, baseline, items]
+      properties:
+        revision: {type: integer}
+        goal: {type: string}
+        budget: {type: integer}
+        minutes: {type: integer}
+        policy: {type: string}
+        baseline: {$ref: '#/components/schemas/Skills'}
+        items:
+          type: array
+          items:
+            type: object
+            required: [concept, version, objective, minutes, reason, evidence]
+            properties:
+              concept: {type: string}
+              version: {type: integer}
+              objective: {type: string}
+              minutes: {type: integer}
+              reason: {type: string, enum: [starter, goal, prerequisite, review]}
+              evidence: {type: array, items: {type: string}}
     Command:
       type: object
       required: [commandId, revision]

@@ -14,11 +14,13 @@ import (
 	"chess-instructor/content"
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/chess"
+	"chess-instructor/internal/curriculum"
 	"chess-instructor/internal/knowledge"
 	"chess-instructor/internal/store"
 	"chess-instructor/internal/student"
 	"chess-instructor/internal/transport"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"reflect"
 )
 
 // The private test filesystem never alters the embedded draft catalog.
@@ -101,4 +103,89 @@ func academyChecks(t *testing.T, p *pgxpool.Pool, owner int64, source string) {
 	}
 	_, err = p.Exec(ctx, "UPDATE users SET independent=false WHERE id=$1", owner)
 	check(t, err)
+
+	t.Run("courses", func(t *testing.T) { courseChecks(t, p, owner) })
+}
+
+func courseChecks(t *testing.T, p *pgxpool.Pool, owner int64) {
+	ctx := t.Context()
+	s := curriculum.Service{Pool: p, Catalog: fixtureCatalog(t)}
+	_, err := p.Exec(ctx, "UPDATE consent SET ai_sharing=false WHERE owner=$1", owner)
+	check(t, err)
+	cmd := curriculum.Command{CommandMeta: store.CommandMeta{CommandID: rand.Text()}, Confirm: true}
+	first, err := s.Generate(ctx, owner, cmd)
+	check(t, err)
+	if first.Revision != 1 || first.Minutes > first.Budget || first.Items[0].Reason != "review" || len(first.Items[0].Evidence) == 0 {
+		t.Fatal(first)
+	}
+	next := cmd
+	next.CommandID = rand.Text()
+	if _, err = s.Generate(ctx, owner, next); !errors.Is(err, store.ErrConflict) {
+		t.Fatal(err)
+	}
+	next.Revision = 1
+	next.Confirm = false
+	if _, err = s.Generate(ctx, owner, next); !errors.Is(err, store.ErrInvalid) {
+		t.Fatal(err)
+	}
+	next.Confirm = true
+	_, err = p.Exec(ctx, "UPDATE learner_settings SET goal='opening',minutes=6 WHERE owner=$1", owner)
+	check(t, err)
+	plan, err := s.Generate(ctx, owner, next)
+	check(t, err)
+	if plan.Revision != 2 || plan.Minutes != 5 && plan.Minutes != 6 {
+		t.Fatal(plan)
+	}
+	retry, err := s.Generate(ctx, owner, cmd)
+	check(t, err)
+	if !reflect.DeepEqual(retry, first) {
+		t.Fatal("old course changed")
+	}
+	q := store.New(p)
+	active, err := curriculum.Read(ctx, q, owner, 0)
+	check(t, err)
+	if !reflect.DeepEqual(active, plan) {
+		t.Fatal("wrong version")
+	}
+	if _, err = curriculum.Read(ctx, q, owner+1, 1); err == nil {
+		t.Fatal("foreign plan")
+	}
+	_, err = p.Exec(ctx, "UPDATE learner_settings SET goal=$2,minutes=$3 WHERE owner=$1", owner, first.Goal, first.Budget)
+	check(t, err)
+}
+
+func TestCourseBudgets(t *testing.T) {
+	catalog := fixtureCatalog(t)
+	for _, n := range []int{0, 1, 3} {
+		skills := []student.Skill{}
+		if n != 0 {
+			skills = append(skills, student.Skill{Concept: "king-safety", Sources: []string{"source-1"}, Misses: n, Confidence: "medium"})
+		}
+		for budget := 1; budget <= 15; budget++ {
+			plan := curriculum.Build(catalog, skills, "opening", budget)
+			seen := map[string]bool{}
+			cost := 0
+			for _, item := range plan.Items {
+				for _, prereq := range catalog[item.Concept].Prerequisites {
+					if !seen[prereq] {
+						t.Fatal(plan)
+					}
+				}
+				if seen[item.Concept] || item.Reason == "" {
+					t.Fatal(plan)
+				}
+				seen[item.Concept] = true
+				cost += item.Minutes
+			}
+			if cost > budget || cost != plan.Minutes || budget >= 3 && cost == 0 {
+				t.Fatal(plan)
+			}
+			if budget >= 5 && n == 3 && (plan.Items[0].Concept != "king-safety" || len(plan.Items[0].Evidence) != 1) {
+				t.Fatal(plan)
+			}
+			if budget >= 3 && n == 0 && plan.Items[0].Concept != "open-white" {
+				t.Fatal(plan)
+			}
+		}
+	}
 }
