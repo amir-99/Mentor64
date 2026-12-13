@@ -37,3 +37,7 @@ The [analysis worker](../../internal/analysis/analysis.go) resumes from the late
 ### 2.4
 
 [Feature evidence](../quality/analysis.md#24-features) records the cases and limitations of each enabled detector.
+
+### 2.5
+
+See the [report and stream checks](../quality/analysis.md#25-reports). Each decision is identified by game, engine profile version and one-based ply. The board immediately before that move has revision `ply - 1`.

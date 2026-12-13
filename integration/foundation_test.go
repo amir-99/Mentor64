@@ -60,6 +60,7 @@ func TestFoundation(t *testing.T) {
 				t.Fatal(n)
 			}
 		}
+		t.Run("upgrade", func(t *testing.T) { upgrade(t, pool) })
 		t.Run("requests", func(t *testing.T) { requests(t, pool) })
 		t.Run("concurrency", func(t *testing.T) { conflicts(t, pool) })
 		t.Run("rollback", func(t *testing.T) {
@@ -172,6 +173,10 @@ func requests(t *testing.T, p *pgxpool.Pool) {
 	}
 	call("POST", path+"/moves", cmd(4, "e1f2"), 409)
 	importID := imports(t, p, call)
+	call("GET", "games/"+importID+"/analysis", "", 200)
+	if !strings.Contains(call("GET", "library", "", 200), importID) {
+		t.Fatal("missing import")
+	}
 	owner := cookie
 	call("POST", "logout", "", 200)
 	cookie = owner
@@ -181,6 +186,11 @@ func requests(t *testing.T, p *pgxpool.Pool) {
 		t.Fatal("foreign settings")
 	}
 	call("GET", "games/"+importID, "", 404)
+	call("GET", "games/"+importID+"/analysis", "", 404)
+	call("GET", "jobs/"+importID+"/events", "", 404)
+	if strings.TrimSpace(call("GET", "library", "", 200)) != "[]" {
+		t.Fatal("foreign imports")
+	}
 	call("PUT", "settings", strings.Replace(settings, "Review", "Other", 1), 200)
 	call("GET", path, "", 404)
 	call("POST", path+"/moves", cmd(4, "e1f2"), 404)

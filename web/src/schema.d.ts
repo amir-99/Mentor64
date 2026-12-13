@@ -123,6 +123,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the latest 50 imported games */
+        get: operations["library"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the committed decisions in ply order with White scores */
+        get: operations["analysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream the latest progress snapshot using the game ID */
+        get: operations["analysisEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -196,6 +247,51 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Progress: {
+            id: string;
+            revision: number;
+            done: number;
+            /** @enum {string} */
+            state: "queued" | "running" | "complete" | "failed" | "cancelled";
+            sequence: number;
+            /** @enum {string} */
+            color: "w" | "b";
+        };
+        Line: {
+            cp?: number;
+            mate?: number;
+            /** @enum {string} */
+            bound: "exact" | "lower" | "upper";
+            depth: number;
+            nodes: number;
+            pv: string[];
+            stable: boolean;
+        };
+        Report: components["schemas"]["Progress"] & {
+            moments: {
+                id: string;
+                ply: number;
+                fen: string;
+                move: {
+                    uci: string;
+                    san: string;
+                };
+                critical: boolean;
+                loss?: number;
+                features: {
+                    id: string;
+                    kind: string;
+                    confidence: string;
+                    squares: string[];
+                    pieces: string[];
+                }[];
+                profile: string;
+                played: components["schemas"]["Line"];
+                candidate: components["schemas"]["Line"];
+                verified: boolean;
+                avoidsMate: boolean;
+            }[];
+        };
         Credentials: {
             username: string;
             password: string;
@@ -433,6 +529,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Empty"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    library: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Imports and current analysis status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["Progress"] & {
+                        white: string;
+                        black: string;
+                        result: string;
+                    })[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    analysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current analysis snapshot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    analysisEvents: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Last-Event-ID"?: number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description See events/progress.v1.json */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
             default: components["responses"]["Error"];

@@ -30,6 +30,7 @@ type Comparison struct {
 }
 
 type Decision struct {
+	AvoidsMate  bool                   `json:"avoidsMate"`
 	Features    []features.Observation `json:"features"`
 	Alternative *engine.Line           `json:"alternative,omitempty"`
 	ID          string                 `json:"id"`
@@ -106,7 +107,10 @@ func (s Service) decide(ctx context.Context, id string, history []chess.Move, fe
 	best := deep.Candidates.Lines[0]
 	// A distinct mating outcome merits review even when no CP loss is defined.
 	d.Critical = best.PV[0] != move.UCI && (d.Loss != nil && *d.Loss >= 70 || best.Mate != nil || deep.Played.Mate != nil)
-	if d.Critical && best.Bound == "exact" && best.Stable && deep.Candidates.Complete {
+	if d.Critical && deep.Played.Mate != nil && len(deep.Played.PV) == 2 {
+		d.AvoidsMate = allowsMate(history, move.UCI) && !allowsMate(history, best.PV[0])
+	}
+	if d.AvoidsMate || d.Critical && best.Bound == "exact" && best.Stable && deep.Candidates.Complete {
 		d.Alternative = &best
 	}
 	return d, nil
@@ -157,4 +161,26 @@ func (s Service) Run(ctx context.Context, owner int64, id string) error {
 		history = append(history, move.UCI)
 	}
 	return nil
+}
+
+// Both roots have already passed engine.Validate. Exhaustively test legal
+// replies from the full game history, independent of any search instability.
+func allowsMate(history []chess.Move, move chess.Move) bool {
+	g, _ := chess.New(chess.Start)
+	for _, m := range history {
+		if g.Apply("move", m) != nil {
+			return false
+		}
+	}
+	if g.Apply("move", move) != nil {
+		return false
+	}
+	position := g.Snapshot()
+	for _, reply := range position.Legal {
+		child, err := chess.New(position.FEN)
+		if err == nil && child.Apply("move", reply) == nil && child.Snapshot().Reason == "Checkmate" {
+			return true
+		}
+	}
+	return false
 }

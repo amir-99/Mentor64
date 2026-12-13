@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"chess-instructor/internal/account"
+	"chess-instructor/internal/analysis"
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/ingest"
 	"chess-instructor/internal/practice"
@@ -189,6 +190,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 	r.Post("/api/v1/login", authenticate(false))
 	r.Group(func(r chi.Router) {
 		r.Use(private(accounts))
+		reports(r, analysis.Service{Pool: pool}, accounts)
 		r.Get("/api/v1/session", func(w http.ResponseWriter, r *http.Request) {
 			s, err := accounts.Session(r.Context(), actor(r), token(r))
 			respond(w, s, err)

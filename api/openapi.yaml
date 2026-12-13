@@ -106,6 +106,54 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Empty'}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/library:
+    get:
+      operationId: library
+      summary: List the latest 50 imported games
+      responses:
+        '200':
+          description: Imports and current analysis status
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/Progress'}
+                    - type: object
+                      required: [white, black, result]
+                      properties:
+                        white: {type: string}
+                        black: {type: string}
+                        result: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/games/{id}/analysis:
+    get:
+      operationId: analysis
+      summary: Read the committed decisions in ply order with White scores
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Current analysis snapshot
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Report'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/jobs/{id}/events:
+    get:
+      operationId: analysisEvents
+      summary: Stream the latest progress snapshot using the game ID
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+        - {in: header, name: Last-Event-ID, schema: {type: integer, minimum: 0}}
+      responses:
+        '200':
+          description: See events/progress.v1.json
+          content:
+            text/event-stream:
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/imports:
     post:
       operationId: importGames
@@ -212,6 +260,66 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
+    Progress:
+      type: object
+      required: [id, revision, done, state, sequence, color]
+      properties:
+        id: {type: string}
+        revision: {type: integer}
+        done: {type: integer}
+        state: {type: string, enum: [queued, running, complete, failed, cancelled]}
+        sequence: {type: integer}
+        color: {type: string, enum: [w, b]}
+    Line:
+      type: object
+      required: [bound, depth, nodes, pv, stable]
+      properties:
+        cp: {type: integer}
+        mate: {type: integer}
+        bound: {type: string, enum: [exact, lower, upper]}
+        depth: {type: integer}
+        nodes: {type: integer}
+        pv: {type: array, items: {type: string}}
+        stable: {type: boolean}
+    Report:
+      allOf:
+        - {$ref: '#/components/schemas/Progress'}
+        - type: object
+          required: [moments]
+          properties:
+            moments:
+              type: array
+              items:
+                type: object
+                required: [id, ply, fen, move, critical, features, profile, played, candidate, verified, avoidsMate]
+                properties:
+                  id: {type: string}
+                  ply: {type: integer}
+                  fen: {type: string}
+                  move:
+                    type: object
+                    required: [uci, san]
+                    properties:
+                      uci: {type: string}
+                      san: {type: string}
+                  critical: {type: boolean}
+                  loss: {type: integer}
+                  features:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, kind, confidence, squares, pieces]
+                      properties:
+                        id: {type: string}
+                        kind: {type: string}
+                        confidence: {type: string}
+                        squares: {type: array, items: {type: string}}
+                        pieces: {type: array, items: {type: string}}
+                  profile: {type: string}
+                  played: {$ref: '#/components/schemas/Line'}
+                  candidate: {$ref: '#/components/schemas/Line'}
+                  verified: {type: boolean}
+                  avoidsMate: {type: boolean}
     Credentials:
       type: object
       required: [username, password]

@@ -25,3 +25,17 @@ WITH advanced AS (
 )
 INSERT INTO analysis_decisions(game_id,ply,evidence)
 SELECT game_id,done,sqlc.arg(evidence)::jsonb FROM advanced;
+
+-- name: Library :many
+SELECT a.game_id,a.state,a.revision,a.done,a.sequence,i.color,g.result,
+    coalesce(i.metadata->'headers'->>'white','?')::text AS white,
+    coalesce(i.metadata->'headers'->>'black','?')::text AS black
+FROM analysis_runs a JOIN imported_games i USING (owner,game_id)
+JOIN games g ON g.id=a.game_id AND g.owner=a.owner
+WHERE a.owner=$1 AND i.rights AND g.revision=a.revision
+ORDER BY i.imported_at DESC,a.game_id LIMIT 50;
+
+-- name: Decisions :many
+SELECT d.evidence FROM analysis_decisions d JOIN analysis_runs a USING(game_id)
+JOIN imported_games i USING(owner,game_id)
+WHERE a.game_id=$1 AND a.owner=$2 AND i.rights AND d.ply<=$3 ORDER BY d.ply;

@@ -46,6 +46,38 @@ func (q *Queries) Checkpoint(ctx context.Context, arg CheckpointParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const decisions = `-- name: Decisions :many
+SELECT d.evidence FROM analysis_decisions d JOIN analysis_runs a USING(game_id)
+JOIN imported_games i USING(owner,game_id)
+WHERE a.game_id=$1 AND a.owner=$2 AND i.rights AND d.ply<=$3 ORDER BY d.ply
+`
+
+type DecisionsParams struct {
+	GameID string
+	Owner  int64
+	Ply    int32
+}
+
+func (q *Queries) Decisions(ctx context.Context, arg DecisionsParams) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, decisions, arg.GameID, arg.Owner, arg.Ply)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var evidence []byte
+		if err := rows.Scan(&evidence); err != nil {
+			return nil, err
+		}
+		items = append(items, evidence)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const failRun = `-- name: FailRun :exec
 UPDATE analysis_runs SET state='failed',sequence=sequence+1
 WHERE game_id=$1 AND owner=$2 AND state IN ('queued','running')
@@ -97,6 +129,58 @@ func (q *Queries) GetRun(ctx context.Context, arg GetRunParams) (GetRunRow, erro
 		&i.Color,
 	)
 	return i, err
+}
+
+const library = `-- name: Library :many
+SELECT a.game_id,a.state,a.revision,a.done,a.sequence,i.color,g.result,
+    coalesce(i.metadata->'headers'->>'white','?')::text AS white,
+    coalesce(i.metadata->'headers'->>'black','?')::text AS black
+FROM analysis_runs a JOIN imported_games i USING (owner,game_id)
+JOIN games g ON g.id=a.game_id AND g.owner=a.owner
+WHERE a.owner=$1 AND i.rights AND g.revision=a.revision
+ORDER BY i.imported_at DESC,a.game_id LIMIT 50
+`
+
+type LibraryRow struct {
+	GameID   string
+	State    string
+	Revision int32
+	Done     int32
+	Sequence int32
+	Color    string
+	Result   string
+	White    string
+	Black    string
+}
+
+func (q *Queries) Library(ctx context.Context, owner int64) ([]LibraryRow, error) {
+	rows, err := q.db.Query(ctx, library, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LibraryRow{}
+	for rows.Next() {
+		var i LibraryRow
+		if err := rows.Scan(
+			&i.GameID,
+			&i.State,
+			&i.Revision,
+			&i.Done,
+			&i.Sequence,
+			&i.Color,
+			&i.Result,
+			&i.White,
+			&i.Black,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const queueRun = `-- name: QueueRun :execrows

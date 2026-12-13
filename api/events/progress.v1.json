@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "resource_id", "sequence", "type", "payload"],
+  "properties": {
+    "version": {"const": 1},
+    "resource_id": {"type": "string"},
+    "sequence": {"type": "integer", "minimum": 1},
+    "type": {"const": "progress"},
+    "payload": {
+      "type": "object",
+      "required": ["id", "revision", "done", "state", "sequence", "color"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "revision": {"type": "integer", "minimum": 1},
+        "done": {"type": "integer", "minimum": 0},
+        "state": {"enum": ["queued", "running", "complete", "failed", "cancelled"]},
+        "sequence": {"type": "integer", "minimum": 1},
+        "color": {"enum": ["w", "b"]}
+      }
+    }
+  }
+}

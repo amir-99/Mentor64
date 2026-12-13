@@ -18,4 +18,10 @@ The [recovery test](../../integration/analysis_test.go) interrupts both mating f
 
 ## 2.4 Features
 
-[Detector fixtures](../../internal/features/features_test.go) cover six positive and six near-miss boards per detector, with colors reversed, and a pinned attacker with no legal capture. Check and absolute pin describe observed geometry. Fork means an attack on at least two non-pawn targets. Hanging requires a legal capture with no geometric defender after the attacker leaves its square. Both are tentative, since counterplay can prevent a gain. Each result references its decision, pieces and squares. Only a stable, complete, exact deep candidate can populate the verified alternative field. Independent chess review remains open.
+[Detector fixtures](../../internal/features/features_test.go) cover six positive and six near-miss boards per detector, with colors reversed, and a pinned attacker with no legal capture. Check and absolute pin describe observed geometry. Fork means an attack on at least two non-pawn targets. Hanging requires a legal capture with no geometric defender after the attacker leaves its square. Both are tentative, since counterplay can prevent a gain. Each result references its decision, pieces and squares. A verified alternative requires a stable, complete, exact deep candidate or a verified escape from immediate mate. In the latter case Go checks all legal replies to both moves and keeps any uncertain score marked as such. Independent chess review remains open.
+
+## 2.5 Reports
+
+The [authenticated routes](../../internal/transport/reports.go) project saved evidence into [reports](../../internal/analysis/report.go). Each [progress event](../../api/events/progress.v1.json) replaces the entire previous status. The event ID tracks the run sequence. The job resource ID equals the game ID for this single analysis profile. Clients fetch the committed report after a newer event or interrupted connection. Go rechecks the session and source between events.
+
+Go integration tests deny foreign reports, library entries and streams, reject invalid cursors and hostile origins, and flush the final snapshot after a reconnect. The [upgrade test](../../integration/upgrade_test.go) migrates a seeded phase 1 game twice, checks ownership and FEN and requires zero changes on repeat.

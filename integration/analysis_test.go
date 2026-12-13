@@ -3,10 +3,15 @@
 package integration
 
 import (
+	"chess-instructor/internal/account"
+	"chess-instructor/internal/transport"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"chess-instructor/internal/analysis"
@@ -81,14 +86,43 @@ func analysisRecovery(t *testing.T, p *pgxpool.Pool) {
 			t.Fatalf("ply %d: %s", ply, data)
 		}
 		t.Logf("ply=%d best=%s complete=%t stable=%t bound=%s mate=%d", ply, d.Deep.Candidates.Best, d.Deep.Candidates.Complete, d.Deep.Candidates.Lines[0].Stable, d.Deep.Candidates.Lines[0].Bound, *d.Deep.Played.Mate)
-		if d.Alternative != nil && d.Alternative.PV[0] != d.Deep.Candidates.Best {
+		if !d.AvoidsMate || d.Alternative == nil || d.Alternative.PV[0] != d.Deep.Candidates.Best {
 			t.Fatal("unlinked alternative")
 		}
+		report, err := service.Report(ctx, owner, id)
+		check(t, err)
+		if report.Moments[ply-1].ID != d.ID || report.Moments[ply-1].FEN != d.FEN {
+			t.Fatal(report)
+		}
+		testStream(t, p, id)
 		if (ply == 3) != (*d.Deep.Played.Mate < 0) {
 			t.Fatal("mate sign")
 		}
 		if d.Deep.Candidates.Limits.Nodes != d.Deep.Restricted.Limits.Nodes || d.Deep.Candidates.Perspective != d.Deep.Restricted.Perspective {
 			t.Fatal("unmatched evidence")
+		}
+	}
+}
+
+func testStream(t *testing.T, p *pgxpool.Pool, id string) {
+	a := account.Service{Pool: p}
+	value, err := a.Authenticate(t.Context(), false, account.Credentials{Username: "alice", Password: "practice-password"}, "")
+	check(t, err)
+	h := transport.New(p)
+	for _, tc := range []struct {
+		cursor, origin string
+		status         int
+	}{{"bad", "", 400}, {"999", "", 409}, {"1", "https://foreign.example", 403}, {"1", "", 200}} {
+		r := httptest.NewRequest("GET", "/api/v1/jobs/"+id+"/events", nil)
+		r.Header.Set("Last-Event-ID", tc.cursor)
+		r.Header.Set("Origin", tc.origin)
+		r.Header.Set("Cookie", "chess_session="+value)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		body, err := io.ReadAll(w.Result().Body)
+		check(t, err)
+		if w.Code != tc.status || (tc.status == 200 && (!w.Flushed || !strings.Contains(string(body), `"state":"complete"`))) {
+			t.Fatal(tc, w.Code, string(body))
 		}
 	}
 }
