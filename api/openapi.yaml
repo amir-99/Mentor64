@@ -154,6 +154,52 @@ paths:
             text/event-stream:
               schema: {type: string}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/instructor/sessions/{id}/messages:
+    post:
+      operationId: teach
+      summary: Ask about a decision in the current game review
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+        - {in: path, name: id, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Command'}
+                - type: object
+                  required: [ply, evidence, objective]
+                  properties:
+                    ply: {type: integer, minimum: 1}
+                    evidence: {type: string}
+                    objective: {type: string, enum: [question, explain, compare]}
+      responses:
+        '200':
+          description: Queued teaching message
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [game, revision]
+                properties:
+                  game: {type: string}
+                  revision: {type: integer}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/instructor/sessions/{id}/events:
+    get:
+      operationId: teachingEvents
+      summary: Replay the current teaching message after the last received event
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+        - {in: header, name: Last-Event-ID, schema: {type: integer, minimum: 0}}
+      responses:
+        '200':
+          description: See events/instruction.v1.json
+          content:
+            text/event-stream:
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/imports:
     post:
       operationId: importGames

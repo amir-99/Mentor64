@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["version","resource_id","message_id","sequence","revision","board_revision","type","payload"],
+  "properties": {
+    "version": {"const": 1},
+    "resource_id": {"type":"string"},
+    "message_id": {"type":"string"},
+    "sequence": {"type":"integer","minimum":1},
+    "revision": {"type":"integer","minimum":1},
+    "board_revision": {"type":"integer","minimum":0},
+    "type": {"enum":["status","text","display","end"]},
+    "source": {"enum":["saved","hosted"]},
+    "payload": {"type":["string","object","null"]}
+  },
+  "additionalProperties": false
+}

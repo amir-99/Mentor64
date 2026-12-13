@@ -17,6 +17,8 @@ import (
 	"chess-instructor/internal/analysis"
 	"chess-instructor/internal/chess"
 	"chess-instructor/internal/ingest"
+	"chess-instructor/internal/instructor"
+	"chess-instructor/internal/llm"
 	"chess-instructor/internal/practice"
 	"chess-instructor/internal/store"
 	"github.com/go-chi/chi/v5"
@@ -129,6 +131,7 @@ func private(s account.Service) func(http.Handler) http.Handler {
 }
 
 func New(pool *pgxpool.Pool) http.Handler {
+	coach := instructor.Service{Pool: pool, Provider: llm.New(pool, "api")}
 	accounts := account.Service{Pool: pool}
 	games := practice.Service{Pool: pool}
 	importSlots := make(chan struct{}, 2)
@@ -190,6 +193,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 	r.Post("/api/v1/login", authenticate(false))
 	r.Group(func(r chi.Router) {
 		r.Use(private(accounts))
+		instruction(r, coach, accounts)
 		reports(r, analysis.Service{Pool: pool}, accounts)
 		r.Get("/api/v1/session", func(w http.ResponseWriter, r *http.Request) {
 			s, err := accounts.Session(r.Context(), actor(r), token(r))

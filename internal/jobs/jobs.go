@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"chess-instructor/internal/analysis"
+	"chess-instructor/internal/instructor"
+	"chess-instructor/internal/llm"
 	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -37,6 +39,8 @@ func Client(pool *pgxpool.Pool, search analysis.Searcher) (*river.Client[pgx.Tx]
 	river.AddWorker(workers, &probeWorker{queries: store.New(pool)})
 	queues := map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 2}}
 	if search != nil {
+		river.AddWorker(workers, &instructor.Worker{Service: instructor.Service{Pool: pool, Provider: llm.New(pool, "worker")}})
+		queues["instruction"] = river.QueueConfig{MaxWorkers: 2}
 		river.AddWorker(workers, &analysisWorker{service: analysis.Service{Pool: pool, Engine: search}})
 		queues["analysis"] = river.QueueConfig{MaxWorkers: 1}
 	}

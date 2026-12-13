@@ -119,6 +119,21 @@ type Session struct {
 	ExpiresAt pgtype.Timestamptz
 }
 
+type TeachingMessage struct {
+	ID         string
+	Owner      int64
+	GameID     string
+	Revision   int32
+	Ply        int32
+	EvidenceID string
+	Objective  string
+	State      string
+	Body       string
+	Display    []byte
+	Source     string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type User struct {
 	ID           int64
 	Username     string

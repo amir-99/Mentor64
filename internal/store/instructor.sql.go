@@ -11,6 +11,40 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addMessage = `-- name: AddMessage :execrows
+INSERT INTO teaching_messages(id,owner,game_id,revision,ply,evidence_id,objective)
+SELECT $1,g.owner,g.id,$2::integer,$3::integer,$4,$5
+FROM games g JOIN users u ON g.owner=u.id JOIN imported_games i ON g.id=i.game_id AND i.owner=g.owner
+WHERE g.owner=$6 AND g.id=$7 AND NOT u.independent AND i.rights
+AND $2=1+(SELECT coalesce(max(t.revision),0) FROM teaching_messages t WHERE t.owner=g.owner AND t.game_id=g.id)
+`
+
+type AddMessageParams struct {
+	ID         string
+	Rev        int32
+	Ply        int32
+	EvidenceID string
+	Objective  string
+	Owner      int64
+	GameID     string
+}
+
+func (q *Queries) AddMessage(ctx context.Context, arg AddMessageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addMessage,
+		arg.ID,
+		arg.Rev,
+		arg.Ply,
+		arg.EvidenceID,
+		arg.Objective,
+		arg.Owner,
+		arg.GameID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const allowAssistance = `-- name: AllowAssistance :one
 SELECT u.id FROM users u WHERE u.id=$1 AND NOT u.independent
 `
@@ -20,6 +54,38 @@ func (q *Queries) AllowAssistance(ctx context.Context, id int64) (int64, error) 
 	var id_2 int64
 	err := row.Scan(&id_2)
 	return id_2, err
+}
+
+const finishMessage = `-- name: FinishMessage :execrows
+UPDATE teaching_messages t SET state=$1,body=$2,source=$3,display=$4
+WHERE t.id=$5 AND t.owner=$6 AND t.state='pending'
+AND EXISTS (SELECT 1 FROM users u JOIN consent c ON c.owner=u.id WHERE u.id=t.owner AND NOT u.independent
+AND ($3::text<>'hosted' OR c.ai_sharing))
+AND NOT EXISTS (SELECT 1 FROM teaching_messages newer WHERE newer.game_id=t.game_id AND newer.owner=t.owner AND newer.revision>t.revision)
+`
+
+type FinishMessageParams struct {
+	State   string
+	Body    string
+	Source  string
+	Display []byte
+	ID      string
+	Owner   int64
+}
+
+func (q *Queries) FinishMessage(ctx context.Context, arg FinishMessageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, finishMessage,
+		arg.State,
+		arg.Body,
+		arg.Source,
+		arg.Display,
+		arg.ID,
+		arg.Owner,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const finishUsage = `-- name: FinishUsage :execrows
@@ -78,6 +144,54 @@ func (q *Queries) InstructorContext(ctx context.Context, arg InstructorContextPa
 	row := q.db.QueryRow(ctx, instructorContext, arg.GameID, arg.Ply, arg.Owner)
 	var i InstructorContextRow
 	err := row.Scan(&i.Experience, &i.Evidence)
+	return i, err
+}
+
+const interruptMessages = `-- name: InterruptMessages :exec
+UPDATE teaching_messages SET state='incomplete' WHERE owner=$1 AND game_id=$2 AND state='pending' AND revision<$3
+`
+
+type InterruptMessagesParams struct {
+	Owner    int64
+	GameID   string
+	Revision int32
+}
+
+func (q *Queries) InterruptMessages(ctx context.Context, arg InterruptMessagesParams) error {
+	_, err := q.db.Exec(ctx, interruptMessages, arg.Owner, arg.GameID, arg.Revision)
+	return err
+}
+
+const latestMessage = `-- name: LatestMessage :one
+SELECT t.id, t.owner, t.game_id, t.revision, t.ply, t.evidence_id, t.objective, t.state, t.body, t.display, t.source, t.created_at FROM teaching_messages t
+JOIN imported_games i USING(owner,game_id)
+JOIN users u ON u.id=t.owner
+WHERE t.owner=$1 AND t.game_id=$2 AND i.rights AND NOT u.independent
+ORDER BY t.revision DESC LIMIT 1
+`
+
+type LatestMessageParams struct {
+	Owner  int64
+	GameID string
+}
+
+func (q *Queries) LatestMessage(ctx context.Context, arg LatestMessageParams) (TeachingMessage, error) {
+	row := q.db.QueryRow(ctx, latestMessage, arg.Owner, arg.GameID)
+	var i TeachingMessage
+	err := row.Scan(
+		&i.ID,
+		&i.Owner,
+		&i.GameID,
+		&i.Revision,
+		&i.Ply,
+		&i.EvidenceID,
+		&i.Objective,
+		&i.State,
+		&i.Body,
+		&i.Display,
+		&i.Source,
+		&i.CreatedAt,
+	)
 	return i, err
 }
 

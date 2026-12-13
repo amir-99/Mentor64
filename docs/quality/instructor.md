@@ -15,3 +15,9 @@ Run the [Go gate](../../scripts/check-go.sh) with the verified engine. [HTTP fix
 ## 3.2 Tools
 
 [The registry](../../internal/llm/tools.go) exposes seven reads and two displays. Analyze and compare use the saved evidence for the scoped position. There is no model-selected search budget or owner. The [matrix](../../integration/tools_test.go) checks every registered name against an allowed request, a different owner, stale revision, independent mode, invented evidence, extra fields and missing fields. Variation moves must reproduce one stored line and replay legally. Highlights are limited to the referenced move endpoints or feature squares. No state-changing tools are registered.
+
+## 3.3 Messages
+
+[Migration 5](../../db/migrations/00005_instruction.sql) adds a message history per game with a five-second lock timeout. The API commits each pending message, command receipt and River job together. The worker authorizes the latest message and records a validated preview separately from prose. A newer revision interrupts any pending predecessor. Roll back by stopping submissions and retaining the message table.
+
+The [stream](../../internal/transport/instructor.go) serves four [typed events](../../api/events/instruction.v1.json) per current message with IDs `4 × (revision − 1) + 1…4`. Superseded displays are never replayed into the current revision. On a gap the client can reconnect without a cursor to receive the latest message. The [integration test](../../integration/instructor_test.go) checks the suffix after every event, repeated submissions, invalid cursors, stale jobs, changed boards and independent-mode denial. Hosted generation returns a bounded reply before text delivery. No provider text is executed as a command.
