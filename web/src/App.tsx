@@ -1,3 +1,4 @@
+import { Today, Example } from "./Today";
 import { Arena, Match } from "./Arena";
 import { Branch, Simulation } from "./Simulation";
 import { Academy } from "./Academy";
@@ -513,22 +514,7 @@ function Workspace({
   if (!selected)
     return (
       <main className="home">
-        <h1>{today ? "Today" : "Practice"}</h1>
-        {today && (
-          <section className="spotlight">
-            <div>
-              <h2>Review a finished game</h2>
-              <p>Bring a game file and try a move before seeing the reply.</p>
-              <Link className="primary" to="/library">
-                Review a game
-              </Link>
-            </div>
-            <div className="art">
-              <Piece code="N" />
-              <Piece code="p" />
-            </div>
-          </section>
-        )}
+        {today ? <Today user={user} /> : <h1>Practice</h1>}
         {latest && (
           <Link className="resume panel" to={"/games/" + latest.id}>
             <Piece code="R" />
@@ -724,6 +710,7 @@ export function App() {
       ) : (
         <Routes key={user.csrf}>
           <Route path="/" element={<Workspace user={user} today />} />
+          <Route path="/examples/:concept" element={<Example user={user} />} />
           <Route path="/practice" element={<Workspace user={user} />} />
           <Route path="/progress" element={<Academy user={user} progress />} />
           <Route path="/games/:id" element={<Workspace user={user} />} />

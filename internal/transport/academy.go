@@ -2,7 +2,9 @@ package transport
 
 import (
 	"chess-instructor/internal/revision"
+	"chess-instructor/internal/study"
 	"net/http"
+	"strconv"
 	"time"
 
 	"chess-instructor/content"
@@ -23,6 +25,28 @@ func academy(r chi.Router, pool *pgxpool.Pool) {
 		panic(err)
 	}
 	arena(r, pool, catalog)
+	home := study.Service{Pool: pool, Catalog: catalog}
+	r.Get("/api/v1/today", func(w http.ResponseWriter, r *http.Request) {
+		minutes, err := strconv.Atoi(r.URL.Query().Get("minutes"))
+		if err != nil {
+			respond(w, nil, store.ErrInvalid)
+			return
+		}
+		list, err := home.Today(r.Context(), actor(r).ID, minutes)
+		respond(w, list, err)
+	})
+	r.Get("/api/v1/examples/{concept}", func(w http.ResponseWriter, r *http.Request) {
+		v, err := home.Example(r.Context(), actor(r).ID, chi.URLParam(r, "concept"), nil)
+		respond(w, v, err)
+	})
+	r.Post("/api/v1/examples/{concept}", func(w http.ResponseWriter, r *http.Request) {
+		var a study.Attempt
+		if !decode(w, r, &a, "revision", "uci") {
+			return
+		}
+		v, err := home.Example(r.Context(), actor(r).ID, chi.URLParam(r, "concept"), &a)
+		respond(w, v, err)
+	})
 	s := student.Service{Pool: pool, Catalog: catalog}
 	r.Get("/api/v1/profile/skills", func(w http.ResponseWriter, r *http.Request) {
 		p, err := s.Profile(r.Context(), actor(r).ID)

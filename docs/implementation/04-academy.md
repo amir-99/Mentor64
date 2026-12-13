@@ -6,12 +6,12 @@
 
 | Step | Implementation | Passing gate |
 | --- | --- | --- |
-| 4.1 Curate concepts | Ingest reviewed Markdown and JSON into concepts, prerequisites, examples and objectives. Include a threat lesson, basic opening recall for both colors and a fundamental endgame drill. | All published entries have rights, review state and legal examples. Reject a cycle, missing prerequisite, invalid FEN and unreviewed content. |
+| 4.1 Curate concepts | Ingest reviewed Markdown and JSON into concepts, prerequisites, examples and objectives. Include a threat lesson, basic opening recall for both colors and a fundamental endgame drill. Provide a resettable unscored example from a published starter outside the diagnostic. | All published entries have rights, review state and legal examples. Examples leave the learner profile and schedule unchanged. Reject a cycle, missing prerequisite, invalid FEN and unreviewed content. |
 | 4.2 Compute a baseline | Add an optional diagnostic and deterministic weighted skill estimates. Store sample size, recency, confidence, time control, assistance, policy version and source IDs. Expose `GET /api/v1/profile/skills`. | Replay the three learners against expected scores. Repeated evidence counts once. Sparse evidence stays uncertain. Skipping the diagnostic still yields a starter path. Assisted success alone never grants mastery. |
 | 4.3 Plan a course | Add `POST /api/v1/courses/generate`. Rank gaps by frequency, impact, confidence and goals. Fit prerequisites and objectives to available minutes. Persist immutable versions. Validate any hosted suggestions and confirm consequential changes. | All three plans fit their budgets and prerequisite order. The recurring weakness receives a linked task. Invalid proposals leave the active version unchanged. The planner works with AI sharing off. |
 | 4.4 Deliver lessons | Implement the Go step state machine and synchronized board, teacher panel, hints and completion conditions. Start with explanation, demonstration, prediction, move and comparison. Connect simulation in phase 5. | Reload after each step and recover the same cursor. Reject skipped requirements, invalid transitions and stale moves. Repeated submission yields a single completion event. |
 | 4.5 Verify practice | Generate candidates from mistakes and curated positions. Store acceptable moves and replies from a dedicated engine verification profile. Implement graded hints, opening transpositions and endgame conversion attempts. | Accept all supported alternatives and reject known refutations. Ambiguous single-answer tasks cannot publish. No solution is present in the pre-answer payload. Each attempt records elapsed time and help used. |
-| 4.6 Schedule review | Use time-zone-aware due dates, durable jobs and versioned interval rules. Assemble the dashboard queue. Enable course, concept, exercise and observation tools only after validation. | With a fixed clock, a miss is due before an unaided success. Test midnight, time-zone changes, daylight-saving boundaries and restart. Exactly one due item appears per scheduled review. |
+| 4.6 Schedule review | Use time-zone-aware due dates, durable jobs and versioned interval rules. Serve eligible activities through `GET /api/v1/today?minutes=5`. Open a due exercise directly and show its local review time. Enable course, concept, exercise and observation tools only after validation. | With a fixed clock, a miss is due before an unaided success. Test midnight, time-zone changes, daylight-saving boundaries and restart. Exactly one due item appears per scheduled review. Changing the session budget preserves the plan. Independent play blocks suggestions and examples. |
 
 ## Exit demonstration
 
@@ -21,7 +21,7 @@ Use [learning](../quality/learning.md), [hosted AI](../quality/ai.md), [data](..
 
 ## Implementation evidence
 
-See [4.1 catalog validation](../quality/academy.md#41-catalog). All initial material is draft pending chess review.
+See [learner checks](../quality/learner.md) and [4.1 catalog validation](../quality/academy.md#41-catalog). All initial material is draft pending chess review.
 
 See [4.2 skill replay and diagnostic checks](../quality/academy.md#42-baseline).
 

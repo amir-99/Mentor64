@@ -1,7 +1,7 @@
 import { Branch } from "./Simulation";
 import { Drill } from "./Drill";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import {
@@ -188,7 +188,10 @@ export function Academy({
   user: Session;
   progress?: boolean;
 }) {
-  const [drill, setDrill] = useState("");
+  const [params, setParams] = useSearchParams();
+  const drill = params.get("practice") ?? "";
+  const setDrill = (concept: string) =>
+    setParams(concept ? { practice: concept } : {});
   const reviews = useQuery({
     queryKey: ["reviews", user.csrf],
     enabled: !progress,
@@ -221,6 +224,14 @@ export function Academy({
     },
   });
   const plan = current.data;
+  const active = plan?.items.find((i) => i.concept === drill);
+  const due = reviews.data?.find((i) => i.concept === drill);
+  const localTime = (at: string) =>
+    new Date(at).toLocaleString(undefined, {
+      timeZone: user.timezone,
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
   const generate = useMutation({
     mutationFn: async () =>
       read(
@@ -263,7 +274,42 @@ export function Academy({
       </div>
       {!progress && (
         <>
-          {plan && (
+          {drill && (
+            <section className="panel review coach">
+              <div className="row">
+                <h2>{active?.objective ?? "Practice unavailable"}</h2>
+                <button onClick={() => setDrill("")}>Close practice</button>
+              </div>
+              {active && plan ? (
+                <>
+                  <Drill
+                    key={plan.revision + drill}
+                    user={user}
+                    course={plan.revision}
+                    concept={drill}
+                    refresh={() => {
+                      void profile.refetch();
+                      void reviews.refetch();
+                    }}
+                  />
+                  {due && (
+                    <p role="status">
+                      Next review ·{" "}
+                      <time dateTime={due.at}>{localTime(due.at)}</time> (
+                      {user.timezone})
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p>
+                  This idea is outside your current plan. Check your study time
+                  and goal before creating a plan. Replacing a plan requires
+                  confirmation.
+                </p>
+              )}
+            </section>
+          )}
+          {plan && !drill && (
             <Player
               key={plan.revision}
               user={user}
@@ -284,22 +330,22 @@ export function Academy({
               <p key={item.concept}>
                 {item.concept} ·{" "}
                 <time dateTime={item.at}>
-                  {item.ready
-                    ? "Due now"
-                    : new Date(item.at).toLocaleString(undefined, {
-                        timeZone: user.timezone,
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
+                  {item.ready ? "Due now" : localTime(item.at)}
                 </time>{" "}
-                {plan?.items.some((i) => i.concept === item.concept) && (
-                  <button onClick={() => setDrill(item.concept)}>
-                    Open practice
-                  </button>
+                {plan?.items.some((i) => i.concept === item.concept) ? (
+                  item.concept !== drill && (
+                    <button onClick={() => setDrill(item.concept)}>
+                      Open practice
+                    </button>
+                  )
+                ) : (
+                  <span>
+                    Outside this plan · <a href="#plan">Review study plan</a>
+                  </span>
                 )}
               </p>
             ))}
-            <h2>Study plan</h2>
+            <h2 id="plan">Study plan</h2>
             {plan && (
               <>
                 <p>
@@ -309,26 +355,10 @@ export function Academy({
                   {plan.items.map((i) => (
                     <li key={i.concept}>
                       {i.objective} · {i.minutes} min · {i.reason}
-                      <button
-                        onClick={() =>
-                          setDrill(drill === i.concept ? "" : i.concept)
-                        }
-                      >
-                        {drill === i.concept
-                          ? "Close practice"
-                          : "Practice this idea"}
-                      </button>
-                      {drill === i.concept && (
-                        <Drill
-                          key={plan.revision}
-                          user={user}
-                          course={plan.revision}
-                          concept={i.concept}
-                          refresh={() => {
-                            void profile.refetch();
-                            void reviews.refetch();
-                          }}
-                        />
+                      {drill !== i.concept && (
+                        <button onClick={() => setDrill(i.concept)}>
+                          Practice this idea
+                        </button>
                       )}
                     </li>
                   ))}

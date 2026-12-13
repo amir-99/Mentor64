@@ -68,7 +68,13 @@ export function Drill({
     <section>
       {d && (
         <>
-          <h3>{d.board.objective}</h3>
+          <p>
+            {d.played
+              ? "Your move · " + d.played
+              : d.board.turn === "w"
+                ? "White to move"
+                : "Black to move"}
+          </p>
           <Board
             key={d.revision}
             game={d.board}

@@ -828,3 +828,13 @@ a.primary {
     font-size: 0.875rem;
   }
 }
+.spotlight h2 {
+  overflow-wrap: anywhere;
+}
+.spotlight > div:first-child {
+  min-width: 0;
+}
+.spotlight .plain {
+  color: inherit;
+  margin-inline-start: 0.7rem;
+}

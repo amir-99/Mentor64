@@ -8,6 +8,8 @@ Mentor64 is a self-hosted chess trainer. Review a finished game, try an alternat
 
 ## What you can do today
 
+**Today** suggests a saved review, lesson, due exercise or turning point. A live match takes priority. Choose five or ten minutes to change the suggestions for this visit. Your study plan stays intact.
+
 - **Practice at your own pace.** Start from the standard position, flip the board, and follow the game in algebraic notation.
 - **Play with a mouse, touch, or keyboard.** Drag a piece or select two squares. With the keyboard, press Tab to enter the board, use the arrow keys to move focus, and press Enter to select each square. Escape clears a selection.
 - **Resume a game.** Choose your latest board on **Today**, or open **Practice** for your 50 most recent boards. Each account has its own games and training preferences.

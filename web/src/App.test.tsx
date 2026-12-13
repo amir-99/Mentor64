@@ -277,6 +277,7 @@ it("imports a file and resumes from a progress snapshot after a gap", async () =
           ? [{ ...progress, white: "A", black: "B", result: "1-0" }]
           : [],
       );
+    if (r.url.includes("/today?")) return Response.json([]);
     reads++;
     return Response.json(
       complete
@@ -640,6 +641,8 @@ it("offers an optional diagnostic and completes a lesson with help", async () =>
   move();
   await screen.findByText("Try again");
   await screen.findByText("Due now");
+  await screen.findByText(/Next review ·/);
+  expect(screen.getByText(/Next review ·/).textContent).toContain("(UTC)");
   await click("Close practice");
   await click("Open practice");
   await screen.findByText("Try again");
@@ -891,4 +894,52 @@ it("filters marked decisions and retries a failed job at its last sequence", asy
   await click("Retry analysis");
   await screen.findByText(/Analyzing your game/);
   expect(retried).toBe(true);
+});
+
+it("changes the session budget and resets an unscored example", async () => {
+  const position = {
+    ...start,
+    id: "open-white",
+    revision: 1,
+    objective: "Choose a central move",
+  };
+  const requests: string[] = [];
+  vi.stubGlobal("fetch", async (r: Request) => {
+    const url = new URL(r.url);
+    if (url.pathname.endsWith("/session")) return Response.json(user);
+    if (url.pathname.endsWith("/today"))
+      return Response.json([
+        {
+          kind: "example",
+          title: position.objective,
+          id: position.id,
+          minutes: 3,
+          ply: 0,
+        },
+      ]);
+    if (url.pathname.endsWith("/examples/open-white")) {
+      if (r.method === "POST") {
+        requests.push(r.url);
+        expect(await r.json()).toEqual({ revision: 1, uci: "e2e4" });
+      }
+      return Response.json({
+        board: position,
+        feedback: r.method === "GET" ? "" : "Objective met.",
+      });
+    }
+    return Response.json([]);
+  });
+  mount();
+  await screen.findByText("Try an example");
+  fireEvent.change(screen.getByLabelText("Time for this session"), {
+    target: { value: "5" },
+  });
+  await click("Try an example");
+  await screen.findByText(/White to move/);
+  fireEvent.click(square("e2"));
+  fireEvent.click(square("e4"));
+  await screen.findByText("Objective met.");
+  await click("Reset example");
+  await screen.findByText(/White to move/);
+  expect(requests).toHaveLength(1);
 });

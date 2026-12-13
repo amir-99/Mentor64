@@ -25,6 +25,7 @@ import (
 	"chess-instructor/internal/lesson"
 	"chess-instructor/internal/store"
 	"chess-instructor/internal/student"
+	"chess-instructor/internal/study"
 	"chess-instructor/internal/transport"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"os"
@@ -59,6 +60,29 @@ func academyChecks(t *testing.T, p *pgxpool.Pool, owner int64, source string) {
 	check(t, err)
 	if len(profile.Skills) != 1 || profile.Skills[0].Sources[0] != source || profile.Skills[0].Score != 0 || profile.Diagnostic == nil {
 		t.Fatal(profile)
+	}
+	home := study.Service{Pool: p, Catalog: s.Catalog}
+	demo, err := home.Example(ctx, owner, "king-safety", nil)
+	check(t, err)
+	if demo.Feedback != "" || demo.Board.Turn != "w" {
+		t.Fatal(demo)
+	}
+	for move, expected := range map[chess.Move]bool{"g2g3": true, "e2e4": true, "g2g4": false} {
+		v, err := home.Example(ctx, owner, "king-safety", &study.Attempt{Revision: 1, Move: move})
+		check(t, err)
+		if strings.HasPrefix(v.Feedback, "Objective met.") != expected || v.Board.Turn != "b" {
+			t.Fatal(v)
+		}
+	}
+	for _, a := range []study.Attempt{{Revision: 2, Move: "g2g3"}, {Revision: 1, Move: "a1a1"}} {
+		if _, err := home.Example(ctx, owner, "king-safety", &a); err == nil {
+			t.Fatal(a)
+		}
+	}
+	again, err := s.Profile(ctx, owner)
+	check(t, err)
+	if !reflect.DeepEqual(profile, again) {
+		t.Fatal("example changed learner records")
 	}
 	cookie, err := (account.Service{Pool: p}).Authenticate(ctx, false, account.Credentials{Username: "alice", Password: "practice-password"}, "")
 	check(t, err)
@@ -126,6 +150,11 @@ func courseChecks(t *testing.T, p *pgxpool.Pool, owner int64) {
 	check(t, err)
 	if first.Revision != 1 || first.Minutes > first.Budget || first.Items[0].Reason != "review" || len(first.Items[0].Evidence) == 0 {
 		t.Fatal(first)
+	}
+	activities, err := (study.Service{Pool: p, Catalog: s.Catalog}).Today(ctx, owner, 3)
+	check(t, err)
+	if len(activities) != 2 || activities[0].Kind != "pending" || activities[1].ID != "open-white" {
+		t.Fatal(activities)
 	}
 	t.Run("lesson", func(t *testing.T) { lessonChecks(t, p, owner, first) })
 	t.Run("practice", func(t *testing.T) { exerciseChecks(t, p, owner, first) })

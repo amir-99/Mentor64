@@ -88,6 +88,12 @@ test("import, inspect a critical position and reopen the saved report", async ({
   );
   await activate("← Game library");
   await expect(page.getByText("Learner vs Opponent")).toBeVisible();
+  await activate("Today");
+  await page.getByLabel("Time for this session").selectOption("5");
+  await expect(page.getByText("About 5 min")).toBeVisible();
+  await activate("Choose another");
+  await expect(page.getByText("Review a game", { exact: true })).toBeVisible();
+  await activate("Choose another");
   await activate("Try one move");
   await expect(page.getByText("White’s second move")).toBeVisible();
   await expect(
@@ -99,6 +105,9 @@ test("import, inspect a critical position and reopen the saved report", async ({
     if (touch) await square.tap();
     else await square.press("Enter");
   }
+  await expect(page.getByText("Your prediction · g2g3")).toBeVisible();
+  await activate("Today");
+  await activate("Continue review");
   await expect(page.getByText("Your prediction · g2g3")).toBeVisible();
   await activate("Show what happened");
   await expect(page.getByRole("button", { name: "Qh4#" })).toBeVisible();

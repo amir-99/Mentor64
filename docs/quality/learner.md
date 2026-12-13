@@ -13,3 +13,7 @@ The full Go check with Stockfish 19 passed including race, integration, recovery
 ## 5.1 and 5.5 • Finished matches
 
 Migration 18 applied on the isolated stack. Keep the new column and one-source constraint when rolling the UI back so saved variations retain their source. PostgreSQL integration checks passed for replay, foreign access, stale revisions and invalid decisions. The contract lint, web build, ESLint and 11 component tests passed with 85.64% statement and 79.09% branch coverage. Both Chromium touch analysis journeys passed, including returning via Games to replay a decision from a branch-start match. No independent transfer result was inferred.
+
+## 4.1, 4.3 and 4.6 • Short sessions
+
+Go priority tests cover saved work, the first eligible due item, session duration, pending reports and obsolete content. The first integration assertion overlooked a pending report. After checking both entries, PostgreSQL integration passed including the exam denials and a private fixture that accepts g3 and e4, rejects g4 for the objective, rejects stale or illegal input and leaves the profile unchanged. The embedded catalog still has no published examples. Contract lint returned zero findings. The build, lint and 12 component tests passed with 85.55% statement and 77.77% branch coverage, including example reset and review time. Two Chromium touch journeys passed including five-minute selection, choosing another activity and continuing a saved prediction. The five-minute game estimate is a design assumption.

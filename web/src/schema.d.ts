@@ -141,6 +141,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read eligible activities for a session budget */
+        get: operations["dailyActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/examples/{concept}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                concept: string;
+            };
+            cookie?: never;
+        };
+        /** Start a published unscored example */
+        get: operations["readExample"];
+        put?: never;
+        /** Check one legal move without recording an attempt */
+        post: operations["tryExample"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews": {
         parameters: {
             query?: never;
@@ -732,6 +769,20 @@ export interface components {
         Diagnosis: {
             success: boolean;
         };
+        Activity: {
+            /** @enum {string} */
+            kind: "match" | "resume" | "lesson" | "review" | "game" | "pending" | "example";
+            id: string;
+            title: string;
+            minutes: number;
+            ply: number;
+        };
+        Example: {
+            board: components["schemas"]["Board"] & {
+                objective: string;
+            };
+            feedback: string;
+        };
         Skills: {
             available: boolean;
             policy: string;
@@ -1181,6 +1232,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Continuation"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    dailyActivities: {
+        parameters: {
+            query: {
+                minutes: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ordered choices without starting a session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    readExample: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                concept: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Initial position */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Example"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    tryExample: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                concept: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision: number;
+                    uci: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Result and explanation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Example"];
                 };
             };
             default: components["responses"]["Error"];
