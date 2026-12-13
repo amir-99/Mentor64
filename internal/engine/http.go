@@ -2,13 +2,16 @@ package engine
 
 import (
 	"bytes"
-	"chess-instructor/internal/observe"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"time"
+
+	"chess-instructor/internal/observe"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func (p *Pool) Handler() http.Handler {
@@ -26,7 +29,11 @@ func (p *Pool) Handler() http.Handler {
 			w.WriteHeader(400)
 			return
 		}
+		started := time.Now()
 		out, err := p.Search(r.Context(), req)
+		if id, parseErr := trace.TraceIDFromHex(r.Header.Get("X-Engine-Trace")); parseErr == nil && req.Profile == "opponent" {
+			slog.Info("arena.engine", "trace", id.String(), "success", err == nil, "duration_ms", time.Since(started).Milliseconds())
+		}
 		switch {
 		case errors.Is(err, ErrInput):
 			w.WriteHeader(400)
@@ -54,6 +61,9 @@ func (c Client) call(ctx context.Context, method, path string, b []byte, out *Re
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if id := span.SpanContext().TraceID(); id.IsValid() {
+		req.Header.Set("X-Engine-Trace", id.String())
+	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return err

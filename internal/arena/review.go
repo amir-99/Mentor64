@@ -66,7 +66,14 @@ func (w *Analyst) Work(ctx context.Context, j *river.Job[Review]) error {
 	if j.Args.Version != 1 {
 		return river.JobCancel(store.ErrInvalid)
 	}
+	started := time.Now()
+	log := Logger(ctx, j.Args.Owner, j.Args.Match)
+	if j.JobRow != nil {
+		log = log.With("attempt_number", j.Attempt)
+	}
+	log.Info("arena.review_start")
 	err := w.analyze(ctx, j.Args)
+	log.Info("arena.review_end", "outcome", Outcome(err), "duration_ms", time.Since(started).Milliseconds())
 	if errors.Is(err, account.ErrForbidden) {
 		return river.JobSnooze(30 * time.Second)
 	}

@@ -196,11 +196,22 @@ type Worker struct {
 
 func (w *Worker) Work(ctx context.Context, j *river.Job[Turn]) error {
 	r := j.Args
+	started := time.Now()
+	log := Logger(ctx, r.Owner, r.Match).With("revision", r.Revision, "timer", r.Timer)
+	if j.JobRow != nil {
+		log = log.With("attempt_number", j.Attempt)
+	}
+	log.Info("arena.turn_start")
+	outcome := "invalid_version"
+	defer func() {
+		log.Info("arena.turn_end", "outcome", outcome, "duration_ms", time.Since(started).Milliseconds())
+	}()
 	if r.Version != 1 {
 		return river.JobCancel(store.ErrInvalid)
 	}
 	s := w.Service
 	v, start, err := load(ctx, store.New(s.Pool), r.Owner, r.Match, -1)
+	outcome = Outcome(err)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -208,21 +219,27 @@ func (w *Worker) Work(ctx context.Context, j *river.Job[Turn]) error {
 		return err
 	}
 	if !v.Active() || v.Board.Revision != r.Revision {
+		outcome = "obsolete"
 		return nil
 	}
 	c := Command{CommandMeta: store.CommandMeta{CommandID: rand.Text(), Revision: r.Revision}, Action: "timeout"}
 	if r.Timer {
 		if wait := v.Stamp + v.Remaining() - s.now().UnixMilli(); wait > 0 && wait <= v.Remaining() {
+			outcome = "rescheduled"
 			return river.JobSnooze(time.Duration(wait) * time.Millisecond)
 		}
 	} else {
 		c.Action = "move"
+		begin := time.Now()
 		c.UCI, err = opponent.Reply(ctx, s.Search, start, v)
+		outcome = Outcome(err)
+		log.Info("arena.opponent_reply", "outcome", outcome, "duration_ms", time.Since(begin).Milliseconds())
 		if err != nil {
 			return err
 		}
 	}
 	_, err = s.apply(ctx, r.Owner, r.Match, c, true)
+	outcome = Outcome(err)
 	if errors.Is(err, store.ErrConflict) {
 		return nil
 	}

@@ -39,6 +39,8 @@ Open [Mentor64](http://127.0.0.1:8080), choose **Create an account**, and set a 
 
 The migration service should exit with code 0. If the board does not load, check [readiness](http://127.0.0.1:8080/api/ready) and run `docker compose logs migrate api web`.
 
+You can also open [Arena on localhost](http://localhost:8080/arena). Use the same hostname throughout your session because browsers keep separate cookies for the two addresses. If a match disconnects, copy its **Connection ID** and follow the [Arena tracing guide](docs/quality/arena.md#browser-connections). The clock continues during disconnects.
+
 > **Keep this setup local.** Only Nginx listens on the host, at `127.0.0.1:8080`. The development stack uses HTTP and a shared database role. Keep the `secrets` directory private. The containers need read access to the password file inside it.
 
 ### Try a two-move checkmate

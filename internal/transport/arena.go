@@ -37,15 +37,23 @@ func arena(r chi.Router, pool *pgxpool.Pool, catalog knowledge.Catalog) {
 			return
 		}
 		v, err := m.Create(r.Context(), actor(r).ID, c)
+		matches.Logger(r.Context(), actor(r).ID, c.CommandID).Info("arena.create", "request_id", w.Header().Get("X-Request-ID"), "outcome", matches.Outcome(err))
 		respond(w, v, err)
 	})
 	r.Get("/api/v1/matches/{id}", func(w http.ResponseWriter, r *http.Request) {
-		v, err := m.Get(r.Context(), actor(r).ID, chi.URLParam(r, "id"), -1)
+		id := chi.URLParam(r, "id")
+		v, err := m.Get(r.Context(), actor(r).ID, id, -1)
+		if err == nil {
+			id = v.Board.ID
+		}
+		matches.Logger(r.Context(), actor(r).ID, id).Info("arena.resume", "request_id", w.Header().Get("X-Request-ID"), "outcome", matches.Outcome(err))
 		respond(w, v, err)
 	})
 
 	r.Get("/api/v1/matches/{id}/report", func(w http.ResponseWriter, r *http.Request) {
-		report, err := m.Report(r.Context(), actor(r).ID, chi.URLParam(r, "id"))
+		id := chi.URLParam(r, "id")
+		report, err := m.Report(r.Context(), actor(r).ID, id)
+		matches.Logger(r.Context(), actor(r).ID, id).Info("arena.report", "request_id", w.Header().Get("X-Request-ID"), "outcome", matches.Outcome(err))
 		respond(w, report, err)
 	})
 }

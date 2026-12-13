@@ -41,6 +41,15 @@ const frame = z.object({
   serverTime: z.number(),
   rejected: z.boolean(),
 });
+function traceRequest(event: string, response: Response) {
+  const requestId = response.headers.get("X-Request-ID");
+  console.info(event, {
+    status: response.status,
+    requestId:
+      requestId && /^[A-Z2-7]{26}$/.test(requestId) ? requestId : undefined,
+  });
+}
+
 function notifyExam() {
   if (typeof BroadcastChannel !== "undefined") {
     const channel = new BroadcastChannel("mentor-assessment");
@@ -59,6 +68,7 @@ export function Arena({ user }: { user: Session }) {
         signal,
         params: { path: { id: "current" } },
       });
+      traceRequest("arena.resume", result.response);
       return result.response.status === 404 ? null : read(result, match);
     },
   });
@@ -71,13 +81,12 @@ export function Arena({ user }: { user: Session }) {
         seconds: Number(data.get("seconds")),
         mode: data.get("mode") ?? "guided",
       });
-      return read(
-        await api.POST("/api/v1/matches", {
-          params: { header: header(user) },
-          body: { ...command(), ...settings, confirm: true },
-        }),
-        match,
-      );
+      const result = await api.POST("/api/v1/matches", {
+        params: { header: header(user) },
+        body: { ...command(), ...settings, confirm: true },
+      });
+      traceRequest("arena.create", result.response);
+      return read(result, match);
     },
     onSuccess: (v) => {
       if (v.mode === "exam") {
@@ -174,32 +183,102 @@ function Live({ id, user }: { id: string; user: Session }) {
   const [online, connect] = useState(false);
   const [now, tick] = useState(0);
   const [confirm, ask] = useState(false);
+  const [fault, setFault] = useState<string>();
+  const attempt = useRef("");
+  const ack = useRef<number | undefined>(undefined);
+  const disconnect = useRef<() => void>(() => {});
   useEffect(() => {
     let closed = false;
     let retry: number | undefined;
+    let deadline: number | undefined;
     let last = 0;
     let finished = false;
     let received = 0;
+    let failures = 0;
     const open = () => {
+      const ref = crypto.randomUUID();
+      attempt.current = ref;
+      const started = performance.now();
+      const elapsed = () => Math.round(performance.now() - started);
+      let retired = false;
+      const reconnect = () => {
+        if (closed || retired || finished) return;
+        retired = true;
+        clearTimeout(deadline);
+        clearTimeout(ack.current);
+        connect(false);
+        setPending(false);
+        setFault(ref);
+        const delay = Math.min(1500 * 2 ** failures, 10000);
+        failures++;
+        console.info("arena.retry", { attempt: ref, delayMs: delay });
+        retry = window.setTimeout(open, delay);
+      };
       const url = new URL(
         "/api/v1/matches/" + encodeURIComponent(id) + "/ws",
         location.origin,
       );
       url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-      const socket = new WebSocket(url, ["mentor.v1", "csrf." + user.csrf]);
+      url.searchParams.set("attempt", ref);
+      console.info("arena.connect", { attempt: ref, retry: failures });
+      let socket: WebSocket;
+      try {
+        socket = new WebSocket(url, ["mentor.v1", "csrf." + user.csrf]);
+      } catch {
+        console.warn("arena.socket_unavailable", { attempt: ref });
+        reconnect();
+        return;
+      }
       ws.current = socket;
+      // A stalled connection may never finish the closing handshake.
+      const retire = () => {
+        reconnect();
+        socket.close();
+      };
+      disconnect.current = retire;
+      deadline = window.setTimeout(() => {
+        console.warn("arena.snapshot_timeout", { attempt: ref });
+        retire();
+      }, 10000);
+      socket.onopen = () =>
+        console.info("arena.open", { attempt: ref, elapsedMs: elapsed() });
+      socket.onerror = () => {
+        if (!closed)
+          console.warn("arena.error", { attempt: ref, elapsedMs: elapsed() });
+      };
       socket.onmessage = (event) => {
-        if (closed) return;
+        if (closed || retired) return;
         try {
           const v = frame.parse(JSON.parse(event.data));
           if (
             v.state.board.id !== id ||
-            v.sequence !== v.state.board.revision + 1 ||
-            v.sequence < last
-          )
+            v.sequence !== v.state.board.revision + 1
+          ) {
+            console.warn("arena.invalid_sequence", { attempt: ref });
+            retire();
             return;
+          }
+          if (v.sequence < last) {
+            console.warn("arena.stale_frame", {
+              attempt: ref,
+              sequence: v.sequence,
+              last,
+            });
+            return;
+          }
+          clearTimeout(deadline);
+          clearTimeout(ack.current);
+          failures = 0;
+          setFault(undefined);
           last = v.sequence;
           finished = v.state.suspended || v.state.board.result !== "*";
+          console.info("arena.snapshot", {
+            attempt: ref,
+            revision: v.state.board.revision,
+            rejected: v.rejected,
+            finished,
+            elapsedMs: elapsed(),
+          });
           if (finished && v.state.mode === "exam") notifyExam();
           connect(true);
           setPending(false);
@@ -208,14 +287,19 @@ function Live({ id, user }: { id: string; user: Session }) {
           tick(v.serverTime);
           save(v);
         } catch {
-          socket.close();
+          console.warn("arena.invalid_frame", { attempt: ref });
+          retire();
         }
       };
-      socket.onclose = () => {
-        if (!closed && !finished) {
-          connect(false);
-          retry = window.setTimeout(open, 1500);
-        }
+      socket.onclose = (event) => {
+        if (closed || retired) return;
+        console.info("arena.closed", {
+          attempt: ref,
+          code: event.code,
+          finished,
+          elapsedMs: elapsed(),
+        });
+        reconnect();
       };
     };
     open();
@@ -226,13 +310,26 @@ function Live({ id, user }: { id: string; user: Session }) {
       closed = true;
       ws.current?.close();
       clearTimeout(retry);
+      clearTimeout(deadline);
+      clearTimeout(ack.current);
       clearInterval(interval);
     };
   }, [id, user.csrf]);
+  const notice = fault && (
+    <div role="status">
+      <p>
+        Connection lost. Retrying automatically. The match clock keeps running.
+      </p>
+      <p>
+        Connection ID <code style={{ overflowWrap: "anywhere" }}>{fault}</code>
+      </p>
+      <button onClick={() => location.reload()}>Reconnect now</button>
+    </div>
+  );
   if (!snapshot)
     return (
       <main>
-        <p role="status">Connecting to the arena…</p>
+        {notice || <p role="status">Connecting to the arena…</p>}
         <Link to="/arena">Check active match</Link>
       </main>
     );
@@ -244,8 +341,24 @@ function Live({ id, user }: { id: string; user: Session }) {
   const play = (action: Action) => {
     if (ws.current?.readyState !== WebSocket.OPEN || pending || !mine || done)
       return;
-    ws.current.send(JSON.stringify({ ...command(b.revision), ...action }));
+    const socket = ws.current;
+    const ref = attempt.current;
+    console.info("arena.command", { attempt: ref, revision: b.revision });
+    try {
+      socket.send(JSON.stringify({ ...command(b.revision), ...action }));
+    } catch {
+      console.warn("arena.send_failed", { attempt: ref });
+      disconnect.current();
+      return;
+    }
     setPending(true);
+    ack.current = window.setTimeout(() => {
+      console.warn("arena.command_timeout", {
+        attempt: ref,
+        revision: b.revision,
+      });
+      disconnect.current();
+    }, 10000);
   };
   return (
     <main className="practice">
@@ -283,6 +396,7 @@ function Live({ id, user }: { id: string; user: Session }) {
                     ? "Your turn"
                     : "Opponent thinking…"}
         </h1>
+        {notice}
         {snapshot.rejected && (
           <p role="alert">Move declined. Check the current position.</p>
         )}
@@ -348,6 +462,7 @@ function Findings({ user, id }: { user: Session; id: string }) {
         params: { path: { id } },
         signal,
       });
+      traceRequest("arena.report", result.response);
       return result.response.status === 404 ? null : read(result, report);
     },
     refetchInterval: (q) =>

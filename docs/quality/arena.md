@@ -20,13 +20,32 @@ The full Go check passed at 83.06% overall and 97.62% in the match package. Open
 
 ## 5.3 Committed play
 
-[Socket v1](../../api/events/match.v1.json) sends a full authoritative snapshot with sequence equal to board revision plus one. The client can reconnect after a missing event. A bounded command channel, 2 KiB frames, two-second sends, 15-second heartbeats and a session check at each refresh limit resource use. [The handler](../../internal/transport/socket.go) requires a session, CSRF proof, ownership and the exact configured `WEB_ORIGIN`. The development default is the loopback address and the selected port.
+[Socket v1](../../api/events/match.v1.json) sends a full authoritative snapshot with sequence equal to board revision plus one. The client can reconnect after a missing event. A bounded command channel, 2 KiB frames, two-second sends, 15-second heartbeats and a session check at each refresh limit resource use. [The handler](../../internal/transport/socket.go) requires a session, CSRF proof, ownership and one origin matching the request host and port. It requires the exact configured `WEB_ORIGIN` except for HTTP development on `127.0.0.1` or `localhost`, which accepts either name on the configured port.
 
 The process uses a monotonic elapsed-time anchor with persisted millisecond stamps. Clocks run during disconnects. Recovery subtracts elapsed time once on the next committed transition. A backward jump or more than 24 hours of unverifiable time suspends scoring. Clocks require synchronized server hosts. A terminal result closes the socket.
 
 [Integration tests](../../integration/socket_test.go) cover hostile origins, invalid CSRF, a foreign match ID, competing submissions, repeated IDs, reconnect, opponent play, resignation and revoked access. Go checks passed with 83.03% overall coverage. The event schema compiled. TypeScript, lint, production build and eight component tests passed with 87.08% statement and 76.06% branch coverage.
 
 All eight browser journeys passed through Nginx including a branch match, legal engine reply, reload and terminal resignation.
+
+### Browser connections
+
+Open the browser console, enable **Preserve log** and filter for `arena.`. Start this command in the project directory.
+
+```sh
+docker compose logs --since 10m -f web api worker engine | grep --line-buffered 'arena\.'
+```
+
+1. For start, resume or review requests, match the browser's `requestId` to API `request_id`. A 404 on `arena.resume` for the current match means there is no active match.
+2. Find the **Connection ID** shown during retries or the `attempt` in `arena.connect`. Each connection gets a fresh ID. Look for API `arena.connected` or `arena.denied` and its reason. Nginx writes `arena.gateway` when the request ends, including the upgrade status (101 on success), upgrade time and lifetime in seconds.
+3. Use the API's `match_ref` to follow revisions, command outcomes, snapshots, heartbeats, retries, timer jobs and post-game reviews across connections. Follow the worker's `arena.opponent_reply` field `trace` to `arena.engine` for Stockfish timing. Application durations are in milliseconds. The trace events omit credentials, raw match IDs, positions and moves.
+4. If the first board or a command response takes 10 seconds, the browser reconnects for a fresh snapshot. It never automatically resends the command. Retries back off from 1.5 to 10 seconds. **Reconnect now** reloads immediately. The clock keeps running.
+
+Chromium reproduced repeated 403 responses on `localhost` with the numeric development origin. Both hosts then returned 101. [Origin tests](../../internal/transport/socket_test.go) cover scheme, port, duplicate headers, invalid attempts and exact HTTPS origins. Synthetic session, origin and CSRF failures returned 401, 403 and 403 with matching API and gateway IDs. The logs contained none of the test secrets, private path or query markers. [Component tests](../../web/src/App.test.tsx) cover a silent socket and an explicit close.
+
+The Go gate passed with 2,634/3,178 statements (82.88%), including race and integration checks. Web lint, TypeScript, production build and ten component tests passed with 84.50% statement and 76.36% branch coverage. The [browser regression](../../web/tests/arena.spec.ts) plays Black, receives the opening reply, reloads with a new connection ID, resigns and opens the report.
+
+All 16 Chromium and Firefox keyboard and touch journeys passed. Eight synthetic matches had matching gateway, API, worker and engine events across connections through report retrieval. Nginx validation, gateway restart, owner isolation, upstream recreation and analysis replay passed on the isolated stack. Regenerating the TypeScript and SQL clients produced no changes.
 
 ## 5.4 Independent play
 

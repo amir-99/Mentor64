@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -731,3 +732,84 @@ it("starts a timed match and renders authoritative socket revisions", async () =
   await screen.findByText("Post-game review");
   expect(sent).toBe(2);
 });
+
+it.each(["error", "stall"])(
+  "shows a safe connection ID on socket %s",
+  async (failure) => {
+    const timers = vi.spyOn(window, "setTimeout");
+    const marker = "never-include-this-secret";
+    const calls: unknown[][] = [];
+    const info = vi.spyOn(console, "info").mockImplementation((...args) => {
+      calls.push(args);
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation((...args) => {
+      calls.push(args);
+    });
+    try {
+      vi.stubGlobal("fetch", async (r: Request) => {
+        const path = new URL(r.url).pathname;
+        if (path.endsWith("session"))
+          return Response.json({ ...user, csrf: marker });
+        if (path.endsWith("games")) return Response.json([]);
+        return Response.json({
+          color: "w",
+          mode: "guided",
+          difficulty: "easy",
+          seconds: 300,
+          board: start,
+          whiteMs: 300000,
+          blackMs: 300000,
+          suspended: false,
+          stamp: Date.now(),
+        });
+      });
+      let ref = "";
+      class FailedSocket {
+        onclose?: (event: { code: number }) => void;
+        onerror?: () => void;
+        constructor(url: URL) {
+          ref = url.searchParams.get("attempt") ?? "";
+          expect(url.toString()).not.toContain(marker);
+          if (failure === "stall") return;
+          queueMicrotask(() => {
+            this.onerror?.();
+            this.onclose?.({ code: 1006 });
+          });
+        }
+        close() {}
+      }
+      vi.stubGlobal("WebSocket", FailedSocket);
+      mount();
+      await click("Arena");
+      await click("Resume match");
+      if (failure === "stall") {
+        await screen.findByText("Connecting to the arena…");
+        const deadline = timers.mock.calls.find(
+          ([, delay]) => delay === 10000,
+        )?.[0];
+        if (typeof deadline !== "function") throw Error("No snapshot watchdog");
+        act(() => {
+          deadline();
+        });
+      }
+      await screen.findByText("Reconnect now");
+      expect(ref).toMatch(/^[a-f0-9-]{36}$/);
+      expect(screen.getByText(ref)).toBeTruthy();
+      expect(JSON.stringify(calls)).not.toContain(marker);
+      expect(JSON.stringify(calls)).not.toContain(start.fen);
+      expect(calls.map((c) => c[0])).toEqual(
+        expect.arrayContaining([
+          "arena.connect",
+          ...(failure === "stall"
+            ? ["arena.snapshot_timeout"]
+            : ["arena.error", "arena.closed"]),
+          "arena.retry",
+        ]),
+      );
+    } finally {
+      timers.mockRestore();
+      info.mockRestore();
+      warn.mockRestore();
+    }
+  },
+);

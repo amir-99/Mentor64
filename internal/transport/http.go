@@ -119,10 +119,12 @@ func private(s account.Service) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			a, err := s.Actor(r.Context(), token(r))
 			if err != nil {
+				socketDenied(w, r, "session")
 				respond(w, nil, err)
 				return
 			}
 			if a.Independent && !duringExam(r, a.Exam) {
+				socketDenied(w, r, "assessment")
 				fail(w, 403, "forbidden")
 				return
 			}
@@ -155,6 +157,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 			w.Header().Set("Cache-Control", "no-store")
 			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 			if cross.Check(r) != nil {
+				socketDenied(ww, r, "cross_origin")
 				fail(ww, 403, "origin")
 			} else {
 				next.ServeHTTP(ww, r)
