@@ -144,6 +144,17 @@ func (s Service) Save(ctx context.Context, a store.ActorRow, c Update) error {
 		if n != 1 {
 			return "", 0, store.ErrConflict
 		}
+		if !c.AISharing {
+			previous, err := q.Profile(ctx, a.ID)
+			if err != nil {
+				return "", 0, err
+			}
+			if previous.AiSharing {
+				if err = q.RevokePending(ctx, a.ID); err != nil {
+					return "", 0, err
+				}
+			}
+		}
 		if err = q.SetConsent(ctx, store.SetConsentParams{Owner: a.ID, AiSharing: c.AISharing}); err != nil {
 			return "", 0, err
 		}

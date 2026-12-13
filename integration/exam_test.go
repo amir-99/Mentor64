@@ -46,10 +46,10 @@ func exam(t *testing.T, p *pgxpool.Pool, owner int64, game string) {
 		if !strings.Contains(call(token, "GET", "session", nil, 200), id) {
 			t.Fatal("missing exam")
 		}
-		for _, path := range []string{"library", "games", "games/" + game, "games/" + game + "/analysis", "jobs/" + game + "/events", "instructor/sessions/" + game, "instructor/sessions/" + game + "/events", "instructor/sessions/" + game + "/memory", "profile/skills", "courses/current", "lessons/current", "reviews", "exercises/king-safety", "simulations/" + game, "simulations/" + game + "/analysis", "matches/other", "matches/other/ws"} {
+		for _, path := range []string{"account/export", "library", "games", "games/" + game, "games/" + game + "/analysis", "jobs/" + game + "/events", "instructor/sessions/" + game, "instructor/sessions/" + game + "/events", "instructor/sessions/" + game + "/memory", "profile/skills", "courses/current", "lessons/current", "reviews", "exercises/king-safety", "simulations/" + game, "simulations/" + game + "/analysis", "matches/other", "matches/other/ws"} {
 			call(token, "GET", path, nil, 403)
 		}
-		for _, path := range []string{"games", "imports", "matches", "simulations", "instructor/sessions/" + game + "/messages", "profile/diagnostic", "courses/generate", "lessons/advance", "exercises"} {
+		for _, path := range []string{"account/erase", "games", "imports", "matches", "simulations", "instructor/sessions/" + game + "/messages", "profile/diagnostic", "courses/generate", "lessons/advance", "exercises"} {
 			call(token, "POST", path, struct{}{}, 403)
 		}
 		state := call(token, "GET", "matches/"+id, nil, 200)

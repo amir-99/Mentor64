@@ -60,6 +60,11 @@ type Course struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type Erasure struct {
+	RecoveryID pgtype.UUID
+	ErasedAt   pgtype.Timestamptz
+}
+
 type ExerciseEvent struct {
 	Owner     int64
 	Course    int32
@@ -244,6 +249,7 @@ type User struct {
 	Salt         []byte
 	Role         string
 	Independent  bool
+	RecoveryID   pgtype.UUID
 }
 
 type Variation struct {

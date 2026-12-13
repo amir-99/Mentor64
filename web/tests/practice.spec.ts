@@ -153,5 +153,23 @@ test("saved practice through the gateway", async ({ page }, info) => {
   await expect(square("h8")).toHaveAccessibleName("h8 White knight");
   await page.reload();
   await expect(square("h8")).toHaveAccessibleName("h8 White knight");
+  await page.getByRole("link", { name: "Settings" }).click();
+  const saved = page.waitForEvent("download");
+  await page.getByRole("link", { name: /Download my data/ }).click();
+  const file = await saved;
+  expect(file.suggestedFilename()).toBe("mentor64.json");
+  const content = await (
+    await import("node:fs/promises")
+  ).readFile(await file.path(), "utf8");
+  expect(content).not.toContain(password);
+  expect(content).not.toContain("password_hash");
+  expect(JSON.parse(content)).toMatchObject({ username, version: 1 });
+  await page.getByText("Delete my account").press("Enter");
+  await access();
+  await page.getByLabel("Current password").fill(password);
+  await page.getByLabel(/deletion is permanent/).check();
+  await activate("Permanently delete account");
+  await expect(button("Create an account")).toBeVisible();
+  expect((await page.request.get("/api/v1/account/export")).status()).toBe(401);
   expect(errors).toEqual([]);
 });

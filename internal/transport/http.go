@@ -138,6 +138,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 	coach := instructor.Service{Pool: pool, Provider: llm.New(pool, "api")}
 	accounts := account.Service{Pool: pool}
 	games := practice.Service{Pool: pool}
+	exportSlots := make(chan struct{}, 1)
 	importSlots := make(chan struct{}, 2)
 	authRate := rate.NewLimiter(1, 20)
 	slots := make(chan struct{}, 2)
@@ -216,6 +217,43 @@ func New(pool *pgxpool.Pool) http.Handler {
 			if decode(w, r, &c, "commandId", "revision", "minutes", "goal", "language", "experience", "timezone", "aiSharing") {
 				respond(w, struct{}{}, accounts.Save(r.Context(), actor(r), c))
 			}
+		})
+		r.Get("/api/v1/account/export", func(w http.ResponseWriter, r *http.Request) {
+			select {
+			case exportSlots <- struct{}{}:
+				defer func() { <-exportSlots }()
+			default:
+				fail(w, 429, "rate_limited")
+				return
+			}
+			archive, err := accounts.Export(r.Context(), actor(r))
+			if err == nil {
+				w.Header().Set("Content-Disposition", `attachment; filename="mentor64.json"`)
+			}
+			respond(w, archive, err)
+		})
+		r.Post("/api/v1/account/erase", func(w http.ResponseWriter, r *http.Request) {
+			var c account.Erasure
+			if !decode(w, r, &c, "commandId", "revision", "password", "confirm") {
+				return
+			}
+			if !authRate.Allow() {
+				fail(w, 429, "rate_limited")
+				return
+			}
+			select {
+			case slots <- struct{}{}:
+				defer func() { <-slots }()
+			default:
+				fail(w, 429, "rate_limited")
+				return
+			}
+			err := accounts.Erase(r.Context(), actor(r), c)
+			if err == nil {
+				setCookie(w, r, "", -1)
+				w.Header().Set("Clear-Site-Data", `"cache", "storage"`)
+			}
+			respond(w, struct{}{}, err)
 		})
 		r.Get("/api/v1/admin/status", func(w http.ResponseWriter, r *http.Request) {
 			respond(w, struct{}{}, accounts.AdminCheck(r.Context(), actor(r)))

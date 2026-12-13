@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download private account history */
+        get: operations["accountExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Permanently erase the signed-in account */
+        post: operations["eraseAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/matches/{id}/report": {
         parameters: {
             query?: never;
@@ -825,6 +859,23 @@ export interface components {
                 };
             }[];
         };
+        Archive: {
+            /** @enum {integer} */
+            version: 1;
+            username: string;
+            settings: Record<string, never>;
+            consent: Record<string, never>;
+            games: Record<string, never>[];
+            learning_events: Record<string, never>[];
+            scheduled_reviews: Record<string, never>[];
+        } & {
+            [key: string]: unknown;
+        };
+        Erasure: components["schemas"]["Command"] & {
+            /** Format: password */
+            password: string;
+            confirm: boolean;
+        };
         Command: {
             commandId: string;
             revision: number;
@@ -886,6 +937,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accountExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Archive"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    eraseAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Erasure"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Empty"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     matchReport: {
         parameters: {
             query?: never;

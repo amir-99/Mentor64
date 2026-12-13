@@ -7,6 +7,35 @@ servers:
 security:
   - session: []
 paths:
+  /api/v1/account/export:
+    get:
+      operationId: accountExport
+      summary: Download private account history
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Archive'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/account/erase:
+    post:
+      operationId: eraseAccount
+      summary: Permanently erase the signed-in account
+      parameters:
+        - {$ref: '#/components/parameters/CSRF'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Erasure'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/matches/{id}/report:
     get:
       operationId: matchReport
@@ -915,6 +944,26 @@ components:
                   concept: {type: string}
                   success: {type: boolean}
                   mode: {type: string, enum: [practice, assisted, independent]}
+    Archive:
+      type: object
+      required: [version, username, settings, consent, games, learning_events, scheduled_reviews]
+      additionalProperties: true
+      properties:
+        version: {type: integer, enum: [1]}
+        username: {type: string}
+        settings: {type: object}
+        consent: {type: object}
+        games: {type: array, items: {type: object}}
+        learning_events: {type: array, items: {type: object}}
+        scheduled_reviews: {type: array, items: {type: object}}
+    Erasure:
+      allOf:
+        - {$ref: '#/components/schemas/Command'}
+        - type: object
+          required: [password, confirm]
+          properties:
+            password: {type: string, format: password, minLength: 12, maxLength: 256}
+            confirm: {type: boolean}
     Command:
       type: object
       required: [commandId, revision]

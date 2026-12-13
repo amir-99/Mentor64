@@ -118,6 +118,82 @@ function Login({ refresh }: { refresh: () => void }) {
   );
 }
 
+function Privacy({ user }: { user: Session }) {
+  const client = useQueryClient();
+  const nav = useNavigate();
+  const form = useRef<HTMLFormElement>(null);
+  const erase = useMutation({
+    mutationFn: async () => {
+      if (!form.current) throw Error();
+      const data = new FormData(form.current);
+      form.current.reset();
+      read(
+        await api.POST("/api/v1/account/erase", {
+          params: { header: header(user) },
+          body: {
+            ...command(user.revision),
+            password: String(data.get("password")),
+            confirm: data.has("confirm"),
+          },
+        }),
+        empty,
+      );
+    },
+    onSuccess: async () => {
+      await client.cancelQueries();
+      client.setQueryData(["session"], null);
+      client.removeQueries({ predicate: (q) => q.queryKey[0] !== "session" });
+      if (typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel("mentor-assessment");
+        channel.postMessage("erased");
+        channel.close();
+      }
+      nav("/", { replace: true });
+    },
+  });
+  return (
+    <section className="settings panel">
+      <h2>Personal data</h2>
+      <a href="/api/v1/account/export" download="mentor64.json">
+        Download my data (JSON)
+      </a>
+      <details>
+        <summary>Delete my account</summary>
+        <p>
+          This permanently removes your games, coaching history and progress and
+          signs you out on all devices.
+        </p>
+        <form
+          className="settings"
+          ref={form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            erase.mutate();
+          }}
+        >
+          <label>
+            Current password
+            <input
+              type="password"
+              autoComplete="current-password"
+              name="password"
+              minLength={12}
+              maxLength={256}
+              required
+            />
+          </label>
+          <label>
+            <input type="checkbox" name="confirm" required />I understand that
+            deletion is permanent
+          </label>
+          {erase.error && <p role="alert">{message(erase.error)}</p>}
+          <button disabled={erase.isPending}>Permanently delete account</button>
+        </form>
+      </details>
+    </section>
+  );
+}
+
 function Settings({ user }: { user: Session }) {
   const client = useQueryClient();
   const nav = useNavigate();
@@ -221,6 +297,7 @@ function Settings({ user }: { user: Session }) {
         </button>
         <Link to="/">Back to practice</Link>
       </form>
+      <Privacy user={user} />
     </main>
   );
 }
@@ -507,9 +584,9 @@ export function App() {
     };
   }, [client, user]);
   useEffect(() => {
-    if (user?.exam)
+    if (!user || user.exam)
       client.removeQueries({ predicate: (q) => q.queryKey[0] !== "session" });
-  }, [client, user?.exam]);
+  }, [client, user]);
   return (
     <>
       <header>

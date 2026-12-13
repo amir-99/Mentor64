@@ -8,6 +8,7 @@ import (
 
 	"chess-instructor/internal/jobs"
 	"chess-instructor/internal/platform"
+	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -24,7 +25,25 @@ func main() {
 		if err = c.Start(ctx); err != nil {
 			return err
 		}
-		<-ctx.Done()
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		clean := func() {
+			limit, cancel := context.WithTimeout(ctx, 10*time.Second)
+			defer cancel()
+			if err := store.New(p).ExpireData(limit); err != nil {
+				slog.Warn("retention failed")
+			}
+		}
+		clean()
+	running:
+		for {
+			select {
+			case <-ctx.Done():
+				break running
+			case <-ticker.C:
+				clean()
+			}
+		}
 		stop, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		return c.Stop(stop)
