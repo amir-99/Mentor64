@@ -1,33 +1,83 @@
-# AI Chess Instructor
+# Mentor64
 
-A student reviews completed games, practices a recurring weakness and tests it again without help. The [product specification](docs/PRODUCT_DESCRIPTION.md) defines the learning experience and modules M01–M26. This repository currently contains the design and delivery plan. Application code, CI and measured results are still to come.
+Mentor64 is a self-hosted chessboard for practicing both sides of a game. Try an opening, play out a tricky position, or pause midgame. Mentor64 saves every move so you can pick up where you left off.
 
-## Implementation order
+[Run locally](#run-locally) · [Try a checkmate](#try-a-two-move-checkmate) · [Development](#development) · [Roadmap](#roadmap)
 
-Find a feature in the [module map and worked game](docs/README.md). Start with [the gate rules](docs/quality/README.md) and step 1.1. Each guide gives the inputs, implementation work, tests and evidence for the next handoff. The module column identifies where each capability first becomes usable. Later phases extend those same modules.
+![Mentor64 practice board after 1. f3 e5 2. g4, with Black’s queen selected and legal destinations marked](docs/images/mentor64-practice.png)
 
-| Phase | Modules | Required demonstration |
+## What you can do today
+
+- **Practice at your own pace.** Start from the standard position, flip the board, and follow the game in algebraic notation.
+- **Play with a mouse, touch, or keyboard.** Drag a piece or select two squares. With the keyboard, press Tab to enter the board, use the arrow keys to move focus, and press Enter to select each square. Escape clears a selection.
+- **Resume a game.** Sign back in to open your latest board, or choose from your 50 most recent games. Each account has its own games and training preferences.
+
+Mentor64 is in early development. The current version runs without an engine or API keys. Computer opponents, game imports, Stockfish analysis, and AI coaching are [planned](#roadmap).
+
+## Run locally
+
+The tested setup is Linux on x86-64 with Docker Engine, Docker Compose, OpenSSL, and port 8080 available. Docker builds the Go services and browser app for you.
+
+From the repository root, create a database password on the first run and start the services.
+
+```sh
+mkdir -p secrets
+chmod 700 secrets
+if [ ! -e secrets/db_password.txt ]; then
+  openssl rand -hex 32 > secrets/db_password.txt
+  chmod 444 secrets/db_password.txt
+fi
+docker compose up --build -d
+docker compose ps -a
+```
+
+Open [Mentor64](http://127.0.0.1:8080), choose **Create an account**, and set a password of at least 12 characters. Choose **New game** to start playing.
+
+The migration service should exit with code 0. If the board does not load, check [readiness](http://127.0.0.1:8080/api/ready) and run `docker compose logs migrate api web`.
+
+> **Keep this setup local.** Only Nginx listens on the host, at `127.0.0.1:8080`. The development stack uses HTTP and a shared database role. Keep the `secrets` directory private. The containers need read access to the password file inside it.
+
+### Try a two-move checkmate
+
+Recreate the position in the screenshot and look for Black’s checkmate.
+
+| Move | White | Black |
 | --- | --- | --- |
-| [1. Foundation](docs/implementation/01-foundation.md) | M01–M03, M23–M25, M26 core accessibility | Sign in, play legal moves and resume the same board after restart. |
-| [2. Engine and analysis](docs/implementation/02-analysis.md) | M04, M07–M09 | Import authorized PGNs and trace a critical moment to a legal engine line. |
-| [3. Instructor](docs/implementation/03-instructor.md) | M05, M06, M11, M16 | Walk through a decision, then demonstrate safe behavior during an API outage. |
-| [4. Personalized academy](docs/implementation/04-academy.md) | M10, M12–M15, M20, M21 baseline, M22 | Complete an individual lesson and schedule a verified exercise for review. |
-| [5. Simulation and arena](docs/implementation/05-arena.md) | M17–M19, M21 independent tests | Branch from a mistake, finish an exam match and score it once. |
-| [6. MVP release](docs/implementation/06-release.md) | M01–M25, M26 core accessibility | Prove the learning loop, privacy controls, performance and recovery on the release build. |
-| [7. Optional expansion](docs/implementation/07-expansion.md) | M07, M09, M19–M21, M26 extensions | Qualify each feature separately before enabling it. |
+| 1 | f2 → f3 | e7 → e5 |
+| 2 | g2 → g4 | Your move |
 
-Phases 1–6 define the MVP. Importing by username remains disabled pending written authorization. The release fixture uses synthetic or otherwise authorized completed games.
+<details>
+<summary>Show the finish</summary>
 
-## Architecture decisions
+Move the black queen from **d8 to h4**. With g3 and f2 empty, the queen attacks the white king on e1. White has no escape. The move list ends with `Qh4#`, where `#` means checkmate.
 
-- **Nginx** serves the React SPA and proxies REST, server-sent events and WebSockets to Go. It is the only public service.
-- **Go** checks ownership, legal moves, clocks and scoring. A private gateway supervises native Stockfish 19 for calculation. PostgreSQL holds state, evidence and durable River jobs.
-- **Hosted APIs only** for all LLM work. The Go API and worker share one policy for credentials, consent, budgets and validation. When generation is unavailable, students can still use the board, engine and saved materials.
+Play again and try **g2 → g3** on White’s second turn. The pawn now blocks that diagonal.
 
-The first useful handoff is a durable game with a replayable history. That history feeds the engine, whose evidence supports both coaching and deterministic scoring. Keep the two paths separate so a teaching error cannot change a result.
+</details>
 
-## Working with these documents
+### Stop and resume
 
-[Stack standards and passing gates](docs/quality/README.md) define review requirements and measurements. Copy the [evidence record](docs/quality/evidence.md) into a change or release review. Commands in the guides describe the checks to implement as each stack lands.
+Run `docker compose stop` to pause the services and `docker compose up -d` to restart them. PostgreSQL keeps accounts and games in a named volume. Keep the matching database password file. **Running `docker compose down -v` deletes the saved data.**
 
-Keep [the product specification](docs/PRODUCT_DESCRIPTION.md) as the single source of product requirements. Update affected steps and gates alongside it. See the [agent instructions](AGENTS.md) and [Git commit rules](docs/GIT_COMMIT_RULES.md) for the repository workflow.
+## How it works
+
+Nginx serves the React and TypeScript app and forwards [API requests](api/openapi.yaml) to Go. The server verifies ownership and move legality, then commits the move and position together in PostgreSQL. If two tabs submit moves from the same position, only one succeeds. The other tab reloads the saved board.
+
+## Development
+
+For local development, use Go 1.27.3 and Node.js 24.22.3. To run the chess rules and browser component tests without starting the services, use the following commands from the repository root.
+
+```sh
+go test ./internal/chess
+cd web
+npm ci
+npm run test:coverage
+```
+
+The [test guide and results](docs/quality/foundation.md) cover PostgreSQL integration, worker recovery, browser accessibility, and restart checks. See the [CI workflow](.github/workflows/foundation.yml) for the automated checks and the [commit guide](docs/GIT_COMMIT_RULES.md) for contribution conventions.
+
+## Roadmap
+
+The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The next milestone is [analysis of completed games](docs/implementation/02-analysis.md). Later phases build on that evidence with [guided reviews](docs/implementation/03-instructor.md), [personalized exercises](docs/implementation/04-academy.md), and [practice matches and assessments](docs/implementation/05-arena.md).
+
+The [product specification](docs/PRODUCT_DESCRIPTION.md) describes the full vision. The [implementation map](docs/README.md) connects each feature to the delivery plan, including [release checks](docs/implementation/06-release.md) and [optional extensions](docs/implementation/07-expansion.md).
