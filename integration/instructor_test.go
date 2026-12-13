@@ -29,6 +29,11 @@ func instruction(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 	report, err := (analysis.Service{Pool: p}).Report(ctx, owner, id)
 	check(t, err)
 	m := report.Moments[2]
+	initial, err := s.Walkthrough(ctx, owner, id)
+	check(t, err)
+	if initial.Ply != 3 || initial.Assistance != 0 || initial.Prediction != "" || initial.Display != nil {
+		t.Fatal(initial)
+	}
 	h := transport.New(p)
 	call := func(method, path, body, cursor string, want int) string {
 		t.Helper()
@@ -97,6 +102,35 @@ func instruction(t *testing.T, p *pgxpool.Pool, owner int64, id string) {
 	}
 	if got := call("GET", "events", "", "4", 200); strings.Contains(got, "show_variation") || !strings.Contains(got, "Before revealing") {
 		t.Fatal(got)
+	}
+	cmd.Revision = 3
+	cmd.CommandID = rand.Text()
+	cmd.Objective = "predict"
+	cmd.Prediction = "g2g5"
+	if _, err = s.Submit(ctx, owner, id, cmd); err == nil {
+		t.Fatal("illegal prediction")
+	}
+	for _, objective := range []string{"predict", "hint", "reveal", "compare", "verify"} {
+		cmd.Objective = objective
+		cmd.CommandID = rand.Text()
+		if objective == "predict" {
+			cmd.Prediction = "g2g3"
+		} else {
+			cmd.Prediction = ""
+		}
+		_, err = s.Submit(ctx, owner, id, cmd)
+		check(t, err)
+		cmd.Revision++
+		job.Args.Revision = cmd.Revision
+		check(t, worker.Work(ctx, job))
+		snapshot, err := s.Walkthrough(ctx, owner, id)
+		check(t, err)
+		if snapshot.Prediction != "g2g3" || snapshot.FEN != initial.FEN || snapshot.Revision != cmd.Revision || snapshot.State != "complete" {
+			t.Fatal(snapshot)
+		}
+		if objective == "compare" && (snapshot.Assistance != 5 || snapshot.Display == nil || snapshot.Display.Moves[0] != m.Candidate.PV[0]) {
+			t.Fatal(snapshot)
+		}
 	}
 	_, err = p.Exec(ctx, "UPDATE users SET independent=true WHERE id=$1", owner)
 	check(t, err)

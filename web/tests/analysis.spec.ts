@@ -80,5 +80,37 @@ test("import, inspect a critical position and reopen the saved report", async ({
   );
   await activate("← Game library");
   await expect(page.getByText("Learner vs Opponent")).toBeVisible();
+  await activate("Guided review");
+  await expect(page.getByText("Ply 3 of 4")).toBeVisible();
+  await expect(page.getByText("g2g4")).toHaveCount(0);
+  for (const name of ["g2", "g3"]) {
+    const square = page.locator('[data-square="' + name + '"]');
+    if (touch) await square.tap();
+    else await square.press("Enter");
+  }
+  await expect(page.getByText("Your prediction · g2g3")).toBeVisible();
+  await activate("Reveal");
+  await expect(page.getByRole("button", { name: "d8h4" })).toBeVisible();
+  await activate("Compare");
+  await expect(page.getByText(/This alternative avoids/)).toBeVisible();
+  await activate("My notes");
+  await page.getByLabel("Topic").selectOption("king safety");
+  await page.getByLabel("Private note").fill("Watch the diagonal");
+  await activate("Save note");
+  await expect(page.getByText("Note saved")).toBeVisible();
+  await access();
+  await page.reload();
+  await expect(page.getByText("Your prediction · g2g3")).toBeVisible();
+  await expect(page.getByText("Saved evidence · 2 assists")).toBeVisible();
+  await activate("My notes");
+  await expect(page.getByLabel("Private note")).toHaveValue(
+    "Watch the diagonal",
+  );
+  await activate("Delete note");
+  await expect(page.getByText("Note deleted")).toBeVisible();
+  await activate("Is it the only move?");
+  await expect(page.getByText(/does not prove a unique/)).toBeVisible();
+  await activate("Full analysis");
+  await expect(page.getByText("Before 2. g4")).toBeVisible();
   expect(errors).toEqual([]);
 });

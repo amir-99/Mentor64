@@ -21,6 +21,7 @@ import {
   session,
 } from "./api";
 import type { Action, BoardState, Session } from "./api";
+import { Walkthrough } from "./Walkthrough";
 import { Library, Review } from "./Library";
 import { Board } from "./Board";
 import { Piece } from "./Piece";
@@ -508,6 +509,7 @@ export function App() {
         <Routes key={user.csrf}>
           <Route path="/" element={<Workspace user={user} />} />
           <Route path="/games/:id" element={<Workspace user={user} />} />
+          <Route path="/guided/:id" element={<Walkthrough user={user} />} />
           <Route path="/library" element={<Library user={user} />} />
           <Route path="/review/:id" element={<Review user={user} />} />
           <Route path="/settings" element={<Settings user={user} />} />

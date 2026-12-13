@@ -143,6 +143,7 @@ type TeachingMessage struct {
 	Display    []byte
 	Source     string
 	CreatedAt  pgtype.Timestamptz
+	Prediction string
 }
 
 type User struct {

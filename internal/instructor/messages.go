@@ -10,12 +10,14 @@ import (
 
 	"chess-instructor/internal/account"
 	"chess-instructor/internal/analysis"
+	"chess-instructor/internal/chess"
 	"chess-instructor/internal/llm"
 	"chess-instructor/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"slices"
 )
 
 type Service struct {
@@ -23,6 +25,7 @@ type Service struct {
 	Provider *llm.Client
 }
 type Command struct {
+	Prediction string `json:"prediction,omitempty"`
 	store.CommandMeta
 	Ply       int32  `json:"ply"`
 	Evidence  string `json:"evidence"`
@@ -62,11 +65,18 @@ func (s Service) moment(ctx context.Context, owner int64, id string, c Command) 
 	return report.Moments[c.Ply-1], nil
 }
 func (s Service) Submit(ctx context.Context, owner int64, id string, c Command) (Receipt, error) {
-	if c.Objective != "question" && c.Objective != "explain" && c.Objective != "compare" {
+	if !slices.Contains([]string{"question", "explain", "compare", "predict", "hint", "reveal", "verify"}, c.Objective) || (c.Objective == "predict") != (c.Prediction != "") {
 		return Receipt{}, store.ErrInvalid
 	}
-	if _, err := s.moment(ctx, owner, id, c); err != nil {
+	m, err := s.moment(ctx, owner, id, c)
+	if err != nil {
 		return Receipt{}, err
+	}
+	if c.Objective == "predict" {
+		g, err := chess.New(m.FEN)
+		if err != nil || g.Apply("move", chess.Move(c.Prediction)) != nil {
+			return Receipt{}, chess.ErrIllegal
+		}
 	}
 	producer, err := river.NewClient(riverpgxv5.New(s.Pool), &river.Config{})
 	if err != nil {
@@ -74,7 +84,7 @@ func (s Service) Submit(ctx context.Context, owner int64, id string, c Command) 
 	}
 	_, rev, err := store.ExecuteTx(ctx, s.Pool, owner, c.CommandMeta, "instruction/"+id, c, func(tx pgx.Tx, q *store.Queries) (string, int32, error) {
 		rev := c.Revision + 1
-		n, err := q.AddMessage(ctx, store.AddMessageParams{Owner: owner, ID: rand.Text(), GameID: id, Rev: rev, Ply: c.Ply, Objective: c.Objective, EvidenceID: c.Evidence})
+		n, err := q.AddMessage(ctx, store.AddMessageParams{Owner: owner, ID: rand.Text(), GameID: id, Rev: rev, Ply: c.Ply, Objective: c.Objective, Prediction: c.Prediction, EvidenceID: c.Evidence})
 		if err != nil {
 			return "", 0, err
 		}
@@ -115,6 +125,14 @@ func (w *Worker) Work(ctx context.Context, j *river.Job[Teach]) error {
 }
 
 func saved(m analysis.Moment, objective string) (string, *llm.Display) {
+	switch objective {
+	case "hint":
+		return "Look at forcing moves first. Which checks could your opponent give if you make a quiet move?", nil
+	case "predict":
+		return "Prediction saved. What is the strongest reply you expect?", nil
+	case "verify":
+		return "The saved analysis does not prove a unique best move. Compare the candidate and the played line before drawing a conclusion.", nil
+	}
 	if objective == "question" {
 		return "Before revealing the move, what checks, captures or threats could your opponent play next?", nil
 	}
@@ -129,7 +147,7 @@ func saved(m analysis.Moment, objective string) (string, *llm.Display) {
 			text = "Compare this verified alternative with the played line. What changed for the opponent?"
 		}
 	} else if m.AvoidsMate {
-		text = "The played move allows checkmate in one. Follow the reply and identify the attacked diagonal or file."
+		text = "The played move allows checkmate in one. Follow the reply and identify the threatened squares."
 	}
 	display, err := llm.DisplayFor(m, "show_variation", pv, nil)
 	if err != nil {
@@ -152,7 +170,7 @@ func (s Service) Process(ctx context.Context, j Teach) error {
 	}
 	text, display := saved(m, msg.Objective)
 	state, source := "complete", "saved"
-	if msg.Objective != "question" && s.Provider.Enabled() {
+	if (msg.Objective == "compare" || msg.Objective == "explain") && s.Provider.Enabled() {
 		answer, err := s.Provider.Generate(ctx, llm.Request{ID: msg.ID, Revision: msg.Revision, Owner: msg.Owner, Game: msg.GameID, Ply: msg.Ply, Objective: msg.Objective})
 		switch {
 		case err == nil:

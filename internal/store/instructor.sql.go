@@ -12,10 +12,10 @@ import (
 )
 
 const addMessage = `-- name: AddMessage :execrows
-INSERT INTO teaching_messages(id,owner,game_id,revision,ply,evidence_id,objective)
-SELECT $1,g.owner,g.id,$2::integer,$3::integer,$4,$5
+INSERT INTO teaching_messages(id,owner,game_id,revision,ply,evidence_id,objective,prediction)
+SELECT $1,g.owner,g.id,$2::integer,$3::integer,$4,$5,$6
 FROM games g JOIN users u ON g.owner=u.id JOIN imported_games i ON g.id=i.game_id AND i.owner=g.owner
-WHERE g.owner=$6 AND g.id=$7 AND NOT u.independent AND i.rights
+WHERE g.owner=$7 AND g.id=$8 AND NOT u.independent AND i.rights
 AND $2=1+(SELECT coalesce(max(t.revision),0) FROM teaching_messages t WHERE t.owner=g.owner AND t.game_id=g.id)
 `
 
@@ -25,6 +25,7 @@ type AddMessageParams struct {
 	Ply        int32
 	EvidenceID string
 	Objective  string
+	Prediction string
 	Owner      int64
 	GameID     string
 }
@@ -36,6 +37,7 @@ func (q *Queries) AddMessage(ctx context.Context, arg AddMessageParams) (int64, 
 		arg.Ply,
 		arg.EvidenceID,
 		arg.Objective,
+		arg.Prediction,
 		arg.Owner,
 		arg.GameID,
 	)
@@ -54,6 +56,23 @@ func (q *Queries) AllowAssistance(ctx context.Context, id int64) (int64, error) 
 	var id_2 int64
 	err := row.Scan(&id_2)
 	return id_2, err
+}
+
+const assistanceCount = `-- name: AssistanceCount :one
+SELECT count(*)::int AS total FROM teaching_messages
+WHERE owner=$1 AND game_id=$2 AND objective IN ('hint','explain','compare','reveal')
+`
+
+type AssistanceCountParams struct {
+	Owner  int64
+	GameID string
+}
+
+func (q *Queries) AssistanceCount(ctx context.Context, arg AssistanceCountParams) (int32, error) {
+	row := q.db.QueryRow(ctx, assistanceCount, arg.Owner, arg.GameID)
+	var total int32
+	err := row.Scan(&total)
+	return total, err
 }
 
 const finishMessage = `-- name: FinishMessage :execrows
@@ -162,8 +181,27 @@ func (q *Queries) InterruptMessages(ctx context.Context, arg InterruptMessagesPa
 	return err
 }
 
+const lastPrediction = `-- name: LastPrediction :one
+SELECT coalesce((SELECT prediction FROM teaching_messages
+WHERE owner=$1 AND game_id=$2 AND ply=$3 AND objective='predict'
+ORDER BY revision DESC LIMIT 1),'')::text AS prediction
+`
+
+type LastPredictionParams struct {
+	Owner  int64
+	GameID string
+	Ply    int32
+}
+
+func (q *Queries) LastPrediction(ctx context.Context, arg LastPredictionParams) (string, error) {
+	row := q.db.QueryRow(ctx, lastPrediction, arg.Owner, arg.GameID, arg.Ply)
+	var prediction string
+	err := row.Scan(&prediction)
+	return prediction, err
+}
+
 const latestMessage = `-- name: LatestMessage :one
-SELECT t.id, t.owner, t.game_id, t.revision, t.ply, t.evidence_id, t.objective, t.state, t.body, t.display, t.source, t.created_at FROM teaching_messages t
+SELECT t.id, t.owner, t.game_id, t.revision, t.ply, t.evidence_id, t.objective, t.state, t.body, t.display, t.source, t.created_at, t.prediction FROM teaching_messages t
 JOIN imported_games i USING(owner,game_id)
 JOIN users u ON u.id=t.owner
 WHERE t.owner=$1 AND t.game_id=$2 AND i.rights AND NOT u.independent
@@ -191,6 +229,7 @@ func (q *Queries) LatestMessage(ctx context.Context, arg LatestMessageParams) (T
 		&i.Display,
 		&i.Source,
 		&i.CreatedAt,
+		&i.Prediction,
 	)
 	return i, err
 }

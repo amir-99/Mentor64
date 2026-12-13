@@ -154,6 +154,19 @@ paths:
             text/event-stream:
               schema: {type: string}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/instructor/sessions/{id}:
+    get:
+      operationId: walkthrough
+      summary: Resume a guided review without changing the saved game
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Current cursor and any requested preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Walkthrough'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/instructor/sessions/{id}/messages:
     post:
       operationId: teach
@@ -173,7 +186,8 @@ paths:
                   properties:
                     ply: {type: integer, minimum: 1}
                     evidence: {type: string}
-                    objective: {type: string, enum: [question, explain, compare]}
+                    objective: {type: string, enum: [question, explain, compare, predict, hint, reveal, verify]}
+                    prediction: {type: string}
       responses:
         '200':
           description: Queued teaching message
@@ -401,6 +415,30 @@ components:
                   candidate: {$ref: '#/components/schemas/Line'}
                   verified: {type: boolean}
                   avoidsMate: {type: boolean}
+    Walkthrough:
+      type: object
+      required: [revision, ply, evidence, fen, legal, turn, state, source, text, prediction, assistance]
+      properties:
+        revision: {type: integer}
+        ply: {type: integer}
+        evidence: {type: array, items: {type: string}}
+        fen: {type: string}
+        legal: {type: array, items: {type: string}}
+        turn: {type: string, enum: [w, b]}
+        state: {type: string, enum: [pending, complete, incomplete]}
+        source: {type: string, enum: [hosted, saved]}
+        text: {type: string}
+        prediction: {type: string}
+        assistance: {type: integer}
+        display:
+          type: object
+          required: [kind, revision, evidence, moves, positions]
+          properties:
+            kind: {type: string, enum: [show_variation]}
+            revision: {type: integer}
+            evidence: {type: string}
+            moves: {type: array, items: {type: string}}
+            positions: {type: array, items: {type: string}}
     Memory:
       type: object
       required: [revision, ply, kind, topic, note]

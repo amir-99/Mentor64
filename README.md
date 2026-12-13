@@ -12,6 +12,7 @@ Mentor64 is a self-hosted chessboard for practicing both sides of a game. Try an
 - **Play with a mouse, touch, or keyboard.** Drag a piece or select two squares. With the keyboard, press Tab to enter the board, use the arrow keys to move focus, and press Enter to select each square. Escape clears a selection.
 - **Resume a game.** Sign back in to open your latest board, or choose from your 50 most recent games. Each account has its own games and training preferences.
 - **Review completed games.** Open **Library** to paste or upload an authorized PGN. Follow the evaluation chart, select a critical move and compare the played line with a Stockfish 19 candidate.
+- **Practice a prediction.** In **Library**, open **Guided review** on a completed report. Play your prediction, reveal the continuation, or compare the candidate. Keep a private note and reopen the review later.
 
 Saved practice works during engine outages. No hosted API keys are needed. Computer opponents and AI coaching are [planned](#roadmap).
 
@@ -94,6 +95,6 @@ The [test guide and results](docs/quality/foundation.md) cover PostgreSQL integr
 
 ## Roadmap
 
-The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). Later phases build on that evidence with [guided reviews](docs/implementation/03-instructor.md), [personalized exercises](docs/implementation/04-academy.md), and [practice matches and assessments](docs/implementation/05-arena.md).
+The [first milestone](docs/implementation/01-foundation.md) delivers saved practice games. The second adds [analysis of completed games](docs/implementation/02-analysis.md). The [guided review](docs/implementation/03-instructor.md) uses saved evidence with hosted coaching disabled. Later phases add [personalized exercises](docs/implementation/04-academy.md) and [practice matches and assessments](docs/implementation/05-arena.md).
 
 The [product specification](docs/PRODUCT_DESCRIPTION.md) describes the full vision. The [implementation map](docs/README.md) connects each feature to the delivery plan, including [release checks](docs/implementation/06-release.md) and [optional extensions](docs/implementation/07-expansion.md).

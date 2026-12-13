@@ -16,6 +16,10 @@ import (
 
 func instruction(r chi.Router, s instructor.Service, accounts account.Service) {
 	const base = "/api/v1/instructor/sessions/{id}"
+	r.Get(base, func(w http.ResponseWriter, r *http.Request) {
+		snapshot, err := s.Walkthrough(r.Context(), actor(r).ID, chi.URLParam(r, "id"))
+		respond(w, snapshot, err)
+	})
 	notes := memory.Service{Pool: s.Pool}
 	r.Get(base+"/memory", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Allowed(r.Context(), actor(r).ID); err != nil {

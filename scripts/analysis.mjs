@@ -149,6 +149,63 @@ console.log(
   Math.round(performance.now() - start),
   "ms",
 );
+// Inspect the saved review and replay every suffix of the teaching stream.
+const sample = rows[0].game;
+const session = "instructor/sessions/" + sample;
+const before = await request(a, "games/" + sample);
+let lesson = await request(a, session);
+assert.equal(lesson.ply, 3);
+assert.equal(lesson.display, undefined);
+await request(other, session, null, 404);
+for (const objective of ["predict", "reveal", "compare", "verify"]) {
+  const command = {
+    commandId: randomUUID(),
+    revision: lesson.revision,
+    ply: lesson.ply,
+    evidence: lesson.evidence[lesson.ply - 1],
+    objective,
+    prediction: objective === "predict" ? "g2g3" : undefined,
+  };
+  const receipt = await request(a, session + "/messages", command);
+  assert.deepEqual(await request(a, session + "/messages", command), receipt);
+  const readEvents = async (last) => {
+    const res = await fetch(base + session + "/events", {
+      headers: {
+        cookie: a.cookie,
+        Origin: origin,
+        "Last-Event-ID": String(last),
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(res.status, 200);
+    return (await res.text())
+      .split("\n")
+      .filter((l) => l.startsWith("data: "))
+      .map((l) => JSON.parse(l.slice(6)));
+  };
+  const firstID = 4 * (receipt.revision - 1);
+  const events = await readEvents(firstID);
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ["status", "text", "display", "end"],
+  );
+  for (let i = 0; i < 4; i++) {
+    assert.equal(events[i].board_revision, 2);
+    assert.equal(events[i].sequence, firstID + i + 1);
+    assert.deepEqual(await readEvents(firstID + i + 1), events.slice(i + 1));
+  }
+  lesson = await request(a, session);
+  assert.equal(lesson.revision, receipt.revision);
+  assert.equal(lesson.prediction, "g2g3");
+  assert.equal(lesson.source, "saved");
+  if (objective === "compare") assert.equal(lesson.display.moves[0], "e2e4");
+}
+assert.equal(lesson.assistance, 2);
+assert.match(lesson.text, /does not prove a unique/);
+assert.deepEqual(before, await request(a, "games/" + sample));
+console.log(
+  "Prediction, reveal, comparison, uncertainty, 16 reconnects and unchanged game passed",
+);
 if (process.argv.includes("--load")) {
   const games = manifest.split(/(?=^\[Event )/m).slice(0, 30);
   for (const w of ["a3", "b3", "h3", "h4"])

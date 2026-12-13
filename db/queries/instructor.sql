@@ -27,8 +27,8 @@ UPDATE provider_usage SET state=$3,input_tokens=$4,output_tokens=$5,micros=$6,fi
 WHERE request_id=$1 AND owner=$2 AND state='reserved';
 
 -- name: AddMessage :execrows
-INSERT INTO teaching_messages(id,owner,game_id,revision,ply,evidence_id,objective)
-SELECT sqlc.arg(id),g.owner,g.id,sqlc.arg(rev)::integer,sqlc.arg(ply)::integer,sqlc.arg(evidence_id),sqlc.arg(objective)
+INSERT INTO teaching_messages(id,owner,game_id,revision,ply,evidence_id,objective,prediction)
+SELECT sqlc.arg(id),g.owner,g.id,sqlc.arg(rev)::integer,sqlc.arg(ply)::integer,sqlc.arg(evidence_id),sqlc.arg(objective),sqlc.arg(prediction)
 FROM games g JOIN users u ON g.owner=u.id JOIN imported_games i ON g.id=i.game_id AND i.owner=g.owner
 WHERE g.owner=sqlc.arg(owner) AND g.id=sqlc.arg(game_id) AND NOT u.independent AND i.rights
 AND sqlc.arg(rev)=1+(SELECT coalesce(max(t.revision),0) FROM teaching_messages t WHERE t.owner=g.owner AND t.game_id=g.id);
@@ -71,3 +71,12 @@ AND i.rights AND NOT u.independent
 AND (sqlc.arg(next)=1 OR EXISTS(SELECT 1 FROM review_memory m WHERE m.owner=i.owner AND m.game_id=i.game_id AND m.ply=d.ply AND m.kind=sqlc.arg(kind)))
 ON CONFLICT (owner,game_id,ply,kind) DO UPDATE SET topic=excluded.topic,note=excluded.note,revision=excluded.revision,updated_at=now()
 WHERE review_memory.revision=excluded.revision-1;
+
+-- name: AssistanceCount :one
+SELECT count(*)::int AS total FROM teaching_messages
+WHERE owner=$1 AND game_id=$2 AND objective IN ('hint','explain','compare','reveal');
+
+-- name: LastPrediction :one
+SELECT coalesce((SELECT prediction FROM teaching_messages
+WHERE owner=$1 AND game_id=$2 AND ply=$3 AND objective='predict'
+ORDER BY revision DESC LIMIT 1),'')::text AS prediction;

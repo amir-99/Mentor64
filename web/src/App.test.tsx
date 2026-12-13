@@ -335,3 +335,129 @@ it("imports a file and resumes from a progress snapshot after a gap", async () =
   await click("e4");
   await screen.findByText("Move review");
 });
+
+it("predicts, previews a saved variation and manages a private note", async () => {
+  const state = {
+    revision: 0,
+    ply: 1,
+    evidence: ["one", "two"],
+    fen: start.fen,
+    turn: "w",
+    legal: start.legal,
+    state: "complete",
+    source: "saved",
+    text: "Choose a prediction",
+    prediction: "",
+    assistance: 0,
+  };
+  let display: unknown;
+  let note: unknown;
+  let receive: (event: MessageEvent) => void = () => {};
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      set onmessage(f: (event: MessageEvent) => void) {
+        receive = f;
+      }
+      close() {}
+    },
+  );
+  vi.stubGlobal("fetch", async (r: Request) => {
+    if (r.url.endsWith("/session")) return Response.json(user);
+    if (r.url.endsWith("/games")) return Response.json([]);
+    if (r.url.endsWith("/library"))
+      return Response.json([
+        {
+          id: "game",
+          white: "Learner",
+          black: "Opponent",
+          revision: 2,
+          state: "complete",
+          sequence: 3,
+          done: 2,
+          color: "w",
+          result: "1-0",
+        },
+      ]);
+    if (r.url.endsWith("/memory")) {
+      if (r.method === "PUT") {
+        const body = await r.json();
+        note = { ...body, revision: body.revision + 1 };
+        return Response.json({});
+      }
+      return Response.json(note ? [note] : []);
+    }
+    if (r.url.endsWith("/messages")) {
+      const body = await r.json();
+      state.revision++;
+      state.ply = body.ply;
+      if (body.prediction) state.prediction = body.prediction;
+      if (body.objective === "compare") {
+        display = {
+          kind: "show_variation",
+          evidence: "one",
+          revision: 0,
+          moves: ["d2d4"],
+          positions: [start.fen],
+        };
+        state.state = "pending";
+      } else {
+        display = undefined;
+        state.text = body.objective + " received";
+      }
+      return Response.json({ game: "game", revision: state.revision });
+    }
+    return Response.json({ ...state, display });
+  });
+  mount();
+  await click("Library");
+  await click("Guided review");
+  await screen.findByText("Choose a prediction");
+  fireEvent.click(square("e2"));
+  fireEvent.click(square("e4"));
+  await screen.findByText("Your prediction · e2e4");
+  await click("Compare");
+  await screen.findByText("Preparing your review…");
+  state.state = "complete";
+  state.text = "Compare these moves";
+  receive(
+    new MessageEvent("message", {
+      data: JSON.stringify({
+        version: 1,
+        resource_id: "game",
+        message_id: "m",
+        revision: 2,
+        board_revision: 0,
+        sequence: 8,
+        type: "end",
+      }),
+    }),
+  );
+  await screen.findByText("Compare these moves");
+  await click("d2d4");
+  await screen.findByText("Preview");
+  await click("Start");
+  await click("My notes");
+  fireEvent.change(screen.getByLabelText("Entry type"), {
+    target: { value: "summary" },
+  });
+  fireEvent.change(screen.getByLabelText("Private note"), {
+    target: { value: "Look for forcing moves." },
+  });
+  await click("Save note");
+  await screen.findByText("Note saved");
+  await click("Delete note");
+  await screen.findByText("Note deleted");
+  for (const [label, objective] of [
+    ["Hint", "hint"],
+    ["Reveal", "reveal"],
+    ["Explain", "explain"],
+    ["Is it the only move?", "verify"],
+    ["Next", "question"],
+  ]) {
+    await click(label);
+    await screen.findByText(objective + " received");
+  }
+  await click("Previous");
+  await screen.findByText("Ply 1 of 2");
+});

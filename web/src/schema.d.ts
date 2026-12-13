@@ -174,6 +174,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instructor/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resume a guided review without changing the saved game */
+        get: operations["walkthrough"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instructor/sessions/{id}/messages": {
         parameters: {
             query?: never;
@@ -345,6 +362,30 @@ export interface components {
                 verified: boolean;
                 avoidsMate: boolean;
             }[];
+        };
+        Walkthrough: {
+            revision: number;
+            ply: number;
+            evidence: string[];
+            fen: string;
+            legal: string[];
+            /** @enum {string} */
+            turn: "w" | "b";
+            /** @enum {string} */
+            state: "pending" | "complete" | "incomplete";
+            /** @enum {string} */
+            source: "hosted" | "saved";
+            text: string;
+            prediction: string;
+            assistance: number;
+            display?: {
+                /** @enum {string} */
+                kind: "show_variation";
+                revision: number;
+                evidence: string;
+                moves: string[];
+                positions: string[];
+            };
         };
         Memory: {
             revision: number;
@@ -670,6 +711,29 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    walkthrough: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current cursor and any requested preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Walkthrough"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     teach: {
         parameters: {
             query?: never;
@@ -687,7 +751,8 @@ export interface operations {
                     ply: number;
                     evidence: string;
                     /** @enum {string} */
-                    objective: "question" | "explain" | "compare";
+                    objective: "question" | "explain" | "compare" | "predict" | "hint" | "reveal" | "verify";
+                    prediction?: string;
                 };
             };
         };

@@ -117,14 +117,21 @@ export function Library({ user }: { user: Session }) {
             <p>Import a game to see its move-by-move analysis here.</p>
           ) : (
             games.data.map((g) => (
-              <Link className="entry" to={"/review/" + g.id} key={g.id}>
-                <strong>
-                  {g.white} vs {g.black}
-                </strong>
-                <span>
-                  {g.result} · {g.state} · {g.done}/{g.revision} plies
-                </span>
-              </Link>
+              <div key={g.id}>
+                <Link className="entry" to={"/review/" + g.id}>
+                  <strong>
+                    {g.white} vs {g.black}
+                  </strong>
+                  <span>
+                    {g.result} · {g.state} · {g.done}/{g.revision} plies
+                  </span>
+                </Link>
+                {g.state === "complete" && (
+                  <Link className="guided" to={"/guided/" + g.id}>
+                    Guided review
+                  </Link>
+                )}
+              </div>
             ))
           )}
         </section>
@@ -325,6 +332,11 @@ function Timeline({ data }: { data: Report }) {
             Stockfish 19 · {selected.profile} · {selected.id}
           </small>
         </details>
+        {data.state === "complete" && (
+          <p>
+            <Link to={"/guided/" + data.id}>Guided review</Link>
+          </p>
+        )}
         <h3>Played evaluations</h3>
         <svg
           role="img"

@@ -621,3 +621,24 @@ textarea {
 .timeline th {
   padding: 0.35rem;
 }
+.guided {
+  display: inline-block;
+  color: var(--green);
+  margin-bottom: 1rem;
+}
+.coach .actions {
+  padding-top: 1rem;
+  gap: 0.5rem;
+}
+.coach form {
+  padding: 1rem 0;
+}
+.coach button[aria-pressed="true"] {
+  background: #f9e4b7;
+}
+.coach small {
+  display: block;
+}
+summary {
+  cursor: pointer;
+}
